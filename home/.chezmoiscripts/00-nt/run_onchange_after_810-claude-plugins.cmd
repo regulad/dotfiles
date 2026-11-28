@@ -46,6 +46,7 @@ call :install_plugin sentry claude-plugins-official
 call :install_plugin sentry-cli claude-plugins-official
 call :install_plugin supabase claude-plugins-official
 call :install_plugin onesignal onesignal
+call :install_plugin figma claude-plugins-official
 call :install_plugin modern-web-guidance googlechrome
 call :install_plugin microsoft-docs microsoft-docs-marketplace
 call :install_plugin chrome-devtools-mcp chrome-devtools-plugins

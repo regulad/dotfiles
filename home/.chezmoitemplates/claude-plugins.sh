@@ -60,10 +60,19 @@ fi
 # which takes OAuth and nothing else. That server is left signed out, as
 # Vercel's is: no reminder asks for it, and /mcp signs in where it is wanted.
 #
+# figma (figma/mcp-server-guide) comes from the official marketplace, which is
+# where Figma's own docs install it from: the repo has no marketplace of its
+# own. It is Figma's skills plus its remote MCP server,
+# https://mcp.figma.com/mcp, which takes OAuth and nothing else (Figma's staff
+# say no personal access or plan token works), and only from the clients in
+# Figma's MCP catalog. Like Vercel's, it is left signed out until /mcp signs a
+# machine in. Codex goes without it (codex-plugins.sh).
+#
 # modern-web-guidance comes from Google Chrome's own marketplace, googlechrome,
 # as its README says (https://github.com/GoogleChrome/modern-web-guidance);
-# claude-plugins-official pins it to v0.0.194, where Anthropic stopped updating
-# third-party plugins there on 2026-10-12. It is two skills, current web
+# claude-plugins-official pins it to a commit it bumps by hand, v0.0.194
+# (released 2026-10-12, bumped there on 2026-10-16), while Google's marketplace
+# follows the repo, at v1.0.2 by 2026-11-28. It is two skills, current web
 # platform practice and Chrome extensions, with no server and no hooks. The
 # first looks guides up at use time with `npx modern-web-guidance@latest`,
 # whose telemetry is turned off by DISABLE_TELEMETRY in .commonprofile.
@@ -138,6 +147,7 @@ PLUGINS=(
 	"sentry-cli|claude-plugins-official"
 	"supabase|claude-plugins-official"
 	"onesignal|onesignal"
+	"figma|claude-plugins-official"
 	"modern-web-guidance|googlechrome"
 	"microsoft-docs|microsoft-docs-marketplace"
 	"chrome-devtools-mcp|chrome-devtools-plugins"

@@ -60,6 +60,13 @@ MARKETPLACES=(
 # Codex withholds its skills until its ChatGPT app is signed in to, on every
 # machine. Supabase's server is configured directly with the Bitwarden token
 # in dot_codex/modify_private_config.toml instead.
+#
+# Figma's is left out too. The curated figma plugin is a ChatGPT app with the
+# same ON_INSTALL authPolicy. Figma's server takes OAuth only, and
+# `codex mcp login figma` fails against it on Windows
+# (https://github.com/openai/codex/issues/58160), so a direct entry would have
+# no way to sign in either. Claude Code has it from its plugin
+# (claude-plugins.sh).
 PLUGINS=(
 	"codex-cli-wakatime|wakatime"
 	"cloudflare|cloudflare"
