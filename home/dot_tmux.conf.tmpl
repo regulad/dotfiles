@@ -4,6 +4,17 @@ bind-key -T copy-mode-vi 'C-v' send -X rectangle-toggle  # Begin selection in co
 bind-key -T copy-mode-vi 'y' send -X copy-selection      # Yank selection in copy mode.
 
 set -g focus-events on
+# Extended keys, so that Shift+Enter reaches Claude Code as a newline rather
+# than as Enter: the two lines its terminal-config guide gives for tmux (3.2
+# on, which every brew era has). A change needs a detach and reattach, and a
+# restart of Claude Code.
+set -s extended-keys on
+set -as terminal-features 'xterm*:extkeys'
+# Truecolor to the outer terminal, the line Claude Code's env-var reference
+# gives for lifting its 256-colour clamp under tmux (CLAUDE_CODE_TMUX_TRUECOLOR,
+# claude-settings.json). It claims truecolor for every outer terminal, which
+# Terminal.app before macOS 26 doesn't have.
+set -ga terminal-overrides ',*:Tc'
 set -s set-clipboard on
 set -sg escape-time 10
 set -g mouse on
