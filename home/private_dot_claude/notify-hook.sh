@@ -25,12 +25,21 @@ input=$(cat)
 # anything its allowlist doesn't. tr because a native Windows jq.exe ends
 # lines with CRLF.
 { IFS= read -r title; IFS= read -r body; } <<EOF
-$(printf '%s' "$input" | jq -r --arg home "$HOME" '
+$(printf '%s' "$input" | jq -r --arg home "$HOME" --arg winhome "${USERPROFILE:-}" '
   def oneline: gsub("[\u0000-\u001f\u007f]+"; " ") | gsub("^ +| +$"; "");
   def cut($n): if length > $n then .[:$n - 1] + "…" else . end;
+  # The length of home $h when the path $c is $h or lies under it, else null.
+  # On Windows Claude Code passes a Windows path (C:\Users\...), which never
+  # matches $HOME as Git Bash spells it (/c/Users/...), so %USERPROFILE% is tried
+  # too, without case and with a backslash as the separator.
+  def homelen($c; $h; $win):
+    (if $win then [($c | ascii_downcase), ($h | ascii_downcase)] else [$c, $h] end) as [$a, $b]
+    | if $b != "" and ($a == $b or ($a | startswith($b + "/"))
+                       or ($win and ($a | startswith($b + "\\"))))
+      then $b | length else null end;
   (.cwd // "") as $cwd
-  | (if $home != "" and ($cwd == $home or ($cwd | startswith($home + "/")))
-     then "~" + $cwd[($home | length):] else $cwd end) as $where
+  | (homelen($cwd; $home; false) // homelen($cwd; $winhome; true)) as $n
+  | (if $n then "~" + $cwd[$n:] else $cwd end) as $where
   | (if .hook_event_name == "Notification" and ((.title // "") | test("\\S"))
      then .title else "Claude Code · " + $where end | oneline | cut(80)),
     (if .hook_event_name == "Notification" then (.message // "")
