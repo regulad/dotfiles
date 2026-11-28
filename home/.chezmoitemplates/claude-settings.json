@@ -49,9 +49,38 @@
        session's own list, which an agent team shares. Settings env reaches
        every session however claude starts. Needs Claude Code 2.1.233 or
        later. */}}
+{{- /* Network traffic. DO_NOT_TRACK (.commonprofile, registry-user.reg)
+       already stops Claude Code's usage metrics, its session surveys and its
+       feature-flag fetch. Its error reports, stack traces sent to a
+       third-party error tracker under a Pro, Max or Ultra login, have a
+       switch of their own, DISABLE_ERROR_REPORTING. DISABLE_AUTOUPDATER stops
+       the update check Claude Code makes at startup and while it runs: it is
+       installed by winget, brew casks and Bluefin's brew timers, which also
+       update it (100-winget, brew-packages-macos.sh's `brew upgrade`), and
+       it never updates such an install itself. Both read only whether they
+       are set, so "0" would opt out too. The umbrella,
+       CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC, is left unset: it also turns
+       off Artifacts and Remote Control (remoteControlAtStartup below). */}}
+{{- /* Truecolor under tmux and psmux. Claude Code clamps to 256 colours
+       whenever $TMUX is set, as psmux sets it too, and
+       CLAUDE_CODE_TMUX_TRUECOLOR lifts the clamp; like the two above, it
+       reads only whether it is set. tmux passes truecolor on through
+       dot_tmux.conf.tmpl's terminal-overrides line, psmux by itself
+       (dot_psmux.conf). */}}
+{{- /* Agent teams, which are experimental, with teammates in split panes
+       inside tmux or psmux and in-process elsewhere (teammateMode below).
+       psmux sets the variable in its own panes, and would add
+       --teammate-mode tmux through a PowerShell wrapper that its cmd panes
+       (dot_psmux.conf) never load; these set both for every session. With
+       teams on, a subagent that Claude names starts as a teammate. */}}
   "env": {
-    "CLAUDE_CODE_ENABLE_TODO_TOOLS": "1"
+    "CLAUDE_CODE_ENABLE_TODO_TOOLS": "1",
+    "DISABLE_ERROR_REPORTING": "1",
+    "DISABLE_AUTOUPDATER": "1",
+    "CLAUDE_CODE_TMUX_TRUECOLOR": "1",
+    "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"
   },
+  "teammateMode": "auto",
   "worktree": {
     "baseRef": "head"
   },
@@ -116,6 +145,33 @@
     "type": "command",
     "command": "bash ~/.claude/statusline-command.sh"
   },
+{{- /* xhigh effort by default, on the account's default model
+       (modify_settings.json drops `model`). In user settings a top-level
+       effortLevel reaches only Opus 5, Fable 5.1 and older models; Opus 5.5
+       and every model after it take their level from their own modelSettings
+       entry, which is where /effort saves one. So each current model gets an
+       entry, and a model released later starts at its own default (medium,
+       for the 5.5 family) until it is added to the list. Haiku 5.5 is left
+       out: it runs Claude Code's own helpers, such as WebFetch's page reader.
+       Neither key takes max. The merge puts these back on every apply, over
+       a level saved with /effort; a level for one session (`s` in /effort,
+       or --effort) is unaffected. */ -}}
+{{- $effort := "xhigh" -}}
+{{- $modelSettings := dict -}}
+{{- range list "claude-fable-5-2" "claude-opus-5-5" "claude-sonnet-5-5" -}}
+{{-   $_ := set $modelSettings . (dict "effortLevel" $effort) -}}
+{{- end }}
+  "effortLevel": {{ $effort | toJson }},
+  "modelSettings": {{ $modelSettings | toJson }},
+{{- /* The fullscreen renderer, which the diff panel needs. No setting opens
+       the panel at startup: /diff opens it, and it opens by itself once
+       Claude edits a file in a terminal at least 144 columns wide, or 110
+       where /diff has been run, which diffSidebarOpen records
+       (claude-code-config.json). Spelled out because, with
+       DO_NOT_TRACK set, Claude Code starts classic on a machine whose first
+       launch predates v2.1.239. Under iTerm2's tmux -CC and over ssh to
+       Windows it stays classic regardless. */}}
+  "tui": "fullscreen",
   "theme": "auto",
   "editorMode": "vim",
 {{- /* Claude Code's default, pinned: Syncthing's claude folder

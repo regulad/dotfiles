@@ -1,9 +1,19 @@
-{{- /* The managed slice of ~/.claude.json -- mcpServers only. Claude Code
-       keeps ~70 keys of mutable state (oauth, machineID, per-repo history,
-       caches) in the same file; the modify_ stub merges this document over
-       it. Config that Claude Code itself treats as settings belongs in
-       ~/.claude/settings.json (claude-settings.json). */ -}}
+{{- /* The managed slice of ~/.claude.json -- mcpServers, and
+       diffSidebarOpen. Claude Code keeps ~70 keys of mutable state (oauth,
+       machineID, per-repo history, caches) in the same file; the modify_
+       stub merges this document over it. Config that Claude Code itself
+       treats as settings belongs in ~/.claude/settings.json
+       (claude-settings.json). */ -}}
 {
+{{- /* The diff panel opens as soon as Claude edits a file in any terminal
+       wide enough for it (110 columns), as it does on a machine where /diff
+       has been run. Claude Code records that here, and the panel being
+       closed too, which the docs say lasts until /diff runs again; here it
+       lasts until the next apply. The key is undocumented: it was found in
+       this file on 2026-11-28 (Claude Code 2.1.332), true after /diff, and
+       is named as the switch in tomstagl/cctop's docs/claude-code-panels.md.
+       The panel needs the fullscreen renderer (tui, claude-settings.json). */}}
+  "diffSidebarOpen": true,
   "mcpServers": {
     "ddg-search": {
       "type": "stdio",

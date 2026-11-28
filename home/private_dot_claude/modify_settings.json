@@ -1,2 +1,8 @@
 {{- /* chezmoi:modify-template */ -}}
-{{- includeTemplate "json-config-merge" (dict "stdin" .chezmoi.stdin "managed" (includeTemplate "claude-settings.json" . | mustFromJson)) -}}
+{{- /* `model` is dropped on every apply, so every session starts on the
+       account's default model, which Anthropic moves as it ships models:
+       /model saves a choice there, and the key has no value that means the
+       default. "default" itself is sent as a model ID and fails
+       (unrecognized_model, tried with --settings on 2.1.332). A model for
+       one session is still `s` in /model, or --model. */ -}}
+{{- includeTemplate "json-config-merge" (dict "stdin" .chezmoi.stdin "managed" (includeTemplate "claude-settings.json" . | mustFromJson) "unset" (list "model")) -}}

@@ -7,7 +7,10 @@
        as empty placeholders. Arrays replace wholesale; nested maps merge.
        Removing a key from a managed doc does not remove it from live files
        (install-only, the same contract as the package lists) -- removal is a
-       one-time manual edit per machine. The live side is parsed with
+       one-time manual edit per machine. The one exception is .unset, an
+       optional list of top-level keys dropped from the live side on every
+       merge: for a key whose managed value is its absence, which the managed
+       document has no way to say. The live side is parsed with
        fromJsonc, not fromJson: VS Code and Windows Terminal treat their
        settings files as JSONC and this repo's live copies carry trailing
        commas in practice -- but comments do not survive a merge rewrite,
@@ -15,5 +18,10 @@
 {{- $state := dict -}}
 {{- with trim .stdin -}}
 {{-   $state = fromJsonc . -}}
+{{- end -}}
+{{- if hasKey . "unset" -}}
+{{-   range .unset -}}
+{{-     $_ := unset $state . -}}
+{{-   end -}}
 {{- end -}}
 {{- mergeOverwrite $state .managed | toPrettyJson }}
