@@ -32,6 +32,18 @@
       "headers": {
         "X-Moz-1st-Party-Data-Opt-Out": "1"
       }
+    },
+{{- /* Linktree's hosted MCP server (https://mcp.linktr.ee/docs): the
+       profiles, links, appearance and analytics the account can reach, in 40
+       tools, the writes and deletes among them flagged for approval. It takes
+       OAuth and nothing else (Descope, with dynamic client registration), so
+       there is no token for Bitwarden to carry, and Linktree offers no plugin
+       for Claude Code or Codex. So it is configured by its URL alone and left
+       signed out, as Figma's is, until /mcp signs a machine in. Codex's entry
+       is in dot_codex/modify_private_config.toml. */}}
+    "linktree": {
+      "type": "http",
+      "url": "https://mcp.linktr.ee/mcp"
     }
 {{- if not .useDummySecrets }},
 {{- /* Sentry's hosted MCP server, with the Bitwarden token that

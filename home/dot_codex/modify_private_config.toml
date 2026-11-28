@@ -10,6 +10,10 @@
 {{- $config = $config | setValueAtPath "mcp_servers.mdn" (dict
       "url" "https://mcp.mdn.mozilla.net/"
       "http_headers" (dict "X-Moz-1st-Party-Data-Opt-Out" "1")) -}}
+{{- /* Linktree's hosted server, which takes OAuth only; see its Claude Code
+       entry. `codex mcp list` shows it as "Not logged in" until
+       `codex mcp login linktree` signs a machine in. */ -}}
+{{- $config = $config | setValueAtPath "mcp_servers.linktree" (dict "url" "https://mcp.linktr.ee/mcp") -}}
 {{- /* Chrome DevTools' MCP server. Claude Code has it from its plugin
        (claude-plugins.sh), whose launch line needs Claude Code to fill in
        ${CLAUDE_PLUGIN_DATA}, so Codex runs the server itself. Codex starts a
