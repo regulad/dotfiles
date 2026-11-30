@@ -1,6 +1,9 @@
 # Go tools, `go install`ed by .chezmoitemplates/go-tooling.sh
 # (00-{linux,macos}/120-go-tooling) and 00-nt/560-go-tooling, each at the
-# version its module path names. An entry with `os` goes only to hosts whose
+# version its module path names. The suffix is a Go version query: `@v1`
+# follows a major (`@v0.24` a 0.x minor; a /v2-and-up path already fixes the
+# major), `@v1.2.3` is that release exactly, and `@latest` the newest
+# (docs/tooling.md, "Versions"). An entry with `os` goes only to hosts whose
 # .chezmoi.os is listed; one without goes everywhere. See docs/tooling.md.
 #
 # macosMin is the oldest macOS major an entry can be built on; older Macs get
@@ -8,15 +11,27 @@
 # GOTOOLCHAIN=auto, go fetches that toolchain, and Go 1.25 on is built for
 # macOS 12, so on Big Sur and Catalina it dies on SecTrustCopyCertificateChain
 # before it starts (minintosh, macOS 11.7, 2026-11-17, fetching go1.26.11 for
-# shfmt). The entries with it ask for Go 1.26 or later at their latest
-# versions (gopls for 1.27); swag asks for 1.18.
+# shfmt). The entries with it ask for Go 1.26 or later at the versions below
+# (gopls for 1.27; staticcheck's latest, v0.8.2, for 1.26); swag asks for
+# 1.18. Recheck when bumping one.
 
 [goTools]
 packages = [
-    { module = "mvdan.cc/sh/v3/cmd/shfmt@latest", macosMin = 12 },
-    { module = "golang.org/x/tools/gopls@latest", macosMin = 12 },
-    { module = "golang.org/x/tools/cmd/goimports@latest", macosMin = 12 },
+    # No SemVer statement, and 3.12.0 removed an API in a minor release
+    # (checked 2026-11-30).
+    { module = "mvdan.cc/sh/v3/cmd/shfmt@v3.14.1", macosMin = 12 },
+    # A 0.MINOR policy ("each release increments the minor version number",
+    # patches only cherry-picked fixes) but no SemVer claim (checked
+    # 2026-11-30).
+    { module = "golang.org/x/tools/gopls@v0.24.0", macosMin = 12 },
+    # x/tools makes no versioning statement (checked 2026-11-30).
+    { module = "golang.org/x/tools/cmd/goimports@v0.53.0", macosMin = 12 },
+    # Date-versioned: releases are named YEAR.SEQ.PATCH ("Staticcheck will
+    # not use Semantic Versioning", 2019.2's release notes), so the newest.
     { module = "honnef.co/go/tools/cmd/staticcheck@latest", macosMin = 12 },
-    { module = "github.com/twpayne/find-duplicates@latest", macosMin = 12 },
-    { module = "github.com/swaggo/swag/cmd/swag@latest" },
+    # No tags at all, so the commit's pseudo-version (main, 2026-07-26).
+    { module = "github.com/twpayne/find-duplicates@v0.0.0-20260726113104-ea0d9afe7897", macosMin = 12 },
+    # No SemVer statement; v2 is a separate module path, still in release
+    # candidates (checked 2026-11-30).
+    { module = "github.com/swaggo/swag/cmd/swag@v1.16.6" },
 ]

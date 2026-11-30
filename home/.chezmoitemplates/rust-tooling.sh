@@ -14,7 +14,7 @@ fi
 {{-     if get . "git" }}
 cargo install --locked --git {{ .git }} --rev {{ .rev }} {{ .name }}
 {{-     else }}
-cargo install --locked {{ .name }}
+cargo install --locked {{ .name }}{{ with get . "version" }} --version '{{ . }}'{{ end }}
 {{-     end }}
 {{-   end }}
 {{- end }}

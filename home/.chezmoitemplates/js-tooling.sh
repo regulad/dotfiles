@@ -55,7 +55,7 @@ BREW_PNPM_REPLACEMENTS+=({{ quote .pnpm }})
 {{-         $brewMermaid = true }}
 {{-       end }}
 {{-     else }}
-PNPM_CLI_PACKAGES+=({{ printf "%s@latest" .pnpm | quote }})
+PNPM_CLI_PACKAGES+=({{ printf "%s@%s" .pnpm (get . "version" | default "latest") | quote }})
 {{-     end }}
 {{-   end }}
 {{- end }}

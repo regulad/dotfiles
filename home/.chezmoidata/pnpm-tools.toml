@@ -3,6 +3,11 @@
 # the npm package `pnpm`, which `pnpm i -g` installs at its latest version,
 # unless macOS and Linux take it from Homebrew (docs/tooling.md):
 #
+#   version       the npm range `pnpm i -g` takes after the `@`: "1" follows
+#                 a major ("0.24" a 0.x minor), "1.2.3" is that release
+#                 exactly; without one, `latest` (docs/tooling.md,
+#                 "Versions"). No `^`, which cmd would eat on Windows. pnpm
+#                 keeps either through `pnpm update --global`.
 #   brew          the formula that supplies it there instead. A table picks
 #                 one per brew era (the `era` of .chezmoidata/brew-tiers.toml;
 #                 Linux and every unpinned Mac are "mainline"), falling back
@@ -23,35 +28,49 @@
 
 [[pnpmTools.packages]]
 pnpm = "@bitwarden/cli"
+# Latest: the Bitwarden service's CLI, date-versioned (checked 2026-11-30).
 brew = "bitwarden-cli"
 # Windows has scoop's bitwarden-cli (00-nt/200-scoop-install).
 os = ["darwin", "linux"]
 
 [[pnpmTools.packages]]
 pnpm = "typescript"
+# Says outright it is not SemVer (microsoft/TypeScript#14116, checked
+# 2026-11-30).
+version = "7.0.2"
 brew = "typescript"
 
 [[pnpmTools.packages]]
 pnpm = "typescript-language-server"
+# No SemVer statement (checked 2026-11-30).
+version = "6.1.0"
 # Absent from Catalina's snapshot.
 brew = { default = "typescript-language-server", catalina = "" }
 
 [[pnpmTools.packages]]
 pnpm = "bash-language-server"
+# No SemVer statement (checked 2026-11-30).
+version = "5.8.1"
 brew = "bash-language-server"
 
 [[pnpmTools.packages]]
 pnpm = "yaml-language-server"
+# No SemVer statement (checked 2026-11-30).
+version = "2.0.0"
 brew = "yaml-language-server"
 
 [[pnpmTools.packages]]
 pnpm = "@mermaid-js/mermaid-cli"
+# Follows Mermaid's version numbers, not SemVer (its README, checked
+# 2026-11-30).
+version = "12.2.0"
 # Disabled in Big Sur's snapshot and absent from Monterey's. Where the
 # formula is used, js-tooling.sh also runs its bundled Puppeteer installer.
 brew = { default = "mermaid-cli", bigsur = "", monterey = "" }
 
 [[pnpmTools.packages]]
 pnpm = "wrangler"
+# Latest: the Cloudflare API's CLI.
 # Before Ventura's snapshot the formula is wrangler-legacy v1 (disabled in
 # the 2023/24 pins), not the Workers SDK CLI our projects use.
 brew = { default = "cloudflare-wrangler", catalina = "", bigsur = "", monterey = "" }
@@ -70,6 +89,7 @@ macosMin = 12
 
 [[pnpmTools.packages]]
 pnpm = "cline"
+# Latest: an agent CLI over model providers' and Cline's own APIs.
 # Only the 2026 pins and mainline have it. Core's 3.0.3 is deprecated but
 # still installable; it excludes macOS 27.
 brew = { default = "", mainline = "cline", current = "cline", sonoma = "cline" }
@@ -77,6 +97,7 @@ brewMacosMax = 26
 
 [[pnpmTools.packages]]
 pnpm = "vercel"
+# Latest: the Vercel API's CLI.
 # vercel-cli on the older pins and vercel on Sonoma's. Mainline moved it to
 # a CLI cask, which Linux has too.
 brew = { default = "vercel-cli", sonoma = "vercel", mainline = "" }
@@ -86,10 +107,15 @@ brewCask = { mainline = "vercel" }
 # No core formula. On Windows on ARM 00-nt/570 builds it with Go instead:
 # its npm package has only an amd64 executable there.
 pnpm = "go-ios"
+# No SemVer statement (checked 2026-11-30). Windows on ARM builds the same
+# release with Go (00-nt/570).
+version = "1.3.2"
 
 [[pnpmTools.packages]]
 # Core's `cf` is a different timestamp filter, not Cloudflare's cf CLI.
 pnpm = "cf"
+# Latest: the Cloudflare API's CLI. npm's `latest` tag is a release
+# candidate, 1.0.0-rc.6, ahead of the stable 0.15.0 (2026-11-30).
 # It depends on miniflare and so on workerd, which has no Windows ARM build,
 # and failed the whole global install there as wrangler's did (above);
 # windows-apply on windows-11-arm had failed on it since 2026-11-13.
@@ -102,6 +128,7 @@ skip = ["windows/arm64"]
 # takes it. Installed this way it does not write the skills into ~/.claude
 # itself, which only its install script, the tap and `sentry cli upgrade` do.
 pnpm = "sentry"
+# Latest: the Sentry API's CLI.
 
 [[pnpmTools.packages]]
 # Supabase's CLI, `supabase`, which the Claude Code supabase plugin's skills
@@ -112,6 +139,7 @@ pnpm = "sentry"
 # 2026 pins carry an older release of it, so they take pnpm's. 3.x is built
 # with Bun, whose macOS binaries need 13.0 (LC_BUILD_VERSION of 3.2.0's).
 pnpm = "supabase"
+# Latest: the Supabase platform's CLI.
 brew = { default = "", mainline = "supabase" }
 macosMin = 13
 
@@ -121,10 +149,13 @@ macosMin = 13
 # the installers copy into ~/.claude/skills and ~/.agents/skills after each
 # update (js-tooling.sh, 00-nt/570). Plain JavaScript, no core formula.
 pnpm = "@playwright/cli"
+# No SemVer statement; 0.x (checked 2026-11-30).
+version = "0.1.25"
 
 [[pnpmTools.packages]]
 # The Alexa Skills Kit CLI, `ask`; its config is
 # .chezmoitemplates/ask-cli-config.json. Every era has the formula: 2.30.7
 # from Monterey's snapshot on, 2.28.0 on Catalina's, 2.30.5 on Big Sur's.
 pnpm = "ask-cli"
+# Latest: the Alexa Skills Kit API's CLI.
 brew = "ask-cli"

@@ -62,13 +62,21 @@ REM go-ios 1.3.2's npm tarball has only a Windows amd64 executable, but its
 REM postinstall asks for a nonexistent arm64 executable under native ARM Node.
 REM Build the same tool with Go on that architecture and keep the npm command
 REM name, ios.exe, in pnpm's bin directory. Go was installed before this script.
-set "GO_IOS_PACKAGE=go-ios@latest"
+REM The build takes the entry's `version` too: go-ios' npm release N is its
+REM git tag vN, so an npm range "1" is Go's prefix query v1.
+{{- $goIos := "latest" }}
+{{- range .pnpmTools.packages }}
+{{-   if eq .pnpm "go-ios" }}
+{{-     $goIos = get . "version" | default "latest" }}
+{{-   end }}
+{{- end }}
+set "GO_IOS_PACKAGE=go-ios@{{ $goIos }}"
 set "NODE_ARCH="
 for /f "delims=" %%i in ('node -p process.arch') do set "NODE_ARCH=%%i"
 if "%NODE_ARCH%"=="arm64" (
     echo notice: building go-ios with Go because its npm package has no Windows ARM binary
     set "GOBIN=%PNPM_BIN%"
-    call :goinstall github.com/danielpaulus/go-ios@latest
+    call :goinstall github.com/danielpaulus/go-ios@{{ if eq $goIos "latest" }}latest{{ else }}v{{ $goIos }}{{ end }}
     if errorlevel 1 goto :go_ios_build_failed
     copy /y "%PNPM_BIN%\go-ios.exe" "%PNPM_BIN%\ios.exe" >nul
     if errorlevel 1 goto :go_ios_copy_failed
@@ -89,7 +97,7 @@ echo notice: not installing {{ .pnpm }}, which has no build for {{ $platform }} 
 {{-     if eq .pnpm "go-ios" }}
 set "pnpm_packages=!pnpm_packages! %GO_IOS_PACKAGE%"
 {{-     else }}
-set "pnpm_packages=!pnpm_packages! {{ .pnpm }}@latest"
+set "pnpm_packages=!pnpm_packages! {{ .pnpm }}@{{ get . "version" | default "latest" }}"
 {{-     end }}
 {{-   end }}
 {{- end }}

@@ -12,6 +12,26 @@ entry with `git` and `rev` installs a crate that isn't on crates.io straight
 from its repository, pinned to a full commit SHA: terminal_polyfill, which
 `.zshrc` and Terminal.app's `~/.bootstrap.sh` wrap the shell in.
 
+## Versions
+
+Every entry says which release it takes, with the reason and the date it was
+checked beside it:
+
+- **A tool whose project says it follows Semantic Versioning, and whose release
+  history agrees,** follows its current major version (a 0.x tool, its minor),
+  and picks up fixes on every apply.
+- **Any other tool is pinned to one exact release,** bumped by hand when a
+  newer one is wanted; a security fix is handled case by case.
+- **Date-versioned tools and the CLIs of online services** stay on the newest
+  release, since an old one stops working against what it talks to.
+- **Sources from git** are pinned to a full commit SHA, with the branch and
+  date it was taken from.
+
+Each list's header gives its syntax for these. Where Homebrew supplies a tool
+on macOS and Linux, Homebrew's version is the one there; the pin holds
+wherever cargo, Go, pnpm or uv installs it, which is always the case on
+Windows.
+
 On Windows, Go's workspace and build cache are on the D: Dev Drive with the
 other package caches: `GOPATH` is `D:\packages\go` (tools in its `bin`, which
 `560-go-tooling` puts on the user PATH; modules in `pkg\mod`) and `GOCACHE` is

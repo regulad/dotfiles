@@ -4,7 +4,10 @@
 # with `os` goes only to hosts whose .chezmoi.os is listed; one without goes
 # everywhere. An entry with `git` installs from that repository at `rev`, a
 # full commit SHA (never a branch or tag, which can move), rather than from
-# crates.io; bump `rev` to update it. An entry with `replaces` lists packages
+# crates.io; bump `rev` to update it. `version` is what
+# `cargo install --version` takes: `1.*` follows a major (`0.24.*` a 0.x
+# minor) and a bare `1.2.3` is that release exactly; without one, the newest
+# release (docs/tooling.md, "Versions"). An entry with `replaces` lists packages
 # an earlier apply installed that it takes over from, such as one whose
 # binary it now ships under the same name; each is `cargo uninstall`ed first
 # where it is installed, since cargo won't overwrite another package's binary.
@@ -13,15 +16,20 @@
 
 [cargoTools]
 crates = [
-    { name = "cargo-disasm" },
+    # No SemVer statement; dormant since 2023-06 (checked 2026-11-30).
+    { name = "cargo-disasm", version = "0.6.0" },
     # vtracer 1.0.0 (2026-11-30) is the library alone: its CLI, the same
     # `vtracer` binary, moved to the vtracer-cli crate in the workspace split
-    # (upstream's CHANGELOG, 1.0.0-alpha.1).
-    { name = "vtracer-cli", replaces = ["vtracer"] },
-    { name = "apple-codesign" },
+    # (upstream's CHANGELOG, 1.0.0-alpha.1). The CHANGELOG claims SemVer, but
+    # 1.0.0 is its first stable release, with no history yet to agree with it:
+    # exact (checked 2026-11-30).
+    { name = "vtracer-cli", version = "1.0.0", replaces = ["vtracer"] },
+    # No SemVer statement (checked 2026-11-30).
+    { name = "apple-codesign", version = "0.29.0" },
     # macOS and Linux get binwalk from their system package lists
-    # (brew-packages-macos.sh, 020-dnf, 021-apt, 022-brew).
-    { name = "binwalk", os = ["windows"] },
+    # (brew-packages-macos.sh, 020-dnf, 021-apt, 022-brew). No SemVer
+    # statement; 3.1.0 is its only crates.io release (checked 2026-11-30).
+    { name = "binwalk", version = "3.1.0", os = ["windows"] },
     # Runs the shell under a pseudo-terminal that carries out the OSC 52
     # copies and OSC 777 notifications a terminal lacks: Terminal.app through
     # ~/.bootstrap.sh, and VTE terminals through ~/.zshrc. Windows Terminal

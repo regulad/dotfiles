@@ -4,7 +4,10 @@
 # (docs/tooling.md):
 #
 #   name           the tool as `uv tool list` names it.
-#   spec           what uv installs, when it is not just `name`.
+#   spec           what uv installs, when it is not just `name`, version
+#                  included: `name~=1.0` follows a major (`name~=0.24.0` a
+#                  0.x minor), `name==1.2.3` is that release exactly; just
+#                  `name`, the newest (docs/tooling.md, "Versions").
 #   with           extra requirements, each a `--with`.
 #   python         uv's --python. "3.12", "3.13" and "3.14" mean that
 #                  version's own interpreter on each host: the brew or
@@ -36,23 +39,38 @@
 
 [[pythonTools.packages]]
 name = "poetry"
+# Not SemVer: a minor release may drop what an earlier one deprecated
+# (its FAQ, checked 2026-11-30).
+spec = "poetry==2.5.2"
 brew = "poetry"
 
 [[pythonTools.packages]]
 name = "hatch"
+# Claims SemVer, but minors have removed and changed behaviour (1.8.0,
+# 1.12.0, 1.16.0; checked 2026-11-30).
+spec = "hatch==1.18.2"
 brew = "hatch"
 
 [[pythonTools.packages]]
 name = "autopep8"
+# No SemVer statement (checked 2026-11-30).
+spec = "autopep8==2.3.2"
 brew = "autopep8"
 
 [[pythonTools.packages]]
 name = "pre-commit"
+# Follows SemVer: its CHANGELOG says so from 1.0.0, and its history agrees,
+# deprecating in a minor and removing in the next major (checked
+# 2026-11-30).
+spec = "pre-commit~=4.0"
 brew = "pre-commit"
 python = "3.13"
 
 [[pythonTools.packages]]
 name = "ansible-core"
+# Not SemVer: 2.X is its major, Python-style (Ansible's release and
+# maintenance docs, checked 2026-11-30).
+spec = "ansible-core==2.22.0"
 brew = "ansible"  # which includes ansible-core
 # The Ansible controller is POSIX-only: ansible.utils.display imports fcntl
 # and termios, so every ansible-* command (ansible-galaxy included) dies at
@@ -63,11 +81,14 @@ os = ["darwin", "linux"]
 
 [[pythonTools.packages]]
 name = "ansible-lint"
+# Latest: date-versioned (YY.MM.PATCH) since 24.2.0.
 brew = "ansible-lint"
 os = ["darwin", "linux"]  # as ansible-core
 
 [[pythonTools.packages]]
 name = "yamllint"
+# No SemVer statement (checked 2026-11-30).
+spec = "yamllint==1.38.0"
 brew = "yamllint"
 python = "3.14"  # yamllint's CI covers 3.14
 
@@ -75,6 +96,7 @@ python = "3.14"  # yamllint's CI covers 3.14
 # Oracle Cloud's CLI, `oci`. 999-reminders says to sign in until ~/.oci/config
 # exists.
 name = "oci-cli"
+# Latest: Oracle Cloud's CLI.
 brew = "oci-cli"
 python = "3.13"  # its classifiers stop at 3.13
 # cryptography 50's Windows wheels are amd64 only, and building it on ARM
@@ -83,15 +105,23 @@ pythonWindows = "cpython-3.13-windows-x86_64-none"
 
 [[pythonTools.packages]]
 name = "ruff"
+# A custom scheme, minors breaking, SemVer only from 1.0 (its versioning
+# docs, checked 2026-11-30).
+spec = "ruff==0.17.6"
 brew = { default = "ruff", catalina = "" }  # no formula at the Catalina pin
 
 [[pythonTools.packages]]
 name = "ty"
+# Breaking changes "may occur between any two versions" (its README,
+# checked 2026-11-30).
+spec = "ty==0.0.114"
 # Absent from the pre-2026 snapshots.
 brew = { default = "", mainline = "ty", current = "ty", sonoma = "ty" }
 
 [[pythonTools.packages]]
 name = "hf"
+# Latest: the Hugging Face Hub's CLI (the `hf` package, which pins its
+# huggingface_hub).
 os = ["windows"]  # macOS and Linux have the hf formula, from 030-brew-extras
 
 # The rest come from uv everywhere: Homebrew cannot supply the requested
@@ -100,6 +130,7 @@ os = ["windows"]  # macOS and Linux have the hf formula, from 030-brew-extras
 
 [[pythonTools.packages]]
 name = "yt-dlp"
+# Latest: date-versioned, and its site extractors track the sites.
 spec = "yt-dlp[pin,pin-curl-cffi,pin-secretstorage,pin-deno]"
 with = ["bgutil-ytdlp-pot-provider"]
 python = "pypy@3.11"
@@ -112,6 +143,9 @@ pythonWindows = "cpython-3.13-windows-x86_64-none"
 
 [[pythonTools.packages]]
 name = "keydive"
+# Claims SemVer, but patches have changed its layout and outputs (2.1.3,
+# 3.0.2; checked 2026-11-30).
+spec = "keydive==3.0.6"
 python = "3.14"
 # Current cryptography releases have Windows x64 wheels only; ARM keeps the
 # current dependency releases through x64 emulation.
@@ -119,6 +153,7 @@ pythonWindows = "cpython-3.14-windows-x86_64-none"
 
 [[pythonTools.packages]]
 name = "mangadex-downloader"
+# Latest: a client for MangaDex's API.
 spec = "mangadex-downloader[optional]"
 python = "3.13"
 # The optional archive support pins py7zr 0.22 / pyppmd 1.1, whose Windows
@@ -128,7 +163,9 @@ pythonWindows = "cpython-3.12-windows-x86_64-none"
 
 [[pythonTools.packages]]
 name = "keymap-renderer"
-spec = "git+https://github.com/regulad/keymap-renderer.git@master"
+# master as of 2026-11-23 ("chore: link the TODOs to their issues"); bump the
+# SHA to update it.
+spec = "git+https://github.com/regulad/keymap-renderer.git@8ce8105e3b3832d2614dc6689d00244466dd27da"
 python = "cp310"
 
 [[pythonTools.packages]]
@@ -160,6 +197,8 @@ pythonWindows = "cpython-3.13-windows-x86_64-none"
 
 [[pythonTools.packages]]
 name = "pymobiledevice3"
+# No SemVer statement (checked 2026-11-30).
+spec = "pymobiledevice3==11.67.2"
 python = "3.14"
 # pyimg4's lzfse 0.4.2 has Windows wheels through CPython 3.12 x64; newer
 # interpreters need a compiler. This keeps the full install usable on a fresh
@@ -168,12 +207,15 @@ pythonWindows = "cpython-3.12-windows-x86_64-none"
 
 [[pythonTools.packages]]
 name = "claude-swap"
+# Latest: an account switcher for Claude's service.
 python = "3.14"
 
 [[pythonTools.packages]]
 # Signs git send-email patches; dot_gitconfig.tmpl turns that on on every
 # host with real secrets. PyNaCl's abi3 wheels cover Windows x64 and ARM.
 name = "patatt"
+# No SemVer statement; 0.x (checked 2026-11-30).
+spec = "patatt==0.8.0"
 python = "3.14"
 
 [[pythonTools.packages]]
@@ -185,6 +227,8 @@ python = "3.14"
 # macOS and Linux get Ghidra from brew, but not this server yet. 503 upgrades
 # it, stopping the server only when there is something to upgrade.
 name = "pyghidra-mcp"
+# No SemVer statement; 0.x (checked 2026-11-30).
+spec = "pyghidra-mcp==0.3.0"
 python = "3.14"
 os = ["windows"]
 arch = ["amd64"]
