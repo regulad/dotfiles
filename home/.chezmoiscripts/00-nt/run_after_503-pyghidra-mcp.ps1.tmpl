@@ -33,10 +33,18 @@
 # has to be stopped for an upgrade, and to stop it only when there is one,
 # the tool's requirements are resolved first with `uv pip compile`, which
 # installs nothing (`uv tool upgrade` has no dry run), and compared with
-# `uv pip freeze` of its environment. A difference stops the server, upgrades
-# the tool, and the start at the end brings the server back; no difference,
-# or no network to resolve with, leaves it running. The same difference is
-# what an environment left half replaced shows, so this also repairs one.
+# `uv pip freeze` of its environment. A difference stops the server,
+# reinstalls the tool from its entry, and the start at the end brings the
+# server back; no difference, or no network to resolve with, leaves it
+# running. The same difference is what an environment left half replaced
+# shows, so this also repairs one.
+#
+# The requirements are the entry's, not the install receipt's, so a change to
+# the entry (a new `spec` pin) shows as a difference too, and the reinstall
+# is `uv tool install --upgrade` with the entry's own arguments, which
+# applies it: `uv tool upgrade` would hold to the receipt's old requirement.
+# 500-python installs the tool only where it is missing (upgradedBy), so
+# this is the one place an installed copy changes.
 
 $TaskName = 'chezmoi-pyghidra-mcp'
 $Port = {{ int .pyghidraMcp.port }}
@@ -48,8 +56,10 @@ $PowerShell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powersh
 $Conhost = Join-Path $env:SystemRoot 'System32\conhost.exe'
 $Description = "Claude Code's headless Ghidra: pyghidra-mcp on 127.0.0.1:$Port. Managed by chezmoi (503-pyghidra-mcp), fingerprint $Fingerprint."
 $Tool = '{{ $tool.name }}'
-# What 500-python installs, from the same entry.
+# What 500-python installs, from the same entry: its requirements, and the
+# arguments `uv tool install` takes for them.
 $Requirements = @('{{ get $tool "spec" | default $tool.name }}'{{ range (get $tool "with" | default list) }}, '{{ . }}'{{ end }})
+$InstallArgs = @({{ with includeTemplate "tool-uv-python-windows" $tool }}'--python', '{{ . }}', {{ end }}{{ range (get $tool "with" | default list) }}'--with', '{{ . }}', {{ end }}'{{ get $tool "spec" | default $tool.name }}')
 
 function Test-Listening {
     [bool](Get-NetTCPConnection -State Listen -LocalAddress 127.0.0.1 -LocalPort $Port -ErrorAction SilentlyContinue)
@@ -141,10 +151,10 @@ if (-not $ToolPython -or -not (Test-Path -LiteralPath $ToolPython)) {
             $Names = ($Holders | ForEach-Object { "$($_.Name) (PID $($_.ProcessId))" }) -join ', '
             Write-Host "warning: not upgrading $Tool while $Names runs from its environment; the next apply tries again"
         } else {
-            Write-Host "debug: upgrading $Tool"
-            & uv tool upgrade --quiet $Tool
+            Write-Host "debug: reinstalling $Tool from its entry ($($InstallArgs -join ' '))"
+            & uv tool install --quiet --upgrade @InstallArgs
             if ($LASTEXITCODE -ne 0) {
-                Write-Host "error: uv tool upgrade $Tool failed (exit $LASTEXITCODE); '$TaskName' stays stopped, its environment may be incomplete"
+                Write-Host "error: uv tool install $Tool failed (exit $LASTEXITCODE); '$TaskName' stays stopped, its environment may be incomplete"
                 exit 1
             }
             if (Test-Outdated $ToolPython) {

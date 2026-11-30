@@ -15,19 +15,10 @@ from its repository, pinned to a full commit SHA: terminal_polyfill, which
 ## Versions
 
 Every entry says which release it takes, with the reason and the date it was
-checked beside it:
-
-- **A tool whose project says it follows Semantic Versioning, and whose release
-  history agrees,** follows its current major version (a 0.x tool, its minor),
-  and picks up fixes on every apply.
-- **Any other tool is pinned to one exact release,** bumped by hand when a
-  newer one is wanted; a security fix is handled case by case.
-- **Date-versioned tools and the CLIs of online services** stay on the newest
-  release, since an old one stops working against what it talks to.
-- **Sources from git** are pinned to a full commit SHA, with the branch and
-  date it was taken from.
-
-Each list's header gives its syntax for these. Where Homebrew supplies a tool
+checked beside it, by the rules in AGENTS.md's "Tool versions": a major
+version followed where SemVer is confirmed, the newest release for
+date-versioned tools and their kin, and otherwise one exact release, bumped
+by hand. Each list's header gives its syntax for these. Where Homebrew supplies a tool
 on macOS and Linux, Homebrew's version is the one there; the pin holds
 wherever cargo, Go, pnpm or uv installs it, which is always the case on
 Windows.

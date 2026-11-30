@@ -20,10 +20,11 @@ packages = [
     # No SemVer statement, and 3.12.0 removed an API in a minor release
     # (checked 2026-11-30).
     { module = "mvdan.cc/sh/v3/cmd/shfmt@v3.14.1", macosMin = 12 },
-    # A 0.MINOR policy ("each release increments the minor version number",
-    # patches only cherry-picked fixes) but no SemVer claim (checked
-    # 2026-11-30).
-    { module = "golang.org/x/tools/gopls@v0.24.0", macosMin = 12 },
+    # SemVer in its own words: "each release increments the minor version
+    # number", patches are only cherry-picked fixes (gopls/doc/index.md), and
+    # its history agrees, deprecating a setting in one minor and removing it
+    # in the next (checked 2026-11-30). So the 0.24 minor.
+    { module = "golang.org/x/tools/gopls@v0.24", macosMin = 12 },
     # x/tools makes no versioning statement (checked 2026-11-30).
     { module = "golang.org/x/tools/cmd/goimports@v0.53.0", macosMin = 12 },
     # Date-versioned: releases are named YEAR.SEQ.PATCH ("Staticcheck will

@@ -26,6 +26,12 @@ Operational conventions for any agent working in this repository. chezmoi's sour
 
 - Anything GUI-only that a hookscript installs or configures goes behind `.useHeadless`, as a whole script in `.chezmoiignore.tmpl`'s Head block or as `{{ if not .useHeadless }}` around its entry in a package list; see "Headless hosts" in `docs/hookscripts.md`. WSL is always headful; don't special-case it.
 
+## Tool versions
+
+- Every entry in `.chezmoidata/{cargo,go,pnpm,python}-tools.toml` names the release it takes, with the finding and the date it was checked beside it; each list's header gives the syntax. A tool whose project says it follows SemVer, and whose release history agrees, follows its current major (a 0.x tool, its minor). A project that says in its own words that its 0.x minors may break and its patches only fix is SemVer by another name and counts, as ruff and gopls do. Any other tool is pinned to one exact release, bumped by hand when a newer one is wanted; a security fix is handled case by case. There is no Renovate.
+- A date-versioned tool stays on its newest release, and so do its kin, whatever their numbers look like: the CLI of an online service, which like any program that only makes outgoing connections is date-versioned in substance, and a tool that keeps pace with another platform's releases while keeping its support for older ones, as pymobiledevice3 and go-ios do with iOS.
+- A source from git is pinned to a full commit SHA, with the branch and date it was taken from.
+
 ## POSIX hookscripts
 
 - A new `.chezmoiscripts/00-{macos,linux}` script opens with `{{ template "posix-preamble-brew.sh" . }}` if its job needs brew (or `$HOMEBREW_PREFIX`), else `{{ template "posix-preamble.sh" . }}`. Never hardcode `/opt/homebrew`: hookscripts use `$HOMEBREW_PREFIX`, static config templates use `{{ .homebrewPrefix }}`. Use `brew_trust` rather than `brew trust`. See `docs/hookscripts.md` and `docs/homebrew-older-macos.md`. Longer documentation goes in `docs/` (chezmoi-ignored), linked from README.md; keep README.md to the overview and install steps.

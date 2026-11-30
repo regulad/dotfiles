@@ -1,0 +1,11 @@
+{{- /*
+The interpreter a .chezmoidata/python-tools.toml entry (the dot) asks uv for
+on Windows: its pythonWindows, else cp3xx for a "3.xx" python, else that
+python as it is; empty for uv's default. Shared by 00-nt/500-python, which
+installs the tools, and 00-nt/503-pyghidra-mcp, which reinstalls its own.
+*/ -}}
+{{- $python := get . "python" -}}
+{{- if regexMatch "^3\\.[0-9]+$" $python -}}
+{{-   $python = printf "cp%s" (replace "." "" $python) -}}
+{{- end -}}
+{{- get . "pythonWindows" | default $python -}}

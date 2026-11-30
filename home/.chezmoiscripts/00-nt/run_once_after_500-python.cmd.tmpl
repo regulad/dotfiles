@@ -16,16 +16,32 @@ REM 501-python.cmd, which runs on every apply.
 
 REM the unix scripts run under `bash -e`, so a failing `uv tool install` aborts
 REM the apply there. cmd carries on regardless, so check each one explicitly.
+REM
+REM A tool with `upgradedBy` is installed here only where it is missing, before
+REM anything runs from it. Once installed, its hookscript upgrades it and
+REM applies a change to its entry, a new pin included, having first stopped
+REM what runs from it: `uv tool install` here would replace files a running
+REM process has loaded.
 {{- range .pythonTools.packages }}
 {{-   $os := get . "os" }}
 {{-   $arch := get . "arch" }}
 {{-   if and (or (not $os) (has "windows" $os)) (or (not $arch) (has $.chezmoi.arch $arch)) }}
-{{-     $python := get . "python" }}
-{{-     if regexMatch "^3\\.[0-9]+$" $python }}
-{{-       $python = printf "cp%s" (replace "." "" $python) }}
+{{-     $python := includeTemplate "tool-uv-python-windows" . }}
+{{-     $install := printf "call :uvinstall%s -q" (ternary (printf " --python \"%s\"" $python) "" (ne $python "")) }}
+{{-     range (get . "with" | default list) }}
+{{-       $install = printf "%s --with \"%s\"" $install . }}
 {{-     end }}
-{{-     $python = get . "pythonWindows" | default $python }}
-call :uvinstall{{ if $python }} --python "{{ $python }}"{{ end }} -q{{ range (get . "with" | default list) }} --with "{{ . }}"{{ end }} "{{ get . "spec" | default .name }}" || goto :uv_install_failed
+{{-     $install = printf "%s \"%s\" || goto :uv_install_failed" $install (get . "spec" | default .name) }}
+{{-     if get . "upgradedBy" }}
+uv tool list 2>nul | findstr /B /C:"{{ .name }} " >nul
+if errorlevel 1 (
+    {{ $install }}
+) else (
+    echo debug: {{ .name }} is installed, so {{ .upgradedBy }} upgrades it
+)
+{{-     else }}
+{{ $install }}
+{{-     end }}
 {{-   end }}
 {{- end }}
 

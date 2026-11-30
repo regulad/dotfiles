@@ -32,6 +32,8 @@
 #                  keeps it running. uv replaces a tool's files in place, and
 #                  Windows refuses to delete a DLL a process has loaded: uv
 #                  stops at the first one, with the environment half replaced.
+#                  500 installs such a tool only where it is missing; that
+#                  hookscript applies a change to its entry too.
 #
 # Wherever brew supplies a tool, python-tooling.sh removes a uv copy left
 # from before, so it cannot shadow brew's on PATH. 00-nt/500 is run_once, so
@@ -105,9 +107,10 @@ pythonWindows = "cpython-3.13-windows-x86_64-none"
 
 [[pythonTools.packages]]
 name = "ruff"
-# A custom scheme, minors breaking, SemVer only from 1.0 (its versioning
-# docs, checked 2026-11-30).
-spec = "ruff==0.17.6"
+# SemVer in its own words: minors for breaking changes, patches for fixes
+# (docs.astral.sh/ruff/versioning), and its history agrees since 0.4.6
+# (checked 2026-11-30). So the 0.17 minor.
+spec = "ruff~=0.17.0"
 brew = { default = "ruff", catalina = "" }  # no formula at the Catalina pin
 
 [[pythonTools.packages]]
@@ -197,8 +200,8 @@ pythonWindows = "cpython-3.13-windows-x86_64-none"
 
 [[pythonTools.packages]]
 name = "pymobiledevice3"
-# No SemVer statement (checked 2026-11-30).
-spec = "pymobiledevice3==11.67.2"
+# Latest: it keeps pace with each iOS release and keeps its support for
+# older devices.
 python = "3.14"
 # pyimg4's lzfse 0.4.2 has Windows wheels through CPython 3.12 x64; newer
 # interpreters need a compiler. This keeps the full install usable on a fresh
@@ -225,7 +228,8 @@ python = "3.14"
 # (00-nt/200-scoop-install): JPype1 and chromadb have no win_arm64 wheels, and
 # an emulated x64 Python could not load the native arm64 JDK's jvm.dll anyway.
 # macOS and Linux get Ghidra from brew, but not this server yet. 503 upgrades
-# it, stopping the server only when there is something to upgrade.
+# it and applies a change to this entry (a new `spec` pin included), stopping
+# the server only when there is something to change.
 name = "pyghidra-mcp"
 # No SemVer statement; 0.x (checked 2026-11-30).
 spec = "pyghidra-mcp==0.3.0"

@@ -107,15 +107,15 @@ brewCask = { mainline = "vercel" }
 # No core formula. On Windows on ARM 00-nt/570 builds it with Go instead:
 # its npm package has only an amd64 executable there.
 pnpm = "go-ios"
-# No SemVer statement (checked 2026-11-30). Windows on ARM builds the same
-# release with Go (00-nt/570).
-version = "1.3.2"
+# Latest: it keeps pace with each iOS release and keeps its support for
+# older devices. A `version` here would reach the Windows ARM Go build too
+# (00-nt/570).
 
 [[pnpmTools.packages]]
 # Core's `cf` is a different timestamp filter, not Cloudflare's cf CLI.
 pnpm = "cf"
-# Latest: the Cloudflare API's CLI. npm's `latest` tag is a release
-# candidate, 1.0.0-rc.6, ahead of the stable 0.15.0 (2026-11-30).
+# Latest: the Cloudflare API's CLI. Whatever npm's `latest` tag names, even
+# a release candidate: 1.0.0-rc.6, ahead of the stable 0.15.0 (2026-11-30).
 # It depends on miniflare and so on workerd, which has no Windows ARM build,
 # and failed the whole global install there as wrangler's did (above);
 # windows-apply on windows-11-arm had failed on it since 2026-11-13.
