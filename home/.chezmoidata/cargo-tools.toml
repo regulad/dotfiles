@@ -4,12 +4,20 @@
 # with `os` goes only to hosts whose .chezmoi.os is listed; one without goes
 # everywhere. An entry with `git` installs from that repository at `rev`, a
 # full commit SHA (never a branch or tag, which can move), rather than from
-# crates.io; bump `rev` to update it. See docs/tooling.md.
+# crates.io; bump `rev` to update it. An entry with `replaces` lists packages
+# an earlier apply installed that it takes over from, such as one whose
+# binary it now ships under the same name; each is `cargo uninstall`ed first
+# where it is installed, since cargo won't overwrite another package's binary.
+# A `replaces` is safe to drop once every machine has applied once. See
+# docs/tooling.md.
 
 [cargoTools]
 crates = [
     { name = "cargo-disasm" },
-    { name = "vtracer" },
+    # vtracer 1.0.0 (2026-11-30) is the library alone: its CLI, the same
+    # `vtracer` binary, moved to the vtracer-cli crate in the workspace split
+    # (upstream's CHANGELOG, 1.0.0-alpha.1).
+    { name = "vtracer-cli", replaces = ["vtracer"] },
     { name = "apple-codesign" },
     # macOS and Linux get binwalk from their system package lists
     # (brew-packages-macos.sh, 020-dnf, 021-apt, 022-brew).
