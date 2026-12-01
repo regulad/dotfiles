@@ -115,6 +115,11 @@ REM retry is the regulad bucket's: minfrin/retry, the tool apt, dnf and brew
 REM ship as retry, built against the MSYS2 runtime since it has no native port
 REM (https://github.com/regulad/retry/tree/main/windows). age is extras'.
 REM
+REM ltex-ls-plus is the regulad bucket's too: LTeX+'s ltex-cli-plus and
+REM ltex-ls-plus, upstream's release zips as they are, which brew installs on
+REM macOS and Linux. They run on the JDK 25 that JAVA_HOME names (100-winget,
+REM 107-java-home), and on the Java 21 bundled with them only where it is unset.
+REM
 REM telnet is not in the list: it is Windows' own Telnet Client, enabled by
 REM 040-telnet-client. scoop's telnet was GNU inetutils 1.7 from 2009 on
 REM MinGW's abandoned MSYS1 runtime; 206-scoop-telnet-remove uninstalls it.
@@ -224,6 +229,7 @@ imagemagick ^
 {{- if not .useHeadless }}
 autohotkey ^
 {{- end }}
+ltex-ls-plus ^
 languagetool-java ^
 nssm
 

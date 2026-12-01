@@ -33,6 +33,11 @@ SECONDARY_BINARY_DEPENDENCIES=(
 	# says a source install is not guaranteed to work and ships binaries.
 	"golangci-lint"
 	"languagetool"
+{{- if not $pre2025 }}
+	# ltex-cli-plus: LanguageTool on Markdown, MDX and LaTeX, whose markup
+	# plain languagetool can't skip, for pre-commit hooks
+	"ltex-ls-plus"  # not in homebrew-core until 2025
+{{- end }}
 	"cloudflared"
 	"wakatime-cli"
 	"tokei"
