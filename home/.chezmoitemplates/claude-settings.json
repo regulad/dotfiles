@@ -139,7 +139,24 @@
         ]
       }
     ]
-{{- end }}
+{{- end }},
+{{- /* ltex-cli-hook.sh (private_dot_claude) denies a Bash or PowerShell
+       command that runs ltex-cli-plus over several files in one run, which
+       stalls; the script says how it reads the command and why. bash on
+       every platform, as notify-hook.sh is. It returns at once on a command
+       that doesn't mention ltex-cli-plus. */}}
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/.claude/ltex-cli-hook.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
   },
   "statusLine": {
     "type": "command",

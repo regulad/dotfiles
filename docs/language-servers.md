@@ -13,8 +13,10 @@ The `ltex-ls-plus` package brings both the language server, `ltex-ls-plus`, and 
 The settings every client shares are in `.chezmoidata/ltex.toml`, under LTeX+'s own names less the `ltex.` prefix, so a change there reaches every client. `dot_config/ltex-plus/settings.json.tmpl` renders them as `~/.config/ltex-plus/settings.json`, in the nested form that is an LSP client's `ltex` section and what `ltex-cli-plus` takes:
 
 ```sh
-ltex-cli-plus --client-configuration="$HOME/.config/ltex-plus/settings.json" docs/
+ltex-cli-plus --client-configuration="$HOME/.config/ltex-plus/settings.json" docs/language-servers.md
 ```
+
+Give it one file per run. Given several, it can stop partway and never exit, waiting on a file that alone takes about ten seconds ([`ltex-plus/ltex-ls-plus#231`](https://github.com/ltex-plus/ltex-ls-plus/issues/231)), so Claude Code's `PreToolUse` hook, `private_dot_claude/ltex-cli-hook.sh`, denies a command that gives it several files, a directory or a glob.
 
 The file is deployed on those older Macs too, where nothing reads it.
 
