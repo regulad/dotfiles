@@ -63,3 +63,11 @@ go/bin/osc52pty
 .ssh/config.d/99-matrix
 .ssh/config.d/99-oracle-old
 .ssh/config.d/99-oracle-vcn
+
+# git's default global ignore file, which it reads only while core.excludesFile
+# is unset. dot_gitconfig.tmpl sets that to ~/.gitignore_global everywhere, so
+# git never reads this one. A copy written on Windows on 2026-03-25 held only
+# `**/.claude\settings.local.json`, whose backslash no path would match;
+# .gitignore_global has the line as it should be. Kept here, so that a copy
+# written again goes at the next apply, and there is one global ignore file.
+.config/git/ignore
