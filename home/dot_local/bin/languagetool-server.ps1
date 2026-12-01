@@ -8,7 +8,7 @@
 #     .local\bin\languagetool-server.ps1 -Jar scoop\apps\languagetool-java\current\languagetool-server.jar
 #
 # The service used to point NSSM straight at java.exe, and it cannot. The JDK
-# comes from winget (100-winget: EclipseAdoptium.Temurin.21.JDK), and every
+# comes from winget (100-winget: EclipseAdoptium.Temurin.25.JDK), and every
 # Temurin upgrade installs into a fresh versioned directory --
 # C:\Program Files\Eclipse Adoptium\jdk-<version>-hotspot -- and empties the
 # previous one. A service registered against one of those paths is therefore
@@ -46,17 +46,19 @@ function Write-Log {
 
 # Picks a java.exe, in this order:
 #
-#   1. %JAVA_HOME%\bin\java.exe, if that file exists. The Temurin MSI keeps the
-#      machine-scope JAVA_HOME pointed at whatever it installed last, so this is
-#      the normal case and it tracks upgrades on its own.
+#   1. %JAVA_HOME%\bin\java.exe, if that file exists. The machine-scope
+#      JAVA_HOME names Temurin 25: its MSI moves it on every upgrade, and
+#      107-java-home keeps it there. So this is the normal case, and it tracks
+#      upgrades on its own.
 #   2. The newest JDK actually present under C:\Program Files\Eclipse Adoptium.
 #      This is the case JAVA_HOME cannot cover: the SCM hands a service the
 #      environment block as of boot, so right after an in-session upgrade
 #      JAVA_HOME can still name the directory that was just emptied.
 #   3. Whatever `java.exe` the machine PATH resolves, as a last resort.
 #
-# LanguageTool 6.x needs Java 17 or newer; every JDK winget installs here
-# qualifies, so there is no minimum-version check.
+# LanguageTool 6.x needs Java 17 or newer. 100-winget also installs the older
+# Temurin LTS JDKs there, 8 and 11 among them, but step 2 never picks one of
+# those while Temurin 25 is installed, so there is no minimum-version check.
 function Resolve-Java {
     if ($env:JAVA_HOME) {
         $FromHome = Join-Path $env:JAVA_HOME 'bin\java.exe'
@@ -87,7 +89,7 @@ function Resolve-Java {
         return $OnPath.Source
     }
 
-    throw "no java.exe found: JAVA_HOME is '$($env:JAVA_HOME)', nothing installed under $Adoptium, nothing on PATH. Is EclipseAdoptium.Temurin.21.JDK installed (100-winget)?"
+    throw "no java.exe found: JAVA_HOME is '$($env:JAVA_HOME)', nothing installed under $Adoptium, nothing on PATH. Is EclipseAdoptium.Temurin.25.JDK installed (100-winget)?"
 }
 
 if (-not (Test-Path -LiteralPath $Jar)) {

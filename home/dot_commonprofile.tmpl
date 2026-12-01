@@ -109,6 +109,20 @@ if [ "$(uname -s)" = "Darwin" ]; then
     export PATH="$(brew --prefix rustup)/bin:$PATH"
     export PATH="$HOMEBREW_PREFIX/lib/ruby/gems/4.0.0/bin:$PATH"
 
+{{- /* The JDK brew-packages-macos.sh installs: openjdk@25, or openjdk on the
+       eras pinned before openjdk@25 entered homebrew-core (its $pre2026,
+       keyed on the same era). */}}
+{{- $jdk := "openjdk@25" }}
+{{- if has (get $brewPin "era") (list "catalina" "bigsur" "monterey" "ventura") }}{{ $jdk = "openjdk" }}{{ end }}
+
+    # JAVA_HOME is JDK 25, the LTS every platform here runs on. `java` finds it
+    # through the /Library/Java link 020-brew-packages makes anyway; this is
+    # for what goes by JAVA_HOME instead, brew's maven among them, which would
+    # otherwise run on brew's openjdk (27), a dependency of maven's.
+    if [ -d "{{ .homebrewPrefix }}/opt/{{ $jdk }}/libexec/openjdk.jdk/Contents/Home" ]; then
+        export JAVA_HOME="{{ .homebrewPrefix }}/opt/{{ $jdk }}/libexec/openjdk.jdk/Contents/Home"
+    fi
+
     export PKG_CONFIG_PATH="$(brew --prefix python3)/lib/pkgconfig:$PKG_CONFIG_PATH"
 
     # do not clobber system-wide install
@@ -174,6 +188,20 @@ elif [ "$(uname -s)" = "Linux" ]; then
     # /usr/bin also has keeps winning.
     if [ -d "$HOMEBREW_PREFIX/opt/inetutils/bin" ]; then
         export PATH="$PATH:$HOMEBREW_PREFIX/opt/inetutils/bin"
+    fi
+
+    # JAVA_HOME is JDK 25, the LTS every platform here runs on. An atomic
+    # Fedora host has it from brew (.chezmoidata/fedora-packages.toml), and
+    # openjdk@25 is keg-only, so its bin also goes ahead of the brew openjdk
+    # (27) that maven links. Elsewhere it is the distro's: Fedora's
+    # java-25-openjdk-devel, Ubuntu's openjdk-25-jdk (00-linux/021-apt-packages).
+    if [ -d "$HOMEBREW_PREFIX/opt/openjdk@25/libexec" ]; then
+        export JAVA_HOME="$HOMEBREW_PREFIX/opt/openjdk@25/libexec"
+        export PATH="$HOMEBREW_PREFIX/opt/openjdk@25/bin:$PATH"
+    elif [ -d /usr/lib/jvm/java-25-openjdk ]; then
+        export JAVA_HOME=/usr/lib/jvm/java-25-openjdk
+    elif [ -d /usr/lib/jvm/java-25-openjdk-{{ .chezmoi.arch }} ]; then
+        export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-{{ .chezmoi.arch }}
     fi
 
     export PKG_CONFIG_PATH="$(brew --prefix python3)/lib/pkgconfig:$PKG_CONFIG_PATH"

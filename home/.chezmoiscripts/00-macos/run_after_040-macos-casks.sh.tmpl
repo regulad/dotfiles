@@ -33,6 +33,15 @@ BREW_CASKS_MACOS=(
 	"android-platform-tools"
 	"android-commandlinetools"
 	"macfuse" # we finally have `-o backend=fskit`! no kext!
+{{- if not $pre2024 }}
+	# JDK 8 and 11, two of the older LTS JDKs Adoptium still supports; 17 and
+	# 21 are brew's formulae (020-brew-packages says why). temurin@8 is
+	# Intel-only, run by Rosetta 2 (003-macos-prereqs) on Apple silicon. Both
+	# came over from cask-versions in 2024, so the catalina and bigsur pins
+	# have neither, and those eras take the formulae instead.
+	"temurin@8"
+	"temurin@11"
+{{- end }}
 {{- /* GUI apps: only for a Mac someone sits at, i.e. not under useHeadless
        (CHEZMOI_USE_HEADLESS at init). The macos-apply CI run is headless:
        its runner has no one at the screen, and nothing to gain from GUI apps

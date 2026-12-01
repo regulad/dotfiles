@@ -40,8 +40,18 @@ $WingetPackages = @(
     # sops from here, not scoop: scoop's manifest pulls in scoop's own gpg
     # beside Gpg4win (see 200-scoop-install).
     'SecretsOPerationS.SOPS'
+    # Every Temurin LTS that Adoptium still supports
+    # (https://adoptium.net/support/, as of 2026-11-30: 25 until at least Sep
+    # 2033, 21 Sep 2031, 17 Jan 2029, 11 Jan 2032, 8 Dec 2032). 25, the newest,
+    # is the Java everything runs on: its installer, at the manifest's
+    # ADDLOCAL=ALL, puts it on PATH, gives it the .jar association and sets the
+    # machine JAVA_HOME, and 107-java-home keeps all three on it. The rest are
+    # installed without any of that (see $InstallerOverrides).
     'EclipseAdoptium.Temurin.25.JDK'
     'EclipseAdoptium.Temurin.21.JDK'
+    'EclipseAdoptium.Temurin.17.JDK'
+    'EclipseAdoptium.Temurin.11.JDK'
+    'EclipseAdoptium.Temurin.8.JDK'
     'Microsoft.DotNet.SDK.8'
     # Beside 8, not instead: the dotnet Claude Code plugin's C# language server
     # runs through `dotnet dnx`, which the SDK has only from 10 on (810).
@@ -128,6 +138,27 @@ $WingetPackages = @(
 # Docker.DockerDesktop - replaced by WSL's own wslc (115-wsl-update enforces the WSL that ships it); 105-retired-packages uninstalls it
 # Microsoft.Sysinternals.ProcessExplorer - Microsoft.Sysinternals.Suite ships procexp too, and both register a `procexp` command; whichever installed last owns WinGet\Links\procexp.exe, and winget then refuses to upgrade the other ("Portable file has been modified")
 # Oracle.VirtualBox - retired 2026-11-13; 105-retired-packages uninstalls it, leaving ~/VirtualBox VMs and ~/.VirtualBox in place
+
+# Installer arguments in place of the manifest's, on install and upgrade
+# alike. winget's --override replaces every argument it would otherwise pass
+# the installer, its silent switches included.
+#
+# The Temurins older than 25 get their files, and the JavaSoft keys Windows
+# programs find a particular Java by (SOFTWARE\JavaSoft\JDK\<major>, and
+# Java Development Kit\1.8 for 8), and nothing else. Their manifests'
+# ADDLOCAL=ALL would also put each on PATH, point the machine JAVA_HOME at it
+# and give it the .jar association, so whichever installed or upgraded last
+# would take all three from Temurin 25. Feature names from the MSIs' Feature
+# tables (8, 11, 17 and 21 alike), as https://adoptium.net/installation/windows/
+# lists them; the three left out are children of FeatureMain, which naming
+# it alone does not install.
+$OlderTemurin = '/quiet /norestart ADDLOCAL=FeatureMain,FeatureOracleJavaSoft'
+$InstallerOverrides = @{
+    'EclipseAdoptium.Temurin.21.JDK' = $OlderTemurin
+    'EclipseAdoptium.Temurin.17.JDK' = $OlderTemurin
+    'EclipseAdoptium.Temurin.11.JDK' = $OlderTemurin
+    'EclipseAdoptium.Temurin.8.JDK'  = $OlderTemurin
+}
 
 $Uninstall = 'Software\Microsoft\Windows\CurrentVersion\Uninstall'
 $LinkDirs = @(
@@ -217,10 +248,11 @@ foreach ($Package in $WingetPackages) {
     # sources stops on the agreement prompt, and here its output is discarded,
     # so it would sit there unseen. --disable-interactivity makes any other
     # prompt fail instead of wait.
+    $Override = @(if ($InstallerOverrides.ContainsKey($Package)) { '--override', $InstallerOverrides[$Package] })
     & winget list --id $Package --exact --accept-source-agreements --disable-interactivity *> $null
     if ($LASTEXITCODE -ne 0) {
         Write-Host "debug: winget installing $Package..."
-        & winget install --id $Package --silent --accept-source-agreements --accept-package-agreements --disable-interactivity
+        & winget install --id $Package --silent --accept-source-agreements --accept-package-agreements --disable-interactivity @Override
         continue
     }
 
@@ -236,5 +268,5 @@ foreach ($Package in $WingetPackages) {
     }
 
     Write-Host "debug: winget updating $Package..."
-    & winget upgrade --id $Package --silent --accept-source-agreements --accept-package-agreements --disable-interactivity
+    & winget upgrade --id $Package --silent --accept-source-agreements --accept-package-agreements --disable-interactivity @Override
 }

@@ -83,6 +83,10 @@ packages = [
     # The -devel/-dev split doesn't exist in brew: each formula ships its own
     # headers, so these map to the plain names.
     { name = "cairo-devel", brew = "cairo" },  # needed by cairo PyPI package
+    # libxml2 looks keg-only in the formula JSON, but its reason is
+    # :provided_by_macos, and KegOnlyReason#applicable? is `!by_macos?` off
+    # macOS -- so on Linux it is linked normally. Don't "fix" this with a
+    # manual PATH prepend.
     { name = "libxml2-devel", brew = "libxml2" },
     { name = "freetype-devel", brew = "freetype" },
     { name = "libjpeg-turbo-devel", brew = "jpeg-turbo" },
@@ -243,12 +247,26 @@ packages = [
     { name = "npm", brew = "node" },
 
     # =+= JVM
-    # openjdk and libxml2 both look keg-only in the formula JSON, but their
-    # reasons are :shadowed_by_macos / :provided_by_macos, and
-    # KegOnlyReason#applicable? is `!by_macos?` off macOS -- so on Linux they
-    # are linked normally and `java` really is on PATH. Don't "fix" this with a
-    # manual PATH prepend.
-    { name = "java-latest-openjdk", brew = "openjdk" },  # brew's tracks latest too
+    # JDK 25, the LTS every platform here runs on: Fedora 44's system JDK, so
+    # the `java` alternative already names it. brew's openjdk@25 is keg-only
+    # on Linux too (:versioned_formula, which unlike openjdk's
+    # :shadowed_by_macos applies off macOS), so .commonprofile puts its bin on
+    # PATH and points JAVA_HOME at it.
+    { name = "java-25-openjdk-devel", brew = "openjdk@25" },
+    # The older LTS JDKs Adoptium still supports, as on every other platform
+    # here (00-nt/100-winget). Fedora 44 packages none of them (it dropped 21,
+    # https://fedoraproject.org/wiki/Changes/Java21RemovedEarlierThenScheduled),
+    # so they come from Adoptium's repository, the source below. Their java
+    # alternatives (priority 1081 to 1161, adoptium/installer's specs) stay
+    # below Fedora's 25 (25000508 for 25.0.5). On an atomic host, brew's
+    # keg-only formulae; openjdk@8 and
+    # openjdk@11 are deprecated there, unlike nyx above, with disable dates
+    # (2030-12-31, 2032-01-31) that follow upstream support, and bottled for
+    # both Linux arches until then.
+    { name = "temurin-21-jdk", source = "adoptium", brew = "openjdk@21" },
+    { name = "temurin-17-jdk", source = "adoptium", brew = "openjdk@17" },
+    { name = "temurin-11-jdk", source = "adoptium", brew = "openjdk@11" },
+    { name = "temurin-8-jdk", source = "adoptium", brew = "openjdk@8" },
     { name = "maven", brew = "maven" },
 
     # =+= RUST
@@ -369,4 +387,21 @@ optional = true
 channels = [
     { id = "pam-rssh", url = "https://repo.regulad.xyz/repository/pam-rssh-rpm/stable/fc$releasever/$basearch/" },
     { id = "pam-rssh-testing", url = "https://repo.regulad.xyz/repository/pam-rssh-rpm/testing/fc$releasever/$basearch/" },
+]
+
+# Adoptium's Temurin packages: the repository Fedora's own
+# adoptium-temurin-java-repository package configures (its .repo file:
+# gpgcheck=1, so Adoptium signs each RPM), written here directly rather than
+# through that package and fedora-third-party. adoptium.asc is the key apt's
+# adoptium source uses too (.chezmoidata/apt-sources.toml has its
+# provenance). Optional: Adoptium adds a Fedora release some time after it
+# branches (as of 2026-11-30 it has 43 to 45 and rawhide), and until then a
+# host on it goes without the older JDKs.
+[fedoraPackages.sources.adoptium]
+description = "Adoptium"
+key = "adoptium.asc"
+signed = "packages"
+optional = true
+channels = [
+    { id = "adoptium", url = "https://packages.adoptium.net/artifactory/rpm/fedora/$releasever/$basearch/" },
 ]

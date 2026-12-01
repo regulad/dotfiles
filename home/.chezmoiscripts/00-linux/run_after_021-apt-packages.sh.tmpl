@@ -145,7 +145,16 @@ APT_PACKAGES=(
 	npm # just to install pnpm
 
 	# =+= JVM
-	default-jdk
+	# 25, the LTS every platform here runs on, named rather than default-jdk,
+	# which is 25 on 26.04 and 26.10 (java-common 0.77) but moves on with it.
+	openjdk-25-jdk
+	# The older LTS JDKs Adoptium still supports, as on every other platform
+	# here (00-nt/100-winget): Ubuntu's own where it packages them, and 11,
+	# which it doesn't, from Adoptium (below). update-alternatives keeps java
+	# on 25, which has the highest priority of them.
+	openjdk-21-jdk
+	openjdk-17-jdk
+	openjdk-8-jdk
 	maven
 
 	# =+= RUST
@@ -193,6 +202,15 @@ if [ "$IS_WSL" -ne 1 ] && [ "$CONTAINERIZED" -ne 1 ]; then
 	*) APT_PACKAGES+=(pam-rssh) ;;
 	esac
 fi
+
+# JDK 11, the one LTS JDK Adoptium still supports that Ubuntu doesn't package,
+# from Adoptium's own repository (.chezmoidata/apt-sources.toml). A release it
+# has published nothing for yet goes without.
+enable_apt_source adoptium
+case "$APT_UNPUBLISHED_SOURCES" in
+*" adoptium "*) ;;
+*) APT_PACKAGES+=(temurin-11-jdk) ;;
+esac
 
 sudo apt update -qq
 sudo apt install -qq -y "${APT_PACKAGES[@]}"

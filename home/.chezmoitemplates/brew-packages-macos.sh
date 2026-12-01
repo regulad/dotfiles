@@ -19,6 +19,28 @@
 {{- $pre2024 := has $brewEra (list "catalina" "bigsur") }}
 {{- $pre2025 := has $brewEra (list "catalina" "bigsur" "monterey") }}
 {{- $pre2026 := has $brewEra (list "catalina" "bigsur" "monterey" "ventura") }}
+{{- /* The JDK: 25, the LTS every platform here runs on (00-nt/100-winget
+       installs Temurin 25), from openjdk@25, which homebrew-core has had
+       since 2026-05-19 (cf9dcf8bb3e2). The eras pinned before that keep the
+       openjdk of their pin. */ -}}
+{{- $jdk := "openjdk@25" }}
+{{- if $pre2026 }}{{ $jdk = "openjdk" }}{{ end }}
+{{- /* The older LTS JDKs Adoptium still supports, which 00-nt/100-winget
+       installs too: 17 and 21 are brew's formulae; 8 and 11 the temurin@
+       casks (040-macos-casks), as openjdk@11 is deprecated and openjdk@8 has
+       no macOS bottle at all. Checked at each era's pins on 2026-11-30:
+       openjdk@21 is there from ventura on (openjdk, $jdk, is itself 21 at
+       the bigsur and monterey pins, 19 at catalina's), and the catalina and
+       bigsur cask pins predate the temurin@ casks, so those two eras take
+       openjdk@11 and, on Intel only, openjdk@8 instead. The native brew's
+       only: they are for /Library/Java (below). */ -}}
+{{- $olderJdks := list "openjdk@17" }}
+{{- if not $pre2025 }}{{ $olderJdks = append $olderJdks "openjdk@21" }}{{ end }}
+{{- if $pre2024 }}
+{{-   $olderJdks = append $olderJdks "openjdk@11" }}
+{{-   if eq $brewArch "amd64" }}{{ $olderJdks = append $olderJdks "openjdk@8" }}{{ end }}
+{{- end }}
+{{- if $secondary }}{{ $olderJdks = list }}{{ end }}
 {{- /* apple/container host? See .chezmoidata/containers.toml. */ -}}
 {{- $appleContainer := and (eq $brewArch "arm64") (ge .macos.major .containers.appleMinMacos) }}
 # system-level binary dependencies for macOS hosts (brew).
@@ -152,7 +174,13 @@ BREW_PACKAGES=(
 	npm # just to install pnpm
 
 	# =+= JVM
-	openjdk
+	# openjdk@25 rather than openjdk, which is 27 by now; maven still pulls
+	# openjdk in, keg-only and out of the system Java wrappers' sight (see the
+	# /Library/Java links at the end). Then the older LTS JDKs ($olderJdks).
+	{{ $jdk }}
+{{- range $olderJdks }}
+	{{ . }}
+{{- end }}
 	maven
 
 	# =+= RUST
@@ -263,7 +291,7 @@ fi
 {{- if $secondary }}
 
 # The rest is the native brew's: ~/.cargo is shared by both arches, and
-# /Library/Java can only point at one openjdk.
+# /Library/Java takes the native brew's JDKs.
 {{- else }}
 
 # Rust toolchain. The `rustup` entry above is two different things by era:
@@ -298,7 +326,16 @@ export PATH="$HOME/.cargo/bin:$PATH"
 rustup component add rust-analyzer
 
 if can_sudo; then
-	# special case needed to link the openjdk into the system java wrapper
-	sudo ln -sfn $HOMEBREW_PREFIX/opt/openjdk/libexec/openjdk.jdk /Library/Java/JavaVirtualMachines/openjdk.jdk
+	# The system Java wrappers (/usr/bin/java, /usr/libexec/java_home) take the
+	# newest JDK under /Library/Java/JavaVirtualMachines. The JDK every platform
+	# runs on is linked there under the name it always had, replaced in place;
+	# the older LTS formulae under the names their caveats give, where
+	# `java_home -v <version>` finds them, as it finds the temurin@ casks' own
+	# temurin-8.jdk and temurin-11.jdk. Never maven's openjdk, which would win
+	# over openjdk@25.
+	sudo ln -sfn $HOMEBREW_PREFIX/opt/{{ $jdk }}/libexec/openjdk.jdk /Library/Java/JavaVirtualMachines/openjdk.jdk
+{{- range $olderJdks }}
+	sudo ln -sfn $HOMEBREW_PREFIX/opt/{{ . }}/libexec/openjdk.jdk /Library/Java/JavaVirtualMachines/openjdk-{{ trimPrefix "openjdk@" . }}.jdk
+{{- end }}
 fi
 {{- end }}

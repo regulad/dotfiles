@@ -63,12 +63,12 @@ function Get-JdkVersion {
     try { return [Version]$Text } catch { return $null }
 }
 
-# Ghidra 12.2 needs JDK 25 or newer, and the environment cannot be trusted to
-# name one: here the user-scope JAVA_HOME is a JDK 8 that shadows the
-# machine-scope one the Temurin MSI maintains, and PATH's java.exe is Oracle's
-# Java 8 shim. So the newest JDK of 25+ actually present wins, out of the
-# machine-scope JAVA_HOME and every JDK under Eclipse Adoptium (100-winget
-# installs Temurin 25 there). Resolved at every start, as in
+# Ghidra 12.2 needs JDK 25 or newer. The machine-scope JAVA_HOME names Temurin
+# 25 (100-winget, 107-java-home), but this task's environment dates from logon,
+# and between a Temurin uninstall and the next apply there is no JAVA_HOME at
+# all (107-java-home says why). So the newest JDK of 25+ actually present wins,
+# out of the machine-scope JAVA_HOME, read from the registry, and every JDK
+# under Eclipse Adoptium. Resolved at every start, as in
 # languagetool-server.ps1: each Temurin upgrade moves to a fresh versioned
 # directory and empties the old one.
 function Resolve-Jdk {

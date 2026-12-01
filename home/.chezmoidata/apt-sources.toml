@@ -40,3 +40,21 @@ channels = [
     { suite = "resolute", uri = "https://repo.regulad.xyz/repository/pam-rssh-ubuntu-resolute", key = "pam-rssh-ubuntu-resolute.asc" },
     { suite = "resolute", uri = "https://repo.regulad.xyz/repository/pam-rssh-ubuntu-resolute-testing", key = "pam-rssh-ubuntu-resolute-testing.asc" },
 ]
+
+# Adoptium's Temurin packages, for the one LTS JDK Ubuntu doesn't package
+# itself: 11 (00-linux/021-apt-packages). Its own repository, as
+# https://adoptium.net/installation/linux/ sets it up, and the same as
+# fedora-packages.toml's adoptium source; one key signs both. adoptium.asc is
+# https://packages.adoptium.net/artifactory/api/gpg/key/public, fingerprint
+# 3B04D753C9050D9A5D343F39843C48A565F8F04B, the one adoptium/temurin-build
+# and adoptium/containers pin (checked 2026-11-30). Optional: Adoptium adds a
+# suite some time after an Ubuntu release is out (as of 2026-11-30 it has
+# resolute and nothing for 26.10 stonking), and until then a host on it goes
+# without JDK 11.
+[aptSources.adoptium]
+components = ["main"]
+optional = true
+channels = [
+    { suite = "resolute", uri = "https://packages.adoptium.net/artifactory/deb", key = "adoptium.asc" },
+    { suite = "stonking", uri = "https://packages.adoptium.net/artifactory/deb", key = "adoptium.asc" },
+]
