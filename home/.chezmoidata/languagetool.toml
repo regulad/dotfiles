@@ -1,0 +1,48 @@
+# Data for our own LanguageTool rules,
+# dot_config/ltex-plus/rules/org/languagetool/rules/en/grammar_custom.xml.tmpl,
+# which LTeX+ loads beside LanguageTool's built-in rules (see
+# docs/language-servers.md). Kept apart from ltex.toml, whose every key is an
+# LTeX+ setting that settings.json writes out.
+#
+# Prose is American English only, and British spelling is an error. The en-US
+# speller already rejects most of it and says so ("'colour' is British
+# English"): -our, -re, -ise, -ogue in analogue, -ce in offence and defence,
+# grey, tyre, cheque, programme and the like. What it accepts is listed here,
+# found by running ltex-ls-plus 19.0.0 (LanguageTool 6.8) over a list of
+# British spellings on 2026-12-01. Add a word here when another one gets
+# through.
+
+# British spellings the en-US speller accepts, each with the American one.
+[languagetool.en.britishToAmerican]
+acknowledgement = "acknowledgment"
+acknowledgements = "acknowledgments"
+amongst = "among"
+catalogue = "catalog"
+catalogued = "cataloged"
+catalogues = "catalogs"
+cataloguing = "cataloging"
+fulfil = "fulfill"
+fulfils = "fulfills"
+learnt = "learned"
+pretence = "pretense"
+pretences = "pretenses"
+spelt = "spelled"
+spilt = "spilled"
+spoilt = "spoiled"
+storey = "story"
+storeys = "stories"
+towards = "toward"  # as LanguageTool's own AFTERWARDS_US has afterward
+whilst = "while"
+
+# Verbs whose final l British spelling doubles before -ed and -ing
+# (travelled, cancelling) and American spelling doesn't (traveled,
+# canceling). The speller accepts both. Not verbs stressed on their last
+# syllable, which double it in American English too (controlled, compelled).
+[languagetool.en]
+singleLStems = [
+  "bevel", "cancel", "channel", "chisel", "counsel", "dial", "duel",
+  "enamel", "equal", "fuel", "funnel", "grovel", "initial", "jewel",
+  "label", "level", "libel", "marshal", "marvel", "model", "panel",
+  "pencil", "quarrel", "rival", "shovel", "signal", "snorkel", "spiral",
+  "swivel", "total", "travel", "tunnel", "unravel", "yodel",
+]

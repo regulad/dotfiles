@@ -57,6 +57,12 @@ Windows Registry Editor Version 5.00
 [HKEY_CURRENT_USER\Environment]
 "UV_HTTP_TIMEOUT"="300"
 
+; Where LTeX+'s LanguageTool finds our rules; .commonprofile says why. The
+; launcher, ltex-ls-plus.bat, splices it into its classpath unquoted, so a home
+; folder whose path has a space in it would break the server's command line.
+[HKEY_CURRENT_USER\Environment]
+"CLASSPATH_PREFIX"="{{ joinPath .chezmoi.homeDir ".config" "ltex-plus" "rules" | replace "/" "\\" | replace "\\" "\\\\" }}"
+
 ; Variables for WSL's Linux side. WSL copies a Windows variable into a session
 ; only when WSLENV names it, and with /u it does so whenever Windows starts WSL:
 ; a terminal's wsl.exe, `wsl --exec`, and a Linux app's Start-menu entry, which

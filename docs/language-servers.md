@@ -1,12 +1,12 @@
 # Language servers
 
-Every filetype handled regularly has a language server, prose included, and each is configured for the LLM harnesses (Claude Code and Codex), Vim through coc.nvim, Neovim and VS Code (AGENTS.md, "Language servers"). This page says what each server is set up with and where its settings come from.
+Every file type handled regularly has a language server, prose included, and each is configured for the LLM harnesses (Claude Code and Codex), Vim through `coc.nvim`, Neovim and VS Code (AGENTS.md, "Language servers"). This page says what each server is set up with and where its settings come from.
 
 ## LTeX+
 
 LTeX+ checks prose with a LanguageTool of its own, skipping the markup around it in Markdown, MDX, LaTeX and others ([supported languages](https://ltex-plus.github.io/ltex-plus/supported-languages.html)). Plain `languagetool` checks the markup as prose: on a Markdown file with front matter, inline code, a link, a fenced code block and a table, it reported nine false positives and LTeX+ none (2026-12-01).
 
-The `ltex-ls-plus` package brings both the language server, `ltex-ls-plus`, and `ltex-cli-plus`, which checks files from the command line with the same parser. brew installs it on Linux, and on macOS except the brew eras whose taps predate 2025 (Catalina, Big Sur and Monterey; `030-brew-extras`, `brew-extras-macos.sh`); scoop installs it from the regulad bucket on Windows (`200-scoop-install`).
+The `ltex-ls-plus` package brings both the language server, `ltex-ls-plus`, and `ltex-cli-plus`, which checks files from the command line with the same parser. Homebrew installs it on Linux, and on macOS except the brew eras whose taps predate 2025 (Catalina, Big Sur and Monterey; `030-brew-extras`, `brew-extras-macos.sh`); scoop installs it from the `regulad` bucket on Windows (`200-scoop-install`).
 
 ### Settings
 
@@ -18,12 +18,23 @@ ltex-cli-plus --client-configuration="$HOME/.config/ltex-plus/settings.json" doc
 
 The file is deployed on those older Macs too, where nothing reads it.
 
-LanguageTool runs at its highest level, with its picky rules on (`additionalRules.enablePickyRules`), less the rules whose only point is typography outside ASCII: curly quotes, en and em dashes, `…`, arrows, `±`, `×`, `©`, `™` and `®`. `ltex.toml`'s `disabledRules` lists them, and the rules it keeps even though their suggestions use non-ASCII. LanguageTool has no rule on whether a full stop or comma goes inside closing quotation marks, at any level (LanguageTool 6.6's CLI and the English rules on master, 2026-12-01).
+Prose is American English only (`language: en-US`), and British spelling is an error: LanguageTool's en-US speller rejects most of it and names it (`'colour' is British English`), and our own rules below catch what it accepts. The shared dictionary (`dictionary`) holds the names it doesn't know, such as LTeX and `regulad`.
+
+LanguageTool runs at its highest level, with its picky rules on (`additionalRules.enablePickyRules`), less the rules whose only point is typography outside ASCII: curly quotes, en and em dashes, `…`, arrows, `±`, `×`, `©`, `™` and `®`. `ltex.toml`'s `disabledRules` lists them, and the rules it keeps even though their suggestions use non-ASCII. `--` and `---` stand in for en and em dashes, and pass, spaced or not. LanguageTool has no rule of its own on whether a full stop or comma goes inside closing quotation marks, at any level (LanguageTool 6.6's CLI and the English rules on master, 2026-12-01); ours is below.
+
+### Custom rules
+
+LanguageTool loads `org/languagetool/rules/<language>/grammar_custom.xml` from its class path beside its built-in rules, and LTeX+'s launchers put `CLASSPATH_PREFIX` ahead of their own class path. `dot_config/ltex-plus/rules/` holds ours, in LanguageTool's own rule format (the English file is a template, rendered partly from `.chezmoidata/languagetool.toml`), and `.commonprofile` (macOS and Linux) and `registry-user.reg` (Windows) set `CLASSPATH_PREFIX` to `~/.config/ltex-plus/rules` for every process, so the CLI and every editor's server load them. A program started before the variable was set needs restarting to pick it up.
+
+`en/grammar_custom.xml` holds two kinds of rule:
+
+- **British spellings the en-US speller accepts:** `whilst`, `amongst`, `catalogue`, `learnt`, a doubled l before `-ed` and `-ing` (`travelled`, `cancelling`) and others, each with its American spelling as the suggestion. `languagetool.toml` lists them, and says how they were found; add a word there when another one gets through.
+- **Punctuation at a closing quotation mark:** a full stop or comma inside it, a colon or semicolon outside. These rules make no suggestion, so editors offer no quick fix: with picky rules on, `EN_QUOTES` still runs even though `disabledRules` lists it, and LanguageTool drops any overlapping match that suggests a punctuation-only change in favor of the `EN_QUOTES` match, which LTeX+ then hides ([`ltex-plus/ltex-ls-plus#229`](https://github.com/ltex-plus/ltex-ls-plus/issues/229)). The file's header has the details.
 
 ### MDX
 
-LTeX+ parses MDX as Markdown (its "Basic" support, since 18.3.0): Markdown's markup, code, links and JSX tags are skipped and the prose is checked, but nothing in it knows MDX's JavaScript.
+LTeX+ parses MDX as Markdown (its "Basic" support, since 18.3.0): Markdown's markup, code, links and JSX tags are skipped, and the prose is checked, but nothing in it knows MDX's JavaScript.
 
-- **ESM.** An `import` or `export` paragraph reaches LanguageTool as a sentence. `ltex.toml`'s `hiddenFalsePositives` hides the rules that fire on such code, in sentences that start with `import` or `export`. A full stop inside a string, as in `description: 'How to set things up.'`, ends LanguageTool's sentence there, and what follows it in the same paragraph is checked as prose again; a blank line after that statement puts the next one in a sentence of its own.
+- **ESM.** Each `import` or `export` paragraph reaches LanguageTool as a sentence. `ltex.toml`'s `hiddenFalsePositives` hides the rules that fire on such code, in sentences that start with `import` or `export`. A full stop inside a string, as in `description: 'How to set things up.'`, ends LanguageTool's sentence there, and what follows it in the same paragraph is checked as prose again; a blank line after that statement puts the next one in a sentence of its own.
 - **Components.** A JSX element written over several lines with no blank line inside is one HTML block to the parser, and the prose inside it is not checked.
-- **Magic comments.** `<!-- LTeX: … -->` is a syntax error in MDX, and LTeX+ does not read `{/* LTeX: … */}`. Markdown's other form, `[comment]: <> "LTeX: enabled=false"` (a link reference definition), works in MDX: LTeX+ honours it, and MDX 3.1.1 compiles it to nothing.
+- **Magic comments.** `<!-- LTeX: … -->` is a syntax error in MDX, and LTeX+ does not read `{/* LTeX: … */}`. Markdown's other form, `[comment]: <> "LTeX: enabled=false"` (a link reference definition), works in MDX: LTeX+ honors it, and MDX 3.1.1 compiles it to nothing.

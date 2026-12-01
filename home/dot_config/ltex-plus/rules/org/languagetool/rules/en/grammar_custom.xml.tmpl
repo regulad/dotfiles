@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  LanguageTool rules of our own, for English. LanguageTool loads
+  org/languagetool/rules/en/grammar_custom.xml from its classpath beside its
+  built-in rules (Language.getRuleFileNames), and LTeX+'s launchers put
+  CLASSPATH_PREFIX ahead of their own classpath, so .commonprofile and
+  registry-user.reg point CLASSPATH_PREFIX at ~/.config/ltex-plus/rules. See
+  docs/language-servers.md. The format is LanguageTool's own:
+  https://dev.languagetool.org/development-overview
+
+  Prose is American English only, and these rules are American English's.
+  Checked with ltex-ls-plus 19.0.0 (LanguageTool 6.8) on 2026-12-01: every
+  example below behaves as marked, with picky rules on and EN_QUOTES disabled.
+-->
+<rules lang="en">
+  <!--
+    Punctuation at a closing quotation mark: a full stop or comma goes inside
+    it, a colon or semicolon outside. A question or exclamation mark depends
+    on what is quoted, so neither is checked.
+
+    These rules make no suggestion, so an editor offers no quick fix. With
+    picky rules on, EN_QUOTES still runs though disabledRules lists it, since
+    LTeX+ filters disabled rules' matches only after LanguageTool has checked
+    the text, and LanguageTool keeps EN_QUOTES's match over any overlapping
+    one that suggests a punctuation-only change (Rule's
+    ERRORS_THAT_CAN_BE_CORRECTED_ALL_AT_ONCE). LTeX+ then hides that match,
+    and the swap these rules would suggest went with it. A rule with no
+    suggestion wins on priority instead, as picky rules always lose.
+    Upstream: https://github.com/ltex-plus/ltex-ls-plus/issues/229. Once that
+    is fixed, each rule can suggest its swap again
+    (<suggestion>\3\2</suggestion> and <suggestion>\2\1</suggestion>).
+  -->
+  <category id="CUSTOM_QUOTE_PUNCTUATION" name="Punctuation at closing quotation marks (custom)" type="typographical">
+    <rule id="CUSTOM_PERIOD_COMMA_INSIDE_QUOTE" name="Full stop or comma inside the closing quotation mark">
+      <pattern>
+        <!-- Not after ? or ! (He asked "why?".), nor doubled punctuation. -->
+        <token negate="yes" regexp="yes">[?!.,;:]</token>
+        <marker>
+          <!-- A closing quotation mark: no space between it and the word. -->
+          <token spacebefore="no" regexp="yes">["”]</token>
+          <token spacebefore="no" regexp="yes">[.,]</token>
+        </marker>
+      </pattern>
+      <message>In American English, a full stop or comma goes inside the closing quotation mark: move it before the quotation mark.</message>
+      <example>She called the plan "perfect<marker>".</marker> Then she left.</example>
+      <example>He said it was “fine<marker>”,</marker> and walked away.</example>
+      <example>She called the plan "perfect." Then she left.</example>
+      <example>He asked "why?". Then he left.</example>
+    </rule>
+    <rule id="CUSTOM_COLON_SEMICOLON_OUTSIDE_QUOTE" name="Colon or semicolon outside the closing quotation mark">
+      <pattern>
+        <marker>
+          <token regexp="yes">[;:]</token>
+          <token spacebefore="no" regexp="yes">["”]</token>
+        </marker>
+      </pattern>
+      <message>In American English, a colon or semicolon goes outside the closing quotation mark: move it after the quotation mark.</message>
+      <example>He said it was "fine<marker>;"</marker> it was not.</example>
+      <example>He said it was "fine"; it was not.</example>
+    </rule>
+  </category>
+  <!--
+    British spellings that the en-US speller accepts, which rejects the rest
+    of British spelling itself. Rendered from .chezmoidata/languagetool.toml,
+    which says how its lists were found.
+  -->
+  <category id="CUSTOM_BRITISH_SPELLING" name="British spelling (custom)" type="misspelling">
+{{- range $british, $american := .languagetool.en.britishToAmerican }}
+    <rule id="CUSTOM_BRITISH_{{ $british | upper }}" name="British '{{ $british }}' for American '{{ $american }}'">
+      <pattern>
+        <token>{{ $british }}</token>
+      </pattern>
+      <message>'{{ $british }}' is British English; American English has <suggestion>{{ $american }}</suggestion>.</message>
+      <example>It was <marker>{{ $british }}</marker>.</example>
+    </rule>
+{{- end }}
+    <rule id="CUSTOM_BRITISH_DOUBLED_L" name="British doubled l before -ed and -ing">
+      <pattern>
+        <token regexp="yes">({{ join "|" .languagetool.en.singleLStems }})l(ed|ing)</token>
+      </pattern>
+      <message>British English doubles this l; American English has one: <suggestion><match no="1" regexp_match="l(ed|ing)$" regexp_replace="$1"/></suggestion>.</message>
+      <example>She <marker>travelled</marker> to Spain.</example>
+      <example>She traveled to Spain.</example>
+      <example>The valve controlled the flow.</example>
+    </rule>
+  </category>
+</rules>

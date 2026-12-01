@@ -4,7 +4,21 @@
 # --client-configuration; each editor's ltex-ls-plus settings are rendered
 # from here too, so one change reaches every client. See
 # docs/language-servers.md.
-#
+
+# American English only, and British spelling is an error: the en-US speller
+# rejects most of it, and our own rules (languagetool.toml) the rest. This is
+# LTeX+'s default already; it is set so that nothing changes it unnoticed.
+[ltex]
+language = "en-US"
+
+# Words the en-US speller doesn't know that our prose uses as words rather than
+# as code (code goes in backticks, which LTeX+ skips): names, mostly.
+[ltex.dictionary]
+en-US = [
+  "LTeX",     # LTeX+ itself
+  "regulad",  # Parker's account and its repositories
+]
+
 # LanguageTool's picky rules, its highest level. Its Level enum also has
 # ACADEMIC, CLARITY, PROFESSIONAL and others: writing goals, which select the
 # rules carrying that tone tag, and no open-source English rule carries one

@@ -374,6 +374,15 @@ export HOMEBREW_NO_ENV_HINTS=1
 # stalls. Mirrored for Windows in registry-user.reg.
 export UV_HTTP_TIMEOUT=300
 
+# LTeX+'s launchers (appassembler's) put CLASSPATH_PREFIX ahead of their own
+# classpath, which is how its LanguageTool finds our rules,
+# dot_config/ltex-plus/rules/org/languagetool/rules/en/grammar_custom.xml.tmpl (see
+# docs/language-servers.md). Exported to every process rather than set in
+# each client, so that the CLI and every editor's server get it, VS Code's
+# included, which takes this login shell's environment. Mirrored for Windows
+# in registry-user.reg.
+export CLASSPATH_PREFIX="$HOME/.config/ltex-plus/rules"
+
 # keychain is the fallback for a host with no agent socket. Never where the
 # case above pinned the agent's path without probing (_agent_pinned): WSL's
 # relay and Bitwarden's Flatpak are the agent there even before their socket
