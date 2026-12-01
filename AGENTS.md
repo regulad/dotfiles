@@ -36,6 +36,7 @@ Operational conventions for any agent working in this repository. chezmoi's sour
 
 - Every filetype handled regularly has a language server configured, filetypes that hold prose included. Prose is checked by LanguageTool, through the front end suited to its markup, such as LTeX+ (`ltex-ls-plus`) for Markdown, MDX and LaTeX.
 - Each language server is configured in four places: the LLM harnesses (Claude Code and Codex), Vim through coc.nvim, Neovim, and VS Code.
+- `docs/language-servers.md` says what each server is set up with, and where its settings come from.
 
 ## POSIX hookscripts
 

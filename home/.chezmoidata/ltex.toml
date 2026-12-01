@@ -1,0 +1,28 @@
+# LTeX+ settings that every LTeX+ client takes alike, under LTeX+'s own names
+# less the "ltex." prefix (https://ltex-plus.github.io/ltex-plus/settings.html).
+# dot_config/ltex-plus/settings.json.tmpl renders them for ltex-cli-plus's
+# --client-configuration; each editor's ltex-ls-plus settings are rendered
+# from here too, so one change reaches every client. See
+# docs/language-servers.md.
+#
+# hiddenFalsePositives: each entry hides its `rules`, LanguageTool rule IDs
+# (exact IDs; LTeX+ has no wildcard), in every sentence of its `language`
+# matching `sentence`, a Java regular expression matched against the
+# sentence's plain text rather than the source.
+
+# MDX's ESM. LTeX+ parses MDX as Markdown, so an `import` or `export`
+# paragraph reaches LanguageTool as a sentence. The rules are those that fired
+# inside such sentences on a corpus of ESM (named, aliased, namespace and
+# default imports, re-exports, constants, functions with bodies), with
+# ltex-ls-plus 19.0.0 (LanguageTool 6.8), 2026-12-01. The pattern only matches
+# a sentence that starts with the keyword: one that only has it at the start
+# of a later line, `(?s)(?:.*\n)?(?:import|export)\b.*`, also hid "wich" in a
+# prose sentence wrapped before "export", and ltex-cli-plus stalled on it.
+[[ltex.hiddenFalsePositives]]
+language = "en-US"
+sentence = '(?s)^(?:import|export)\b.*'
+rules = [
+  "UPPERCASE_SENTENCE_START",  # the lowercase keyword itself
+  "MORFOLOGIK_RULE_EN_US",     # identifiers: const, className, HeroImage
+  "LC_AFTER_PERIOD",           # member access: metadata.title
+]

@@ -1,0 +1,22 @@
+{{- /*
+  LTeX+ settings from .chezmoidata/ltex.toml, in the nested form that
+  ltex-cli-plus's --client-configuration takes (an LSP client's "ltex"
+  section, without the prefix). See docs/language-servers.md.
+
+  Each hiddenFalsePositives entry is itself a JSON string,
+  {"rule": ..., "sentence": ...}, so it is encoded twice: once as that
+  object, then as a string within this file.
+*/ -}}
+{{- $hidden := dict -}}
+{{- range .ltex.hiddenFalsePositives -}}
+{{-   $group := . -}}
+{{-   $entries := list -}}
+{{-   if hasKey $hidden $group.language -}}
+{{-     $entries = get $hidden $group.language -}}
+{{-   end -}}
+{{-   range $group.rules -}}
+{{-     $entries = append $entries (dict "rule" . "sentence" $group.sentence | toJson) -}}
+{{-   end -}}
+{{-   $_ := set $hidden $group.language $entries -}}
+{{- end -}}
+{{ dict "hiddenFalsePositives" $hidden | toPrettyJson }}
