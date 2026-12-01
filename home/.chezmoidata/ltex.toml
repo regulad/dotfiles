@@ -5,6 +5,40 @@
 # from here too, so one change reaches every client. See
 # docs/language-servers.md.
 #
+# LanguageTool's picky rules, its highest level. Its Level enum also has
+# ACADEMIC, CLARITY, PROFESSIONAL and others: writing goals, which select the
+# rules carrying that tone tag, and no open-source English rule carries one
+# (en/grammar.xml and style.xml, 2026-12-01). Every level but DEFAULT runs the
+# picky rules, and this is the only level LTeX+ has a setting for.
+[ltex.additionalRules]
+enablePickyRules = true
+
+# Rules whose only point is a non-ASCII character in place of ASCII
+# typography. The picky rules bring most of them, and each of those fired on
+# plain-ASCII prose (2026-12-01); TRADEMARK, R_SYMBOL and TWITTER_X are listed
+# from their rules' suggestions. Kept on, though their suggestions use
+# non-ASCII: rules that catch a real error and offer an ASCII fix as well
+# (WONT_CONTRACTION's won't or won’t, WRONG_APOSTROPHE, EN_ELLIPSIS's ". . ."),
+# and the missing-space rules SPACE_BETWEEN_NUMBER_AND_WORD and UNIT_SPACE,
+# whose fix inserts a no-break space. The rules that ask for a letter's accent
+# (CAFE_DIACRITIC, SCHROEDINGER, EN_DIACRITICS_REPLACE_* and the like) stay on
+# by choice: an accented spelling is the proper one, the exception to ASCII.
+[ltex.disabledRules]
+en-US = [
+  "EN_QUOTES",            # "x" for “x”
+  "DASH_RULE",            # " - " for an em or en dash
+  "TWO_HYPHENS",          # "--" for an em dash
+  "HYPHEN_TO_EN",         # "40-70" for an en dash
+  "ELLIPSIS",             # "..." for …
+  "ARROWS",               # "->", "<=" and the like for arrows and ≤ ≥
+  "PLUS_MINUS",           # "+-" for ±
+  "MULTIPLICATION_SIGN",  # "3 x 4" for ×
+  "COPYRIGHT",            # "(c)" for ©
+  "TRADEMARK",            # "(TM)" for ™
+  "R_SYMBOL",             # "(R)" for ®
+  "TWITTER_X",            # "X" for 𝕏
+]
+
 # hiddenFalsePositives: each entry hides its `rules`, LanguageTool rule IDs
 # (exact IDs; LTeX+ has no wildcard), in every sentence of its `language`
 # matching `sentence`, a Java regular expression matched against the

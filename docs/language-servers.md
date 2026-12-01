@@ -18,6 +18,8 @@ ltex-cli-plus --client-configuration="$HOME/.config/ltex-plus/settings.json" doc
 
 The file is deployed on those older Macs too, where nothing reads it.
 
+LanguageTool runs at its highest level, with its picky rules on (`additionalRules.enablePickyRules`), less the rules whose only point is typography outside ASCII: curly quotes, en and em dashes, `…`, arrows, `±`, `×`, `©`, `™` and `®`. `ltex.toml`'s `disabledRules` lists them, and the rules it keeps even though their suggestions use non-ASCII. LanguageTool has no rule on whether a full stop or comma goes inside closing quotation marks, at any level (LanguageTool 6.6's CLI and the English rules on master, 2026-12-01).
+
 ### MDX
 
 LTeX+ parses MDX as Markdown (its "Basic" support, since 18.3.0): Markdown's markup, code, links and JSX tags are skipped and the prose is checked, but nothing in it knows MDX's JavaScript.

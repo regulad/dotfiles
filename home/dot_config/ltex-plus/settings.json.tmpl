@@ -3,10 +3,12 @@
   ltex-cli-plus's --client-configuration takes (an LSP client's "ltex"
   section, without the prefix). See docs/language-servers.md.
 
-  Each hiddenFalsePositives entry is itself a JSON string,
-  {"rule": ..., "sentence": ...}, so it is encoded twice: once as that
-  object, then as a string within this file.
+  Every setting there is written out as it is, except hiddenFalsePositives:
+  each of its entries is itself a JSON string, {"rule": ..., "sentence": ...},
+  so it is encoded twice, once as that object and then as a string within
+  this file, and ltex.toml lists the rules of one sentence pattern together.
 */ -}}
+{{- $settings := omit .ltex "hiddenFalsePositives" -}}
 {{- $hidden := dict -}}
 {{- range .ltex.hiddenFalsePositives -}}
 {{-   $group := . -}}
@@ -19,4 +21,5 @@
 {{-   end -}}
 {{-   $_ := set $hidden $group.language $entries -}}
 {{- end -}}
-{{ dict "hiddenFalsePositives" $hidden | toPrettyJson }}
+{{- $_ := set $settings "hiddenFalsePositives" $hidden -}}
+{{ $settings | toPrettyJson }}
