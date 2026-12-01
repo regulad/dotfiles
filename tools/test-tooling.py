@@ -16,6 +16,13 @@ import tomllib
 ROOT = Path(__file__).resolve().parents[1]
 # The source state, under the .chezmoiroot it names; chezmoi --source takes ROOT.
 SRC = ROOT / (ROOT / ".chezmoiroot").read_text().strip()
+# The shared tool data every platform's scripts render.
+TOOLS = {
+    "python": tomllib.loads((SRC / ".chezmoidata/python-tools.toml").read_text())["pythonTools"]["packages"],
+    "pnpm": tomllib.loads((SRC / ".chezmoidata/pnpm-tools.toml").read_text())["pnpmTools"]["packages"],
+    "go": tomllib.loads((SRC / ".chezmoidata/go-tools.toml").read_text())["goTools"]["packages"],
+    "cargo": tomllib.loads((SRC / ".chezmoidata/cargo-tools.toml").read_text())["cargoTools"]["crates"],
+}
 
 
 def run(args, **kwargs):
@@ -47,10 +54,28 @@ def fixture(path, platform, arch, series, *, secondary=False, headless=False, du
 
 def cargo_install_line(entry):
     """The line run_after_550-cargo writes for a crate: a git entry installs by
-    --git and --rev, the rest by name."""
+    --git and --rev, the rest by name, with --version where it is pinned."""
     if "git" in entry:
         return f'call :cargoinstall --git {entry["git"]} --rev {entry["rev"]} {entry["name"]} ||'
-    return f'call :cargoinstall {entry["name"]} ||'
+    version = f' --version {entry["version"]}' if "version" in entry else ""
+    return f'call :cargoinstall {entry["name"]}{version} ||'
+
+
+def uv_spec(name):
+    """What uv installs for a tool, as python-tooling.sh spells it: the entry's
+    `spec`, or its bare name."""
+    entry = next(e for e in TOOLS["python"] if e["name"] == name)
+    return entry.get("spec", name)
+
+
+def pnpm_spec(entry):
+    """What pnpm installs for an entry, as js-tooling.sh spells it: its
+    `version`, or latest."""
+    return f'{entry["pnpm"]}@{entry.get("version", "latest")}'
+
+
+def pnpm_entry(name):
+    return next(e for e in TOOLS["pnpm"] if e["pnpm"] == name)
 
 
 def render(source, data):
@@ -134,14 +159,14 @@ def mock_install(bash, work, script, kind, *, clean=False, failure="", version="
     if kind == "python":
         installs = [c for c in calls if c[:3] == ["uv", "tool", "install"]]
         for tool in ("keydive", "pymobiledevice3", "claude-swap", "patatt"):
-            call = next(c for c in installs if c[-1] == tool)
+            call = next(c for c in installs if c[-1] == uv_spec(tool))
             assert call[call.index("--python") + 1] == (work / "native brew/opt/python@3.14/bin/python3.14").as_posix()
         assert any("frida==16.7.0" in c and "frida-tools==13.7.1" in c for c in installs)
         assert any("rendercv[full]@2.2" in c and "click<8.2" in c for c in installs)
         assert any("bgutil-ytdlp-pot-provider" in c for c in installs)
     else:
         install = next(c for c in calls if c[:3] == ["pnpm", "i", "-g"])
-        assert set(install[3:]) == {"go-ios@latest", "cf@latest", "sentry@latest", "@playwright/cli@latest"}, install[3:]
+        assert set(install[3:]) == {pnpm_spec(pnpm_entry(n)) for n in ("go-ios", "cf", "sentry", "@playwright/cli")}, install[3:]
         assert any("dangerouslyAllowAllBuilds" in c for c in calls) == (int(version.split('.')[0]) >= 10)
         assert ["node", browser_installer.as_posix()] in calls
         expected_prefix = work / "pnpm home" if int(version.split('.')[0]) >= 11 else work
@@ -156,12 +181,6 @@ def main():
     args = parser.parse_args()
     tiers = tomllib.loads((SRC / ".chezmoidata/brew-tiers.toml").read_text())["brewTiers"]
     versions = tomllib.loads((SRC / ".chezmoidata/tooling.toml").read_text())["tooling"]["pythonVersions"]
-    tools = {
-        "python": tomllib.loads((SRC / ".chezmoidata/python-tools.toml").read_text())["pythonTools"]["packages"],
-        "pnpm": tomllib.loads((SRC / ".chezmoidata/pnpm-tools.toml").read_text())["pnpmTools"]["packages"],
-        "go": tomllib.loads((SRC / ".chezmoidata/go-tools.toml").read_text())["goTools"]["packages"],
-        "cargo": tomllib.loads((SRC / ".chezmoidata/cargo-tools.toml").read_text())["cargoTools"]["crates"],
-    }
     cases = [("darwin", *key.rsplit("-", 1), value["era"]) for key, value in tiers["legacy"].items()]
     cases += [("darwin", version, "arm64", "mainline") for version in ("15", "26", "27")]
     cases += [("linux", "26", arch, "mainline") for arch in ("arm64", "amd64")]
@@ -181,7 +200,7 @@ def main():
                 text = render(f".chezmoiscripts/00-{host}/run_after_{number}-{kind}-tooling.sh.tmpl", data)
                 scripts.append(text)
                 # Every entry of the shared data reaches this host one way or the other.
-                for entry in tools["python" if kind == "python" else "pnpm"]:
+                for entry in TOOLS["python" if kind == "python" else "pnpm"]:
                     if platform not in entry.get("os", [platform]) or arch not in entry.get("arch", [arch]):
                         continue
                     if platform == "darwin" and int(series.split('.')[0]) < entry.get("macosMin", 0):
@@ -191,9 +210,9 @@ def main():
                     if kind == "python":
                         assert (f'BREW_UV_REPLACEMENTS+=({entry["name"]})' in text) != (f' "{entry.get("spec", entry["name"])}"\n' in text), entry
                     else:
-                        assert (f'BREW_PNPM_REPLACEMENTS+=("{entry["pnpm"]}")' in text) != (f'PNPM_CLI_PACKAGES+=("{entry["pnpm"]}@latest")' in text), entry
+                        assert (f'BREW_PNPM_REPLACEMENTS+=("{entry["pnpm"]}")' in text) != (f'PNPM_CLI_PACKAGES+=("{pnpm_spec(entry)}")' in text), entry
                 if kind == "python":
-                    assert 'uv tool install --python "$PYTHON314" -q "keydive"' in text
+                    assert f'uv tool install --python "$PYTHON314" -q "{uv_spec("keydive")}"' in text
                     assert ('PYTHON314=/opt/local/bin/python3.14' in text) == ("3.14" not in versions[era])
                     assert ('BREW_PYTHON_TOOLS+=(ruff)' in text) == (era != "catalina")
                     assert ('BREW_PYTHON_TOOLS+=(ty)' in text) == (era in ("mainline", "current", "sonoma"))
@@ -203,7 +222,7 @@ def main():
                     assert ('BREW_JS_TOOLS+=(mermaid-cli)' in text) == (era not in ("bigsur", "monterey"))
                     assert ('brew install -q --cask vercel' in text) == (era == "mainline")
                     assert ('BREW_JS_TOOLS+=(supabase)' in text) == (era == "mainline")
-                    assert ('PNPM_CLI_PACKAGES+=("supabase@latest")' in text) == (era in ("ventura", "current", "sonoma"))
+                    assert (f'PNPM_CLI_PACKAGES+=("{pnpm_spec(pnpm_entry("supabase"))}")' in text) == (era in ("ventura", "current", "sonoma"))
                     assert ('BREW_JS_TOOLS+=(cline)' in text) == (era in ("mainline", "current", "sonoma") and not (platform == "darwin" and int(series.split('.')[0]) >= 27))
             for name, attempted in (("110-rust-tooling", "cargo install --locked"), ("120-go-tooling", "go install ")):
                 text = render(f".chezmoiscripts/00-{host}/run_after_{name}.sh.tmpl", data)
@@ -275,13 +294,13 @@ def main():
                 ("python", "run_once_after_500-python", lambda e: f' "{e.get("spec", e["name"])}" || goto :uv_install_failed'),
                 ("cargo", "run_after_550-cargo", cargo_install_line),
                 ("go", "run_after_560-go-tooling", lambda e: f'call :goinstall {e["module"]} ||'),
-                ("pnpm", "run_after_570-pnpm-tooling", lambda e: "%GO_IOS_PACKAGE%" if e["pnpm"] == "go-ios" else f'! {e["pnpm"]}@latest"')):
-            for entry in tools[kind]:
+                ("pnpm", "run_after_570-pnpm-tooling", lambda e: "%GO_IOS_PACKAGE%" if e["pnpm"] == "go-ios" else f'! {pnpm_spec(e)}"')):
+            for entry in TOOLS[kind]:
                 assert (line(entry) in nt[script]) == ("windows" in entry.get("os", ["windows"]) and "amd64" in entry.get("arch", ["amd64"])), (kind, entry)
         assert 'call :uvinstall --python "cpython-3.13-windows-x86_64-none" -q --with "bgutil-ytdlp-pot-provider"' in nt["run_once_after_500-python"]
         assert 'call :uvinstall --python "cpython-3.13-windows-x86_64-none" -q --with "rendercv-fonts<0.5"' in nt["run_once_after_500-python"]
-        assert 'call :uvinstall --python "cpython-3.13-windows-x86_64-none" -q "oci-cli"' in nt["run_once_after_500-python"]
-        assert 'call :uvinstall -q "poetry" ||' in nt["run_once_after_500-python"]
+        assert f'call :uvinstall --python "cpython-3.13-windows-x86_64-none" -q "{uv_spec("oci-cli")}"' in nt["run_once_after_500-python"]
+        assert f'call :uvinstall -q "{uv_spec("poetry")}" ||' in nt["run_once_after_500-python"]
         # Claude's headless Ghidra is x64 Windows only: Ghidra from scoop,
         # pyghidra-mcp from uv, the launcher and task, and the MCP entry.
         for platform, arch in (("windows", "amd64"), ("windows", "arm64"), ("linux", "amd64"), ("darwin", "arm64")):
@@ -297,14 +316,14 @@ def main():
                 assert ('.chezmoiscripts/00-nt/503-pyghidra-mcp.ps1' in ignored) != on, (platform, arch)
             if platform == "windows":
                 python = render(".chezmoiscripts/00-nt/run_once_after_500-python.cmd.tmpl", data)
-                assert ('-q "pyghidra-mcp" ||' in python) == on, arch
+                assert (f'-q "{uv_spec("pyghidra-mcp")}" ||' in python) == on, arch
                 # 503 upgrades it, so 501 leaves it out where it is installed.
                 upgrade = render(".chezmoiscripts/00-nt/run_after_501-python.cmd.tmpl", data)
                 assert ('if /i "%%T"=="pyghidra-mcp" set "SKIP=1"' in upgrade) == on, arch
                 assert ("uv tool upgrade --quiet --all" in upgrade) != on, arch
                 if on:
                     ghidra = render(".chezmoiscripts/00-nt/run_after_503-pyghidra-mcp.ps1.tmpl", data)
-                    assert "$Requirements = @('pyghidra-mcp')" in ghidra and "$Tool = 'pyghidra-mcp'" in ghidra
+                    assert f"$Requirements = @('{uv_spec('pyghidra-mcp')}')" in ghidra and "$Tool = 'pyghidra-mcp'" in ghidra
                     assert "'UV_CACHE_DIR','UV_PYTHON_BIN_DIR'" in ghidra
                 scoop = render(".chezmoiscripts/00-nt/run_once_after_200-scoop-install.cmd.tmpl", data)
                 assert ('\nghidra ^\n' in scoop) == on, arch
