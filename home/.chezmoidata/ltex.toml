@@ -15,8 +15,12 @@ language = "en-US"
 # as code (code goes in backticks, which LTeX+ skips): names, mostly.
 [ltex.dictionary]
 en-US = [
-  "LTeX",     # LTeX+ itself
-  "regulad",  # Parker's account and its repositories
+  "LTeX",       # LTeX+ itself
+  "regulad",    # Parker's account and its repositories
+  "gitignore",  # git's ignore files, as in "the global gitignore"
+  "dotfiles",   # a repository of one's configuration, as regulad/dotfiles
+  "pilcrow",    # the paragraph sign
+  "scaffolder", # a tool that generates a project's skeleton
 ]
 
 # LanguageTool's picky rules, its highest level. Its Level enum also has
