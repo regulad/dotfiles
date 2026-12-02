@@ -19,6 +19,7 @@ en-US = [
   "regulad",    # Parker's account and its repositories
   "gitignore",  # git's ignore files, as in "the global gitignore"
   "dotfiles",   # a repository of one's configuration, as regulad/dotfiles
+  "homelab",    # the infrastructure one runs at home, as regulad/homelab
   "pilcrow",    # the paragraph sign
   "scaffolder", # a tool that generates a project's skeleton
   "ConPTY",     # Windows' pseudo-console API
