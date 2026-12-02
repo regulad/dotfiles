@@ -21,6 +21,7 @@ en-US = [
   "dotfiles",   # a repository of one's configuration, as regulad/dotfiles
   "pilcrow",    # the paragraph sign
   "scaffolder", # a tool that generates a project's skeleton
+  "ConPTY",     # Windows' pseudo-console API
   # The LTeX+ projects, by their repository names, which stay plain where
   # GitHub links them (ltex-plus/ltex-ls-plus#192).
   "ltex-plus",
