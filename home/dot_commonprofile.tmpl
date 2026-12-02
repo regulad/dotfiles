@@ -376,6 +376,14 @@ export HOMEBREW_NO_ENV_HINTS=1
 # Maven 3.9 and later read MAVEN_ARGS, and split it at spaces.
 export MAVEN_ARGS="--global-settings $HOME/.m2/credentials.xml"
 
+# age 1.4 and later: decrypting with a key that isn't post-quantum still
+# works, encrypting to one is refused, and the warnings name the keys that need
+# replacing (https://age-encryption.org/pq-warning). Mirrored for Windows in
+# registry-user.reg. The source state's own key is post-quantum
+# (.chezmoi.toml.tmpl); the X25519 one stays for sops.
+export AGE_PQC_REQUIRED=ALLOW_ONLY_DECRYPT
+export AGE_PQC_WARNINGS=VERBOSE
+
 # uv's HTTP timeout, 30 s by default, past which it gives up on a request; a
 # hookscript's `uv tool install` then fails the apply. On campus Wi-Fi
 # (minintosh, 2026-11-17) PyPI stalled longer than that on two applies running,

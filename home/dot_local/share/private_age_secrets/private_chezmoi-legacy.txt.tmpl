@@ -1,3 +1,4 @@
-# created: 2026-02-02T23:41:57-05:00
-# public key: age14e7wj4lltcvva2jy9vzzul8y7yuj5xk9vtqfxt9erzz58xqwmpjqurdhep
-{{ (bitwarden "item" "c630a3b2-2ded-46fe-90b6-5556961f91a0" ).login.password }}
+{{- /* The X25519 identity, superseded by chezmoi.txt: the whole file, as
+       age-keygen wrote it, is an attachment on the age Bitwarden item. sops
+       reads it too (dot_config/sops/age/symlink_keys.txt). */ -}}
+{{ bitwardenAttachment "chezmoi-legacy.txt" "c630a3b2-2ded-46fe-90b6-5556961f91a0" }}

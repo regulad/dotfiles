@@ -158,16 +158,20 @@ encryption = "age"
 [age]
     # age identities live in $XDG_DATA_HOME/age_secrets, at XDG's default
     # ~/.local/share, which nothing here overrides; the source state can only
-    # place the file at a fixed path. chezmoi-legacy is the X25519 key, which
-    # sops also reads (dot_config/sops/age/symlink_keys.txt).
-    identity = "{{ .chezmoi.homeDir }}/.local/share/age_secrets/chezmoi-legacy.txt"
+    # place the file at a fixed path. chezmoi.txt is the post-quantum key
+    # (mlkem768x25519) every .age file here is encrypted to, which needs age
+    # 1.3 or later. chezmoi-legacy.txt beside it is the X25519 key they were
+    # encrypted to before 2026-12-02, which sops still reads
+    # (dot_config/sops/age/symlink_keys.txt). Both are attachments on the age
+    # Bitwarden item (dot_local/share/private_age_secrets).
+    identity = "{{ .chezmoi.homeDir }}/.local/share/age_secrets/chezmoi.txt"
 {{- if and (eq .chezmoi.os "darwin") (ge $macosMajor 11) (le $macosMajor 13) }}
     # brew's age at the macOS 11 to 13 eras' pins is older than 1.3, which
     # post-quantum files need; .chezmoidata/go-tools.toml builds one into
     # ~/go/bin there, and an older brew copy may still be on PATH.
     command = "{{ .chezmoi.homeDir }}/go/bin/age"
 {{- end }}
-    recipient = "age14e7wj4lltcvva2jy9vzzul8y7yuj5xk9vtqfxt9erzz58xqwmpjqurdhep"
+    recipient = "age1pq1khdysqhrzuvtx2xq8j3fkwmq6vv2949ydg4vkpnyzx3nzfx0744eafyfz7wt92wek735ncnech6cyvpmvh78sztwu5fy2jddaxfxsdl23f82d2r3przr25vjm7fc4etfcs8gz7yp6s64gxwg9gfp5v532dmh54c9sw2rfssumktu2c8frvgntn6mz77f6x4n8v9tqs7necaaqkldnwylrkq36u3kruamx34uxdsp22478swy26dcr3mxw4uwvcpdppgvje4q73p2lc9q92sv2mqmyyexf7c3c5c3v5mqh2ufxx7gkkd9z53ems58xf2zyrzwvwwmyv7vzkw9a0pn7aetxa4yyhsc8faacwghsmdpvr5s8zjvq8xldsy83ycj4ujh86a43m5c49335s0lzfx09ee66gu9tt0wqqfpggj29pfrzjskj9xr44hjw4dd6xz7mp4j7723vvzsh3fvctclvqxlsfp3ae5u8uz8yyhm92700y6drsn4lhauwn6yzz8zyc9vm90mwctd9yqjkw38090qrqekld408eux3vjpsyps0fjdn8m2mnrt55ytm6envhdy4lhlwgfyyevux4nsffmgpakxsa0956hcxg8c694q7z7ql0pxkfks8yfhjwlx33mp85x2z2a3rqkahrwq2775h25cuk2gswm65q3lrw9ldxftqanppfanwta4pashngjl9j2xpvrtlusntptytm4yjwp2764wydtxv4a9z3xrj8yncl0f73nhk3nrkutt4q7y39f4kgmmwwwehkt9ndmqvahc2xevslhsega0kq2qagmhdwx9ecvw4g3u2eaga5fs0m6te53h89635kzlczxjnxelq5j6vlneqll2rz2s33dy47asuge8cwc943ag5nde5wwkqfzpvr2xrq8nhvwen2eglfwzm4avgm99xz32cn7pq8rm0zd4y5frut48thjne05mpvkl8wy42dvayat3ayr4z7npvef3v6jyjya8hppxv5f3szkn4netdxj5uwyqsp5xchhz4pue8z234jd8a33gjzd45fce86h4gg8nvnxg2qn59x440p3g0w2dztaqudycctq4t4a8hpx5w62v5550j377pxg3auxqkuw3s43qj66jlyajazj45qnhw4tvqh5rfz6lgwmn63qvy6zff54h9m5akp6vpw28qckv8ytpp5lcdk5z252lucfyrupuuvakuprp03cdxahpldgnl4tk0crmtcs63dxlkuwfyyape95pkpwy7gxzr0hhcghphdd4y7gavnatgnv4ddtpx3talda4s49pu0mt4xd3znm00jv5tfud72fyvz46rzv5p4dgetm2qzgy37quxvqsja0sd00kqt3h3wgt4v3djgq4vsqqvqss48245p69tars4k65hm4zvulqttayv5djj5r265uygu5vzkmnstcxs7j7mjc6hm3mpqe6ru3dxua25z8x7yap3t53twuytecnwc8uqaneu7d8ydge4hy85y343ft9544cnuty0dd96tpp887mpjayky34592eejtjv748sqd2g5l0hzcecwdz4k39uyq9rnaczvan2wrm0qjnx7gj3k9s3825w4m6gcscucqjjushn0j3xu26z5hzqp6xqgqacdf8r47ycqjffnjc6jdrudc5rq72al5ysw9a5q5rh3fdnl9fdrm434q4kqhchym9762z5kzac8guqhqzknjkvydrx9azaxcrftmvc593k0dek5jm242cjych7l4zhlcpy2lwh2j90j5dc33rmlq6qz2m0dfuz5axlxgu694vznvea2lhxvg5z6rejuud4tu4078sghgu984076munkmrrtqqc7j80tnz4cvfz5q3a3c25zathvlaelrug00zd2rr2kztm758x8psmlqhjnyu6aqpldfhulf9xydp97rx"
 [git]
     autoCommit = true
     autoPush = true

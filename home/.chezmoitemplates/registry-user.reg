@@ -79,6 +79,15 @@ Windows Registry Editor Version 5.00
 [HKEY_CURRENT_USER\Environment]
 "MAVEN_ARGS"="--global-settings {{ joinPath .chezmoi.homeDir ".m2" "credentials.xml" | replace "/" "\\" | replace "\\" "\\\\" }}"
 
+; age 1.4 and later: decrypting with a key that isn't post-quantum still
+; works, encrypting to one is refused, and the warnings name the keys that
+; need replacing (https://age-encryption.org/pq-warning). Mirrored in
+; .commonprofile. The source state's own key is post-quantum
+; (.chezmoi.toml.tmpl); the X25519 one stays for sops.
+[HKEY_CURRENT_USER\Environment]
+"AGE_PQC_REQUIRED"="ALLOW_ONLY_DECRYPT"
+"AGE_PQC_WARNINGS"="VERBOSE"
+
 ; Variables for WSL's Linux side. WSL copies a Windows variable into a session
 ; only when WSLENV names it, and with /u it does so whenever Windows starts WSL:
 ; a terminal's wsl.exe, `wsl --exec`, and a Linux app's Start-menu entry, which
