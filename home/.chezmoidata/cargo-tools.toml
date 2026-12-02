@@ -32,9 +32,12 @@ crates = [
     { name = "binwalk", version = "3.1.0", os = ["windows"] },
     # Runs the shell under a pseudo-terminal that carries out the OSC 52
     # copies and OSC 777 notifications a terminal lacks: Terminal.app through
-    # ~/.bootstrap.sh, and VTE terminals through ~/.zshrc. Windows Terminal
-    # handles both itself. Replaces osc52pty (2026-11-25).
-    { name = "terminal_polyfill", git = "https://github.com/regulad/terminal_polyfill", rev = "1766187db0989a224326debc34540a13b08d38f6", os = ["darwin", "linux"] },
+    # ~/.bootstrap.sh, VTE terminals through ~/.zshrc, and Windows Terminal
+    # before 1.26, which shows no OSC 777, through its profiles
+    # (windows-terminal-settings.json); Windows Terminal handles OSC 52, so
+    # AppData/Roaming/terminal_polyfill/config.toml turns that off. Replaces
+    # osc52pty (2026-11-25). master at 2026-12-01, release v2026.12.1.
+    { name = "terminal_polyfill", git = "https://github.com/regulad/terminal_polyfill", rev = "5be54b18ca93c84ac01f44d2591967c6a8fce89c" },
     # Desktop notifications from Claude Code's hooks where no terminal carries
     # OSC 777: the VS Code extension's native panel, and a pane of a psmux
     # before 3.4.1 (claude-settings.json, notify-hook.sh).

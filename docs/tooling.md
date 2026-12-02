@@ -10,7 +10,8 @@ The Python, JavaScript, Rust and Go tools are listed once, in
 describes its fields; an `os` list keeps an entry to some platforms. A Cargo
 entry with `git` and `rev` installs a crate that isn't on crates.io straight
 from its repository, pinned to a full commit SHA: terminal_polyfill, which
-`.zshrc` and Terminal.app's `~/.bootstrap.sh` wrap the shell in.
+`.zshrc`, Terminal.app's `~/.bootstrap.sh` and Windows Terminal's profiles
+wrap the shell in.
 
 ## Versions
 

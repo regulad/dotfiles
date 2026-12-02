@@ -99,7 +99,8 @@
        in terminalSequence, which Claude Code writes to the terminal itself;
        hooks have no controlling tty of their own. OSC 777 is the one
        notification sequence both Ghostty and Windows Terminal (1.26 on, with
-       allowOSC777 in windows-terminal-settings.json) show as a toast, and as
+       allowOSC777 in windows-terminal-settings.json; before that through
+       terminal_polyfill, which its profiles run) show as a toast, and as
        an escape sequence it reaches the terminal you are looking at over ssh
        too. tmux passes it on with allow-passthrough (dot_tmux.conf.tmpl).
        preferredNotifChannel is off so Claude Code's own channel, which also

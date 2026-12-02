@@ -1,0 +1,14 @@
+# terminal_polyfill's configuration on Windows, where Windows Terminal runs
+# every profile through it (.chezmoitemplates/windows-terminal-settings.json).
+# terminal_polyfill reads it from %APPDATA%, as XDG_CONFIG_HOME isn't set here.
+
+# Windows Terminal handles OSC 52 copies itself, so they pass through to it.
+[osc52]
+enabled = false
+
+# Windows Terminal shows OSC 777 notifications only from 1.26, still a preview
+# on 2026-12-01; until then terminal_polyfill shows them. On 1.26 and later it
+# still shows each once, as it takes the sequence out of the output; turn this
+# off once 1.26 is the stable release, to have Windows Terminal show them.
+[osc777]
+enabled = true

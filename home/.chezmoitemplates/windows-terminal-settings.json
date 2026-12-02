@@ -55,23 +55,35 @@
             "altGrAliasing": true,
             "antialiasingMode": "grayscale"
         },
-        "list": 
+{{- /* Every profile that runs a program runs it through terminal_polyfill
+       (.chezmoidata/cargo-tools.toml), which shows OSC 777 notifications
+       itself: Windows Terminal shows them only from 1.26, a preview on
+       2026-12-01, and allowOSC777 above does nothing before that. It leaves
+       OSC 52 copies to Windows Terminal, which handles them
+       (AppData/Roaming/terminal_polyfill/config.toml). Not gated on the
+       version: a template can't see which Windows Terminal 100-winget
+       installed, and on 1.26 terminal_polyfill still shows each notification
+       once. terminal_polyfill.exe is found on PATH, in the cargo bin
+       directory 550-cargo builds it into, so a tab opened before that apply's
+       first build fails to start. Azure Cloud Shell is a connection, not a
+       program, and stays as it is. */}}
+        "list":
         [
             {
-                "commandline": "%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+                "commandline": "terminal_polyfill.exe %SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
                 "guid": "{61c54bbd-c2c6-5271-96e7-009a87ff44bf}",
                 "hidden": false,
                 "name": "Windows PowerShell"
             },
             {
-                "commandline": "%SystemRoot%\\System32\\cmd.exe",
+                "commandline": "terminal_polyfill.exe %SystemRoot%\\System32\\cmd.exe",
                 "guid": "{0caa0dad-35be-5f56-a8ff-afceeeaa6101}",
                 "hidden": false,
                 "name": "Command Prompt"
             },
             {
                 "guid": "{b0f785f2-702c-4681-9973-7cdba3498bb6}",
-                "commandline": "%USERPROFILE%\\scoop\\shims\\psmux.exe",
+                "commandline": "terminal_polyfill.exe %USERPROFILE%\\scoop\\shims\\psmux.exe",
                 "hidden": true,
                 "name": "quake",
                 "opacity": 80,
@@ -86,6 +98,7 @@
                 "source": "Windows.Terminal.Azure"
             },
             {
+                "commandline": "terminal_polyfill.exe pwsh.exe",
                 "guid": "{574e775e-4f2a-5b96-ac1e-a2962a402336}",
                 "hidden": false,
                 "name": "PowerShell",
@@ -93,7 +106,7 @@
             },
             {
                 "closeOnExit": "automatic",
-                "commandline": "%USERPROFILE%\\scoop\\shims\\psmux.exe",
+                "commandline": "terminal_polyfill.exe %USERPROFILE%\\scoop\\shims\\psmux.exe",
                 "guid": "{552a0491-b301-4c1c-b2f4-7f7c15de9c8a}",
                 "hidden": false,
                 "icon": "\ue70a",
