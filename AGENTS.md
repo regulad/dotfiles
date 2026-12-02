@@ -56,6 +56,7 @@ Operational conventions for any agent working in this repository. chezmoi's sour
 
 - A commit that cannot change what CI checks (documentation, this file) starts its subject with `[no ci]`, which GitHub Actions skips: a push to `master` otherwise starts all three workflows, Docker's WSL packaging included.
 - Push a batch in one `git push`. If a `[no ci]` commit would be the tip, put a code commit on top. Never split a push to steer CI: each push is another Bitwarden approval.
+- Never hold a commit back to save a CI run. Every workflow's `concurrency` group has `cancel-in-progress` (`docker-publish-<ref>`, `macos-apply`, `windows-apply`), so a newer push cancels the runs still going and only its own finish: GitHub Actions does the consolidating.
 
 ## CI after a push
 
