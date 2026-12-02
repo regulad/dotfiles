@@ -116,23 +116,9 @@ file-system-maven-settings
     </server>
     -->
 
-    {{ if not .useDummySecrets -}}
-    <server>
-      <id>central</id>
-      <username>{{- (bitwardenFields "item" "central.sonatype.com").chezmoiUsername.value -}}</username>
-      <password>{{- (bitwardenFields "item" "central.sonatype.com").chezmoiPassword.value -}}</password>
-    </server>
-    <server>
-      <id>regulad-releases</id>
-      <username>{{- (bitwarden "item" "30a0f437-a1f8-4872-9531-c087aaefa446").login.username -}}</username>
-      <password>{{- (bitwarden "item" "30a0f437-a1f8-4872-9531-c087aaefa446").login.password -}}</password>
-    </server>
-    <server>
-      <id>regulad-snapshots</id>
-      <username>{{- (bitwarden "item" "30a0f437-a1f8-4872-9531-c087aaefa446").login.username -}}</username>
-      <password>{{- (bitwarden "item" "30a0f437-a1f8-4872-9531-c087aaefa446").login.password -}}</password>
-    </server>
-    {{- end }}
+    <!-- No servers here: their credentials are in ~/.m2/credentials.xml
+     | (dot_m2/private_credentials.xml.tmpl), which Maven reads as its global
+     | settings, so that showing this file shows no secret. -->
   </servers>
 
   <!-- mirrors
@@ -160,15 +146,13 @@ file-system-maven-settings
     </mirror>
      -->
 
+    <!-- Signed in as nx-dotfiles through its server in credentials.xml
+     | (.chezmoidata/nexus.toml). There is no mirror for Sonatype's OSSRH:
+     | it shut down on 2025-06-30, and its URL redirects to Maven Central. -->
     <mirror>
       <id>regulad-central</id>
-      <url>https://repo.regulad.xyz/repository/maven-central/</url>
+      <url>{{ .nexus.mavenCentral }}</url>
       <mirrorOf>central</mirrorOf>
-    </mirror>
-    <mirror>
-      <id>regulad-sonatype</id>
-      <url>https://repo.regulad.xyz/repository/maven-sonatype/</url>
-      <mirrorOf>sonatype</mirrorOf>
     </mirror>
   </mirrors>
   

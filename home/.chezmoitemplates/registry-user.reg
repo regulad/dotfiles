@@ -72,6 +72,13 @@ Windows Registry Editor Version 5.00
 "RCLONE_CONFIG"="{{ joinPath .chezmoi.homeDir ".config" "rclone" "rclone.conf" | replace "/" "\\" | replace "\\" "\\\\" }}"
 "CLAUDE_CODE_GIT_BASH_PATH"="{{ joinPath .chezmoi.homeDir "scoop" "apps" "git" "current" "bin" "bash.exe" | replace "/" "\\" | replace "\\" "\\\\" }}"
 
+; Maven's credentials, apart from ~/.m2/settings.xml (dot_m2/private_credentials.xml.tmpl
+; says why), as its global settings. Maven 3.9 and later read MAVEN_ARGS;
+; mvn.cmd splits it at spaces, so a home folder whose path has one would
+; break it, as with CLASSPATH_PREFIX.
+[HKEY_CURRENT_USER\Environment]
+"MAVEN_ARGS"="--global-settings {{ joinPath .chezmoi.homeDir ".m2" "credentials.xml" | replace "/" "\\" | replace "\\" "\\\\" }}"
+
 ; Variables for WSL's Linux side. WSL copies a Windows variable into a session
 ; only when WSLENV names it, and with /u it does so whenever Windows starts WSL:
 ; a terminal's wsl.exe, `wsl --exec`, and a Linux app's Start-menu entry, which

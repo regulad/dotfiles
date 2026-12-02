@@ -1,0 +1,12 @@
+# repo.regulad.xyz's Nexus (Community Edition), run by regulad/homelab, as
+# Maven, Gradle and Cargo use it here. Repository names from homelab,
+# 2026-12-01; the Cargo proxy's own data is in cargo-mirror.toml.
+[nexus]
+# The account dotfiles signs in as, nx-dotfiles: it deploys to the hosted
+# Maven repositories (maven-releases, maven-snapshots) and reads the proxies,
+# nothing else. Nexus's admin account is homelab's alone. Community Edition
+# has no user tokens, so this account's password is the credential. It is
+# age-encrypted in the source state, as JSON {"username": ..., "password": ...},
+# and never in Bitwarden. Templates read it with `include ... | decrypt`.
+secret = ".chezmoitemplates/secrets/nexus-nx-dotfiles.json.age"
+mavenCentral = "https://repo.regulad.xyz/repository/maven-central/"
