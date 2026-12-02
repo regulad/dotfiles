@@ -27,3 +27,4 @@ brew install -q --formula "${FEDORA_BREW_FORMULAE[@]}"
 # NOTE: no `brew upgrade` here, deliberately. Bluefin drives upgrades itself on
 # a schedule via brew-update.timer and brew-upgrade.timer; racing those from an
 # apply would just duplicate work and can leave a half-upgraded prefix behind.
+# Other Linux hosts have no such timers, and 030-brew-extras upgrades there.

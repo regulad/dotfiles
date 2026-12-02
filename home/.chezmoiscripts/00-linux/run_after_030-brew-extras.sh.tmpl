@@ -238,6 +238,19 @@ if [ "$HAS_BREW" = "true" ]; then
 	brew_trust --formula brew-gem/gems/gem-neovim
 	brew gem install neovim
 
+	# Upgrades, formulae and casks, after every tap above is trusted (`brew
+	# upgrade` refuses an untrusted tap's formula). Bluefin runs its own on a
+	# schedule (brew-update.timer and brew-upgrade.timer; 022-brew-packages);
+	# anywhere else nothing would, so the apply does, as brew-packages-macos.sh
+	# does on macOS. `install` here and in 050-linux-casks leaves what is already
+	# there at whatever version it first got: WSL's claude-code cask sat at
+	# 2.1.285, older than the 2.1.295 that stopped marketplace adds fetching
+	# large submodules, and 167-claude-plugins downloaded all of devtools-frontend
+	# adding chrome-devtools-plugins (2026-12-02).
+	if [ "$OS" != "bluefin" ]; then
+		brew upgrade -q
+	fi
+
 	if ! [ "$CONTAINERIZED" -eq 1 ]; then
 		echo "debug: installing brew services" >&2
 		brew services start languagetool
