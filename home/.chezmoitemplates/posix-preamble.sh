@@ -92,7 +92,13 @@ export HOMEBREW_NO_ASK=1
 # starts is headless, so user/ is fine; brew probes both domains on later
 # stop/restart/status anyway. Just drop the noise.
 export HOMEBREW_SERVICES_NO_DOMAIN_WARNING=1
-trap 'echo "error: line $LINENO: Command was: $BASH_COMMAND" >&2' ERR
+# The failing command's first line only. A here-document's body follows it in
+# $BASH_COMMAND, and the bodies here carry secrets (gpg-import.sh's passphrase,
+# cargo-keychain-login.sh's tokens): printing the whole command put the GPG
+# passphrase on the terminal when an import failed (wsl-update, 2026-12-02).
+posix_preamble_nl='
+'
+trap 'echo "error: line $LINENO: Command was: ${BASH_COMMAND%%$posix_preamble_nl*}" >&2' ERR
 
 # needed for Android native builds. `uname -o` is the one place it is
 # needed (Android is only distinguishable there); BSD uname lacks -o before
