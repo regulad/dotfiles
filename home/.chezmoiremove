@@ -71,3 +71,9 @@ go/bin/osc52pty
 # .gitignore_global has the line as it should be. Kept here, so that a copy
 # written again goes at the next apply, and there is one global ignore file.
 .config/git/ignore
+
+# ~/key.txt was chezmoi's age identity, and sops's through its symlink. Both
+# now read $XDG_DATA_HOME/age_secrets/chezmoi-legacy.txt (.chezmoi.toml.tmpl),
+# so the old copy is a second plaintext key at rest with nothing reading it.
+# Safe to prune from this file once every machine has applied once.
+key.txt

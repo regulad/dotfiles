@@ -17,10 +17,10 @@
 
 # Credentialfiles
 {{- if .useDummySecrets }}
-key.txt
-# sops's age identity is ~/key.txt behind a symlink (dot_config/sops, which
-# AppData/Roaming/sops and Library/Application Support/sops point at), so it
-# goes with it rather than dangle.
+.local/share/age_secrets
+# sops's age identity is age_secrets/chezmoi-legacy.txt behind a symlink
+# (dot_config/sops, which AppData/Roaming/sops and Library/Application
+# Support/sops point at), so it goes with it rather than dangle.
 .config/sops
 AppData/Roaming/sops
 Library/Application Support/sops

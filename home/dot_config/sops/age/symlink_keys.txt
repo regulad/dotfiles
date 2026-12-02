@@ -1,1 +1,1 @@
-../../../key.txt
+../../../.local/share/age_secrets/chezmoi-legacy.txt

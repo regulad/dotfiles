@@ -20,7 +20,8 @@
 #   chezmoi init             regenerate ~/.config/chezmoi/chezmoi.toml *without*
 #                            CHEZMOI_USE_DUMMY, flipping useDummySecrets to
 #                            false -- the image was built with it true
-#   chezmoi apply ~/key.txt  bootstrap the age identity
+#   chezmoi apply <identity> bootstrap the age identity, where the config
+#                            names it (age_secrets/chezmoi-legacy.txt)
 #   chezmoi apply            full apply: encrypted files, real secrets, and the
 #                            WSL-only scriptlets that are masked everywhere else
 #
@@ -42,8 +43,9 @@
 # is sitting at %USERPROFILE%\.secrets\.bwrc, reachable over DrvFs at
 # /mnt/c/Users/<profile>/.secrets/.bwrc. That is preferred over prompting.
 #
-# Nothing secret is ever baked into the image: ~/.secrets/ and ~/key.txt are
-# both masked by useDummySecrets during the build. The Windows copy is read at
+# Nothing secret is ever baked into the image: ~/.secrets/ and
+# ~/.local/share/age_secrets/ are both masked by useDummySecrets during the
+# build. The Windows copy is read at
 # first run, from the user's own machine, and never written into the tarball.
 
 set -u
@@ -311,8 +313,9 @@ fi
 # CHEZMOI_USE_DUMMY=1, and that value is baked into chezmoi.toml, not re-derived.
 chezmoi init || exit 1
 
-# age identity first -- everything encrypted depends on it.
-chezmoi apply "$HOME/key.txt" || exit 1
+# age identity first -- everything encrypted depends on it. Its path is read
+# from the config just rendered, so it can't drift from .chezmoi.toml.tmpl.
+chezmoi apply "$(chezmoi execute-template '{{ .chezmoi.config.age.identity }}')" || exit 1
 
 # Full apply. Expected to do real work here: encrypted files, real secrets, and
 # the WSL-only scriptlets, none of which ran during the image build.

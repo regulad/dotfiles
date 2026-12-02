@@ -194,7 +194,7 @@ try {
 # Written and run by wsl-update.ps1 on the Windows side; see there.
 #   update.sh check|patch <patch file>    git apply --check / git apply
 #   update.sh init                         chezmoi init, same dummy/headless flags
-#   update.sh apply                        chezmoi apply
+#   update.sh apply                        chezmoi apply, the age identity first
 set -euo pipefail
 # The working tree, which holds .chezmoiroot, not `chezmoi source-path`
 # (its home/ subdirectory): the patch's paths start at the tree, and the
@@ -222,6 +222,12 @@ init)
     echo "chezmoi config re-rendered (useDummySecrets=$dummy)"
     ;;
 apply)
+    # The age identity first, where the config just re-rendered names it: a
+    # commit can move it, and the full apply decrypts files that sort before
+    # it. Under dummy secrets it is ignored, and nothing is encrypted.
+    if [ "$(chezmoi execute-template '{{ .useDummySecrets }}')" = false ]; then
+        chezmoi apply "$(chezmoi execute-template '{{ .chezmoi.config.age.identity }}')"
+    fi
     chezmoi apply
     ;;
 esac

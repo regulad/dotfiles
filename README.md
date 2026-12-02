@@ -79,7 +79,7 @@ bw login --apikey  # stdio needed
 
 # Final apply with real secrets
 chezmoi init
-chezmoi apply ~/key.txt  # bootstraps age
+chezmoi apply ~/.local/share/age_secrets/chezmoi-legacy.txt  # bootstraps age
 chezmoi apply
 ```
 
@@ -100,7 +100,7 @@ bw login --apikey  # stdio needed
 
 # Final apply with real secrets
 chezmoi init
-chezmoi apply %USERPROFILE%\key.txt  # bootstraps age
+chezmoi apply %USERPROFILE%\.local\share\age_secrets\chezmoi-legacy.txt  # bootstraps age
 chezmoi apply
 ```
 

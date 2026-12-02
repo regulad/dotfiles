@@ -131,7 +131,11 @@ encryption = "age"
 # interpreter on the script and needs only to read it, before scriptTempDir,
 # which moves the scripts to a directory that allows executing them.
 [age]
-    identity = "{{ .chezmoi.homeDir }}/key.txt"
+    # age identities live in $XDG_DATA_HOME/age_secrets, at XDG's default
+    # ~/.local/share, which nothing here overrides; the source state can only
+    # place the file at a fixed path. chezmoi-legacy is the X25519 key, which
+    # sops also reads (dot_config/sops/age/symlink_keys.txt).
+    identity = "{{ .chezmoi.homeDir }}/.local/share/age_secrets/chezmoi-legacy.txt"
     recipient = "age14e7wj4lltcvva2jy9vzzul8y7yuj5xk9vtqfxt9erzz58xqwmpjqurdhep"
 [git]
     autoCommit = true
