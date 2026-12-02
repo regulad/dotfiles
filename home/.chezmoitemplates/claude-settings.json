@@ -112,12 +112,14 @@
        the first line of Claude's reply. "osc" prints terminalSequence, BEL
        plus OSC 777;notify, which Claude Code writes to the terminal itself;
        hooks have no controlling tty of their own. Synchronous, since
-       terminalSequence is ignored from an async hook. "desktop" is for the
-       VS Code extension's native panel, which has no terminal: a desktop
-       notification through toastify (.chezmoidata/cargo-tools.toml), only
-       when CLAUDE_CODE_ENTRYPOINT is claude-vscode ("cli" in a terminal), so
-       terminal sessions don't get it twice. Async, as it hands Claude Code
-       nothing. */}}
+       terminalSequence is ignored from an async hook. "desktop" sends a
+       desktop notification through toastify (.chezmoidata/cargo-tools.toml)
+       where no OSC 777 can reach a terminal: in the VS Code extension's
+       native panel, which has none (CLAUDE_CODE_ENTRYPOINT is claude-vscode;
+       "cli" in a terminal), and in a pane of a psmux before 3.4.1, which
+       forwards no passthrough (dot_psmux.conf). "osc" stands down in those
+       psmux panes, so no session gets a toast twice. Async, as it hands
+       Claude Code nothing. */}}
   "preferredNotifChannel": "notifications_disabled",
   "hooks": {
 {{- range $i, $event := list "Notification" "Stop" }}

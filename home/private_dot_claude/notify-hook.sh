@@ -5,10 +5,13 @@
 # Windows, /bin/bash 3.2 on macOS.
 #   notify-hook.sh osc      print terminalSequence JSON: BEL plus
 #                           OSC 777;notify, for the terminal Claude Code runs in
-#   notify-hook.sh desktop  in the VS Code extension's native panel only
-#                           (CLAUDE_CODE_ENTRYPOINT is claude-vscode), which
-#                           has no terminal: a desktop notification through
-#                           toastify (.chezmoidata/cargo-tools.toml)
+#   notify-hook.sh desktop  a desktop notification through toastify
+#                           (.chezmoidata/cargo-tools.toml), where no OSC 777
+#                           reaches a terminal: in the VS Code extension's
+#                           native panel (CLAUDE_CODE_ENTRYPOINT is
+#                           claude-vscode), which has no terminal, and in a
+#                           psmux pane before psmux 3.4.1 (see below)
+# Exactly one of the two acts for any session, so a toast is never doubled.
 # Title: a Notification's own title where it has one, else "Claude Code · "
 # and the working directory, with ~ for the home directory. Body: a
 # Notification's message, or the first non-blank line of Stop's
@@ -16,9 +19,40 @@
 # https://code.claude.com/docs/en/hooks (Notification input, Stop input).
 # Always exits 0, so a failure never shows as a hook error.
 mode=$1
-if [ "$mode" = desktop ] && [ "$CLAUDE_CODE_ENTRYPOINT" != claude-vscode ]; then
-    exit 0
-fi
+
+# Whether this runs in a pane of a psmux that drops OSC 777. psmux, scoop's
+# native Windows tmux (dot_psmux.conf), sets TMUX=/tmp/psmux-<pid>/...; up to
+# 3.4.0 it forwards no passthrough to its clients, whatever allow-passthrough
+# says, so a pane's OSC 777 never reaches the terminal. The forwarding is
+# https://github.com/psmux/psmux/pull/1068, merged after 3.4.0 and taken to
+# ship in 3.4.1. "psmux -V" prints "tmux 3.4.0", then "psmux 3.4.0 (<commit>
+# <date>)", through scoop's shim in about 200 ms; a psmux whose version can't
+# be read counts as an old one, as every release so far is.
+psmux_drops_osc() {
+    case ${TMUX:-} in
+    */psmux-*) ;;
+    *) return 1 ;;
+    esac
+    psmux_version=$(psmux -V 2>/dev/null | tr -d '\r' | sed -n 's/^psmux \([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\).*/\1/p' | head -n 1)
+    [ -n "$psmux_version" ] || return 0
+    IFS=. read -r v1 v2 v3 <<EOF
+$psmux_version
+EOF
+    [ $((v1 * 1000000 + v2 * 1000 + v3)) -lt 3004001 ]
+}
+
+case $mode in
+osc)
+    if psmux_drops_osc; then
+        exit 0
+    fi
+    ;;
+desktop)
+    if [ "$CLAUDE_CODE_ENTRYPOINT" != claude-vscode ] && ! psmux_drops_osc; then
+        exit 0
+    fi
+    ;;
+esac
 input=$(cat)
 # Control characters (newlines included) become spaces: they would end the
 # escape sequence early, and Claude Code ignores a terminalSequence holding
@@ -49,7 +83,7 @@ $(printf '%s' "$input" | jq -r --arg home "$HOME" --arg winhome "${USERPROFILE:-
 EOF
 title=${title:-Claude Code}
 if [ -z "$body" ]; then
-    if [ "$mode" = osc ] && [ "$(printf '%s' "$input" | jq -r .hook_event_name 2>/dev/null | tr -d '\r')" = Notification ]; then
+    if [ "$(printf '%s' "$input" | jq -r .hook_event_name 2>/dev/null | tr -d '\r')" = Notification ]; then
         body="Needs your attention"
     else
         body="Response ready"
