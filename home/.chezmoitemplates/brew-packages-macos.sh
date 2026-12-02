@@ -274,7 +274,7 @@ brew_trust --tap openai/tools
 # --formula: several names here (cmake, mpv, syncthing) are also casks -- the
 # GUI apps -- and without it brew guesses formula with a warning each time.
 brew install -q --formula "${BREW_PACKAGES[@]}"
-brew upgrade -q
+{{ includeTemplate "brew-upgrade.sh" . | trim }}
 
 # git is Apple's (/usr/bin/git, the Command Line Tools' or Xcode's), the way
 # the image's podman is on Linux (00-linux/030-brew-extras): out of the list

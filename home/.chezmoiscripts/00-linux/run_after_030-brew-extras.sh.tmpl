@@ -246,9 +246,10 @@ if [ "$HAS_BREW" = "true" ]; then
 	# there at whatever version it first got: WSL's claude-code cask sat at
 	# 2.1.285, older than the 2.1.295 that stopped marketplace adds fetching
 	# large submodules, and 167-claude-plugins downloaded all of devtools-frontend
-	# adding chrome-devtools-plugins (2026-12-02).
+	# adding chrome-devtools-plugins (2026-12-02). brew-upgrade.sh leaves out a
+	# brew chezmoi, which runs this apply and says why.
 	if [ "$OS" != "bluefin" ]; then
-		brew upgrade -q
+		{{ includeTemplate "brew-upgrade.sh" . | trim | replace "\n" "\n\t\t" }}
 	fi
 
 	if ! [ "$CONTAINERIZED" -eq 1 ]; then
