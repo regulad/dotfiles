@@ -39,6 +39,8 @@ Windows Registry Editor Version 5.00
 "CHROME_DEVTOOLS_MCP_NO_USAGE_STATISTICS"="1"
 "CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS"="1"
 "DOTNET_CLI_TELEMETRY_OPTOUT"="1"
+"POWERSHELL_TELEMETRY_OPTOUT"="1"
+"POWERSHELL_UPDATECHECK"="Off"
 
 ; Storage Sense on ("01"), with its temporary-files cleanup ("04"), run daily
 ; ("2048": 1 daily, 7 weekly, 30 monthly, 0 only when disk space is low, the

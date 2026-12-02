@@ -364,6 +364,11 @@ export CHROME_DEVTOOLS_MCP_NO_USAGE_STATISTICS=1
 export CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS=1
 # The dotnet CLI, which the dotnet plugin's language server runs through.
 export DOTNET_CLI_TELEMETRY_OPTOUT=1
+# PowerShell 7: its startup telemetry, and its check for a newer release, which
+# comes through the package managers here instead (about_Telemetry,
+# about_Update_Notifications). It reads both only as it starts.
+export POWERSHELL_TELEMETRY_OPTOUT=1
+export POWERSHELL_UPDATECHECK=Off
 export HOMEBREW_NO_ENV_HINTS=1
 
 # uv's HTTP timeout, 30 s by default, past which it gives up on a request; a
