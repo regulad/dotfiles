@@ -1,5 +1,10 @@
 # Configuration
 IgnoreUnknown WarnWeakCrypto,UseKeychain
+# OpenSSH 10.1 and later warn when a connection's key exchange isn't
+# post-quantum. no-pq-kex turns off that warning alone: any other weak-crypto
+# warning a later OpenSSH adds stays on. Clients older than 10.1, Windows'
+# bundled 9.5 among them, skip the option (IgnoreUnknown above).
+WarnWeakCrypto no-pq-kex
 AddKeysToAgent yes
 HashKnownHosts yes
 VerifyHostKeyDNS yes
