@@ -1,0 +1,33 @@
+# Puts Cargo's registry tokens into Windows' Credential Manager (cargo:wincred,
+# .chezmoitemplates/cargo-credential-provider), so no token sits in
+# %CARGO_HOME%\credentials.toml: the crate mirror's, signing in to
+# repo.regulad.xyz as nx-dotfiles (.chezmoidata/nexus.toml), and crates.io's,
+# from Bitwarden. Each goes to `cargo login` on stdin, never as an argument,
+# which other processes could read.
+#
+# run_onchange_: the tokens are rendered into this script, so it runs again
+# when one changes, and they pass through chezmoi's temporary copy of it for
+# the length of the run, as 065-tool-homes's do. 551: after 065-tool-homes,
+# which writes the config.toml that names the provider, and 550-cargo.
+{{- $provider := includeTemplate "cargo-credential-provider" . }}
+{{- if eq $provider "cargo:token" }}
+Write-Host 'debug: Cargo keeps its tokens in credentials.toml here ({{ $provider }}), so none go to Credential Manager'
+{{- else }}
+{{-   $nexus := include .nexus.secret | decrypt | fromJson }}
+# The machine-wide value: 000-registry's import reaches shells started after
+# it, not this one, on a first apply.
+$env:CARGO_HOME = [Environment]::GetEnvironmentVariable('CARGO_HOME', 'Machine')
+$Tokens = [ordered]@{}
+{{-   if includeTemplate "cargo-mirror-enabled" . }}
+$Tokens['{{ .cargoMirror.name }}'] = '{{ printf "Basic %s" (printf "%s:%s" $nexus.username $nexus.password | b64enc) | replace "'" "''" }}'
+{{-   end }}
+$Tokens['crates-io'] = '{{ (bitwardenFields "item" "crates.io").chezmoi.value | replace "'" "''" }}'
+foreach ($Registry in $Tokens.Keys) {
+    $Out = $Tokens[$Registry] | cargo login --registry $Registry 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "error: cargo login --registry $Registry failed: $(($Out | ForEach-Object { "$_" }) -join ' ')"
+        exit 1
+    }
+    Write-Host "notice: put the $Registry token into Credential Manager ({{ $provider }})"
+}
+{{- end }}

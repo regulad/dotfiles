@@ -1,0 +1,10 @@
+{{- /* "true" where cargo goes through the crate mirror (.chezmoidata/cargo-mirror.toml),
+       empty where it doesn't. Catalina and Big Sur keep crates.io: cargo
+       on macOS downloads through Apple's /usr/lib/libcurl, and on 10.15 and
+       11 that is the same LibreSSL 2.8.3 the brewed-curl switch in
+       brew-era-env.sh works around for brew, with no such switch for cargo.
+       A gate on .macos.major, the same data brew-era-env.sh's era list
+       stands for. Read by cargo-config.toml and the Cargo keychain logins. */ -}}
+{{- if not (and (eq .chezmoi.os "darwin") (lt (int .macos.major) 12)) -}}
+true
+{{- end -}}

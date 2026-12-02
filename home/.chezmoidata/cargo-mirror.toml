@@ -4,9 +4,10 @@
 # downloads, and repeat builds come off the cache.
 #
 # .chezmoitemplates/cargo-config.toml replaces the crates-io source with the
-# registry `name`; .chezmoitemplates/cargo-credentials.toml signs in to it
-# with the Maven repository's account, or, under dummy secrets, the read-only
-# guest account in brew-mirror.toml.
+# registry `name`. Cargo signs in to it as nx-dotfiles (nexus.toml), with the
+# token in the system keychain where .chezmoitemplates/cargo-credential-provider
+# names one and in credentials.toml where it doesn't, or, under dummy secrets,
+# as the read-only guest account in brew-mirror.toml.
 [cargoMirror]
 name = "regulad-crates-io"
 index = "sparse+https://repo.regulad.xyz/repository/crates-io/"
