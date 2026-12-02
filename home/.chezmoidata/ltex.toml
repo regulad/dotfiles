@@ -22,6 +22,7 @@ en-US = [
   "homelab",    # the infrastructure one runs at home, as regulad/homelab
   "pilcrow",    # the paragraph sign
   "scaffolder", # a tool that generates a project's skeleton
+  "keystore",   # a file of keys and certificates, as Java's and Android's
   "ConPTY",     # Windows' pseudo-console API
   # The LTeX+ projects, by their repository names, which stay plain where
   # GitHub links them (ltex-plus/ltex-ls-plus#192).
