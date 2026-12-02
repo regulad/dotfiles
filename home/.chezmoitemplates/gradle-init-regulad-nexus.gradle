@@ -1,0 +1,48 @@
+// regulad/dotfiles (.chezmoitemplates/gradle-init-regulad-nexus.gradle),
+// an init script in the Gradle home's init.d, which every build on this
+// machine runs: Maven Central comes through repo.regulad.xyz's Nexus proxy,
+// signed in as nx-dotfiles (.chezmoidata/nexus.toml), in settings'
+// repositories as in projects'. There is no Plugin Portal proxy, so the
+// Plugin Portal is left alone. The credentials are in
+// regulad-credentials.properties beside it, kept apart from
+// gradle.properties so that showing that file shows no secret; without that
+// file, as under dummy secrets, nothing changes.
+//
+// Gradle properties can't come from here: Gradle reads them (gradle.properties,
+// -P, ORG_GRADLE_PROJECT_*, -Dorg.gradle.project.*) before any init script
+// runs, so setting startParameter.projectProperties or a system property, even
+// in beforeSettings, reaches neither providers.gradleProperty nor
+// findProperty (Gradle 8.7 and 9.7.1, 2026-12-01). So Sonatype's Central
+// Portal token stays in gradle.properties (.chezmoitemplates/gradle.properties).
+def credentialsFile = new File(gradle.gradleUserHomeDir, 'regulad-credentials.properties')
+if (!credentialsFile.isFile()) {
+    return
+}
+def credentials = new Properties()
+credentialsFile.withInputStream { credentials.load(it) }
+
+def nexusUsername = credentials.getProperty('nexusUsername')
+def nexusPassword = credentials.getProperty('nexusPassword')
+if (nexusUsername) {
+    def mirror = URI.create('{{ .nexus.mavenCentral }}')
+    def central = ['https://repo.maven.apache.org/maven2', 'https://repo1.maven.org/maven2']
+    def redirect = { RepositoryHandler repositories ->
+        repositories.withType(MavenArtifactRepository).configureEach { repository ->
+            if (central.any { repository.url.toString().startsWith(it) }) {
+                repository.url = mirror
+                repository.credentials {
+                    username = nexusUsername
+                    password = nexusPassword
+                }
+            }
+        }
+    }
+    beforeSettings { settings ->
+        redirect(settings.pluginManagement.repositories)
+        redirect(settings.dependencyResolutionManagement.repositories)
+    }
+    allprojects { project ->
+        redirect(project.buildscript.repositories)
+        redirect(project.repositories)
+    }
+}

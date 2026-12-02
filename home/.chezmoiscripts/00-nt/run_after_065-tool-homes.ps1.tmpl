@@ -6,7 +6,9 @@
 # writes the managed files into the D: homes instead: Cargo's config.toml and
 # credentials.toml, Gradle's gradle.properties. Same arrangement as
 # 170-firefox-policies: the bodies live in .chezmoitemplates, and dot_cargo /
-# dot_gradle are thin wrappers that macOS and Linux deploy as usual.
+# dot_gradle are thin wrappers that macOS and Linux deploy as usual. Gradle's
+# include its Nexus credentials and the init script that uses them
+# (.chezmoidata/nexus.toml).
 #
 # run_after_, not run_onchange_: nothing here needs elevation, so every apply
 # can afford to compare and put back whatever drifted -- a file, the per-user
@@ -46,6 +48,10 @@ $Homes = @(
         Files  = [ordered]@{
             'gradle.properties' = @'
 {{ template "gradle.properties" . }}'@
+            'regulad-credentials.properties' = @'
+{{ template "gradle-credentials.properties" . }}'@
+            'init.d\regulad-nexus.gradle' = @'
+{{ template "gradle-init-regulad-nexus.gradle" . }}'@
         }
     }
 )
@@ -60,6 +66,8 @@ foreach ($H in $Homes) {
 
     foreach ($Name in $H.Files.Keys) {
         $Dest = Join-Path $Dir $Name
+        # A name may lie in a subdirectory, such as Gradle's init.d.
+        New-Item -ItemType Directory -Force -Path (Split-Path $Dest) | Out-Null
         # A here-string drops the newline before its closing '@, which the
         # template body ends with; it is put back here.
         $Want = (ConvertTo-Lf $H.Files[$Name]) + "`n"
