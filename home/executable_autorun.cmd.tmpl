@@ -8,10 +8,8 @@ REM set %VISUAL% for chezmoi & others
 for %%i in (nvim.exe vim.exe) do @if exist "%%~$PATH:i" (set VISUAL=%%~$PATH:i & goto :break)
 :break
 
-REM other environment variables
-REM DO NOT INCLUDE QUOTES!
-set RCLONE_CONFIG=%USERPROFILE%\.config\rclone\rclone.conf
-set CLAUDE_CODE_GIT_BASH_PATH=%USERPROFILE%\scoop\apps\git\current\bin\bash.exe
+REM RCLONE_CONFIG and CLAUDE_CODE_GIT_BASH_PATH are per-user variables now
+REM (registry-user.reg), for PowerShell and every other program too.
 
 REM display fancy stuff if this is an interactive session
 echo %CMDCMDLINE% | findstr /I /C:"/C" >nul && goto :end || goto :interactive

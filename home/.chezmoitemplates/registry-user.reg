@@ -63,6 +63,13 @@ Windows Registry Editor Version 5.00
 [HKEY_CURRENT_USER\Environment]
 "CLASSPATH_PREFIX"="{{ joinPath .chezmoi.homeDir ".config" "ltex-plus" "rules" | replace "/" "\\" | replace "\\" "\\\\" }}"
 
+; rclone's config, and the Git Bash Claude Code runs its Bash tool with, for
+; every program: cmd, PowerShell and the rest. autorun.cmd used to set them for
+; cmd sessions alone, so a PowerShell pane never had them.
+[HKEY_CURRENT_USER\Environment]
+"RCLONE_CONFIG"="{{ joinPath .chezmoi.homeDir ".config" "rclone" "rclone.conf" | replace "/" "\\" | replace "\\" "\\\\" }}"
+"CLAUDE_CODE_GIT_BASH_PATH"="{{ joinPath .chezmoi.homeDir "scoop" "apps" "git" "current" "bin" "bash.exe" | replace "/" "\\" | replace "\\" "\\\\" }}"
+
 ; Variables for WSL's Linux side. WSL copies a Windows variable into a session
 ; only when WSLENV names it, and with /u it does so whenever Windows starts WSL:
 ; a terminal's wsl.exe, `wsl --exec`, and a Linux app's Start-menu entry, which
