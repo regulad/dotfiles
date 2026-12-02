@@ -21,6 +21,12 @@ en-US = [
   "dotfiles",   # a repository of one's configuration, as regulad/dotfiles
   "pilcrow",    # the paragraph sign
   "scaffolder", # a tool that generates a project's skeleton
+  # The LTeX+ projects, by their repository names, which stay plain where
+  # GitHub links them (ltex-plus/ltex-ls-plus#192).
+  "ltex-plus",
+  "ltex-ls-plus",
+  "lsp-cli-plus",
+  "vscode-ltex-plus",
 ]
 
 # LanguageTool's picky rules, its highest level. Its Level enum also has
