@@ -23,7 +23,8 @@ fi
 # trailofbits has no Codex manifest; Codex reads its Claude one, as its README
 # says. chrome-devtools-plugins is left out: its plugin's server runs npx with
 # --prefix ${CLAUDE_PLUGIN_DATA}, which only Claude Code fills in, so Codex has
-# the server itself in dot_codex/modify_private_config.toml instead.
+# the server itself in dot_codex/modify_private_config.toml instead. So has
+# Firefox's: mozilla/firefox-mcp has no Codex marketplace.
 MARKETPLACES=(
 	"wakatime|wakatime/codex-cli-wakatime"
 	"cloudflare|cloudflare/skills"

@@ -94,6 +94,15 @@ fi
 #   version. Its usage statistics and update checks are off through the
 #   CHROME_DEVTOOLS_MCP_* variables in .commonprofile; its CrUX lookups, which
 #   send the URLs it traces to Google's CrUX API, are left on.
+# - firefox-mcp (mozilla/firefox-mcp, Claude Code only; Codex runs the server
+#   itself, from dot_codex/modify_private_config.toml): Mozilla's Firefox MCP
+#   server, which npx runs at its latest release, in a profile of its own under
+#   ~/.firefox-mcp (--auto-profile) rather than the everyday one. Its README
+#   names no telemetry. It needs Firefox 153 or later: winget's
+#   (00-nt/100-winget), the cask (00-macos/040-macos-casks), or Bluefin's
+#   Flatpak, which its changelog says it finds; whether the sandboxed Firefox
+#   can use a profile under ~/.firefox-mcp is untested. Nothing installs
+#   Firefox in the WSL instances.
 # - trailofbits (trailofbits/skills): only the security review, static
 #   analysis, fuzzing and supply-chain plugins listed below. Others in it put
 #   shims on PATH or hook every stop (modern-python, gh-cli, fp-check), or fetch
@@ -130,6 +139,7 @@ MARKETPLACES=(
 	"googlechrome|GoogleChrome/modern-web-guidance"
 	"microsoft-docs-marketplace|MicrosoftDocs/mcp"
 	"chrome-devtools-plugins|ChromeDevTools/chrome-devtools-mcp"
+	"firefox-mcp|mozilla/firefox-mcp"
 	"trailofbits|trailofbits/skills"
 	"astral-sh|astral-sh/agent-plugins"
 	"docker|docker/skills"
@@ -151,6 +161,7 @@ PLUGINS=(
 	"modern-web-guidance|googlechrome"
 	"microsoft-docs|microsoft-docs-marketplace"
 	"chrome-devtools-mcp|chrome-devtools-plugins"
+	"firefox-mcp|firefox-mcp"
 	"c-review|trailofbits"
 	"rust-review|trailofbits"
 	"modern-cpp|trailofbits"

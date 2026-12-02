@@ -29,6 +29,7 @@ call :add_marketplace onesignal OneSignal/onesignal-agent-plugin
 call :add_marketplace googlechrome GoogleChrome/modern-web-guidance
 call :add_marketplace microsoft-docs-marketplace MicrosoftDocs/mcp
 call :add_marketplace chrome-devtools-plugins ChromeDevTools/chrome-devtools-mcp
+call :add_marketplace firefox-mcp mozilla/firefox-mcp
 call :add_marketplace trailofbits trailofbits/skills
 call :add_marketplace astral-sh astral-sh/agent-plugins
 call :add_marketplace docker docker/skills
@@ -50,6 +51,7 @@ call :install_plugin figma claude-plugins-official
 call :install_plugin modern-web-guidance googlechrome
 call :install_plugin microsoft-docs microsoft-docs-marketplace
 call :install_plugin chrome-devtools-mcp chrome-devtools-plugins
+call :install_plugin firefox-mcp firefox-mcp
 call :install_plugin astral astral-sh
 call :install_plugin docker-skills docker
 call :install_plugin typescript typescript-skills

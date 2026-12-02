@@ -33,6 +33,21 @@
       "env" (dict "CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS" "1" "SystemRoot" (env "SystemRoot") "PROGRAMFILES" (env "ProgramFiles"))) $devtools -}}
 {{- end -}}
 {{- $config = $config | setValueAtPath "mcp_servers.chrome-devtools" $devtools -}}
+{{- /* Mozilla's Firefox MCP server, with the launch line of its Claude Code
+       plugin (claude-plugins.sh): a profile of its own under ~/.firefox-mcp
+       (--auto-profile), never the everyday one. mozilla/firefox-mcp has no
+       Codex marketplace. On Windows npx goes through cmd /c, as the server's
+       README says, and SystemRoot and PROGRAMFILES are passed as Chrome's
+       are, for Firefox and its lookup under Program Files (untested without
+       them). A first start downloads the package, past Codex's default 10
+       seconds. */ -}}
+{{- $firefoxArgs := list "-y" "@mozilla/firefox-mcp@latest" "--auto-profile" "--tool-preset" "developer" "--pref" "remote.prefs.recommended=false" -}}
+{{- $firefox := dict "command" "npx" "args" $firefoxArgs "startup_timeout_sec" 60 -}}
+{{- if eq .chezmoi.os "windows" -}}
+{{- $firefox = merge (dict "command" "cmd" "args" (concat (list "/c" "npx") $firefoxArgs)
+      "env" (dict "SystemRoot" (env "SystemRoot") "PROGRAMFILES" (env "ProgramFiles"))) $firefox -}}
+{{- end -}}
+{{- $config = $config | setValueAtPath "mcp_servers.firefox" $firefox -}}
 {{- if and (eq .chezmoi.os "darwin") (ge (int .macos.major) 26) -}}
 {{- /* Xcode's MCP bridge (Xcode 26.3 on), the server Claude Code's xcode
        plugin carries (claude-plugin-update.sh), gated on the same macOS.

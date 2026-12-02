@@ -38,7 +38,7 @@ fi
 # a given machine has not installed; it matches "plugin@", as the bootstrap's
 # does, so that sentry does not match sentry-cli.
 for plugin in regulad claude-code-wakatime ralph-loop codex vercel cloudflare sentry sentry-cli supabase onesignal figma \
-	modern-web-guidance microsoft-docs chrome-devtools-mcp astral docker-skills typescript android-skills xcode \
+	modern-web-guidance microsoft-docs chrome-devtools-mcp firefox-mcp astral docker-skills typescript android-skills xcode \
 	c-review rust-review modern-cpp static-analysis sharp-edges insecure-defaults variant-analysis \
 	differential-review supply-chain-risk-auditor testing-handbook-skills property-based-testing dwarf-expert \
 	yara-authoring clangd-lsp gopls-lsp rust-analyzer-lsp jdtls-lsp typescript-lsp ruby-lsp; do
