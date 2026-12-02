@@ -34,6 +34,16 @@ packages = [
     # that runs there can build it (checked 2026-12-02).
     { module = "filippo.io/age/cmd/...@v1.4.0", os = ["darwin"], macosMin = 12, macosMax = 13 },
     { module = "filippo.io/age/cmd/...@v1.3.1", os = ["darwin"], macosMin = 11, macosMax = 11, toolchain = "go1.24.13" },
+    # sops 3.12.0 and later read post-quantum keys, which sops.txt is
+    # (dot_local/share/private_age_secrets). The same eras carry older ones,
+    # so 030-brew-extras leaves sops out there and these build it; ~/go/bin
+    # comes ahead of brew on PATH (.commonprofile), past an older brew copy.
+    # Pinned exactly: no SemVer statement in its README or CHANGELOG. 3.13.3's
+    # go.mod asks for Go 1.25; 3.12.2 is the newest that asks for no more than
+    # Go 1.24 (3.13.0 asks for 1.25.0), so Big Sur gets it (checked
+    # 2026-12-02).
+    { module = "github.com/getsops/sops/v3/cmd/sops@v3.13.3", os = ["darwin"], macosMin = 12, macosMax = 13 },
+    { module = "github.com/getsops/sops/v3/cmd/sops@v3.12.2", os = ["darwin"], macosMin = 11, macosMax = 11 },
     # No SemVer statement, and 3.12.0 removed an API in a minor release
     # (checked 2026-11-30).
     { module = "mvdan.cc/sh/v3/cmd/shfmt@v3.14.1", macosMin = 12 },

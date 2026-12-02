@@ -379,8 +379,9 @@ export MAVEN_ARGS="--global-settings $HOME/.m2/credentials.xml"
 # age 1.4 and later: decrypting with a key that isn't post-quantum still
 # works, encrypting to one is refused, and the warnings name the keys that need
 # replacing (https://age-encryption.org/pq-warning). Mirrored for Windows in
-# registry-user.reg. The source state's own key is post-quantum
-# (.chezmoi.toml.tmpl); the X25519 one stays for sops.
+# registry-user.reg. The source state's key and sops's are post-quantum
+# (.chezmoi.toml.tmpl). sops ignores both variables: it builds age in as a
+# library, and age reads them only in its own command.
 export AGE_PQC_REQUIRED=ALLOW_ONLY_DECRYPT
 export AGE_PQC_WARNINGS=VERBOSE
 

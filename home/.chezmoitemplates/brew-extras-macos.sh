@@ -86,7 +86,9 @@ SECONDARY_BINARY_DEPENDENCIES=(
 {{- if not $pre2024 }}
 	"opentofu"  # not in homebrew-core until late 2023
 {{- end }}
-	"sops"
+{{- if not (has $brewEra (list "bigsur" "monterey" "ventura")) }}
+	"sops"  # older than 3.12 at those eras' pins, so go-tools.toml builds it there
+{{- end }}
 	"yq"  # mikefarah's Go yq; kislyuk's Python one is the python-yq formula
 {{- if $pre2026 }}
 	# homebrew-core dropped tflint on 2026-05-13, when it went BUSL; these

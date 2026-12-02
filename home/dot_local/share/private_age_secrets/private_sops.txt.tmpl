@@ -1,0 +1,5 @@
+{{- /* sops's identity, a post-quantum key (mlkem768x25519) that the
+       .sops.yaml files in regulad's repositories encrypt to: the whole file,
+       as age-keygen wrote it, is an attachment on the age Bitwarden item.
+       sops reads it through dot_config/sops/age/symlink_keys.txt. */ -}}
+{{ bitwardenAttachment "sops.txt" "c630a3b2-2ded-46fe-90b6-5556961f91a0" }}
