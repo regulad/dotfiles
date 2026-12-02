@@ -215,7 +215,7 @@ python = "3.14"
 
 [[pythonTools.packages]]
 # Signs git send-email patches; dot_gitconfig.tmpl turns that on on every
-# host with real secrets. PyNaCl's abi3 wheels cover Windows x64 and ARM.
+# host with credentials. PyNaCl's abi3 wheels cover Windows x64 and ARM.
 name = "patatt"
 # No SemVer statement; 0.x (checked 2026-11-30).
 spec = "patatt==0.8.0"

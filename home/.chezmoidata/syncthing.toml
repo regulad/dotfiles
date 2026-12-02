@@ -25,7 +25,7 @@ name = "aboriginal"
 address = "tcp://aboriginal.tail11540.ts.net:22000"
 # Its device ID, age-encrypted in .chezmoitemplates/secrets: with global
 # discovery on, an ID is enough to look up a device's address. 155-syncthing
-# decrypts it at run time, and hosts with dummy secrets skip that script.
+# decrypts it at run time, and hosts without credentials skip that script.
 idCiphertext = "syncthing-hub-id.age"
 
 # Per node. Usage reporting declined (-1) and crash reports off, as the

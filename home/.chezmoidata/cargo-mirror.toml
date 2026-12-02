@@ -6,7 +6,7 @@
 # .chezmoitemplates/cargo-config.toml replaces the crates-io source with the
 # registry `name`. Cargo signs in to it as nx-dotfiles (nexus.toml), with the
 # token in the system keychain where .chezmoitemplates/cargo-credential-provider
-# names one and in credentials.toml where it doesn't, or, under dummy secrets,
+# names one and in credentials.toml where it doesn't, or, without credentials,
 # as the read-only guest account in brew-mirror.toml.
 [cargoMirror]
 name = "regulad-crates-io"

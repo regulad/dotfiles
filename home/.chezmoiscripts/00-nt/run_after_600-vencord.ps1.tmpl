@@ -13,7 +13,7 @@
 $ReposDir = Join-Path $HOME 'repositories'
 $VencordDir = Join-Path $ReposDir 'Vencord'
 $VencordLink = Join-Path $HOME '.vencord'
-{{- if .useDummySecrets }}
+{{- if not .populateCredentials }}
 $VencordRemote = 'https://github.com/regulad/Vencord.git'
 $WakatimeRemote = 'https://github.com/wakatime/vencord-wakatime.git'
 {{- else }}

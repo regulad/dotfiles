@@ -67,9 +67,10 @@ export PATH="$PATH:$HOME/.local/bin"
 # sh -c "$(curl -fsLS get.chezmoi.io/lb)" -- -t v2.64.0   # macOS 11 Big Sur
 # sh -c "$(curl -fsLS get.chezmoi.io/lb)" -- -t v2.52.0   # macOS 10.15 Catalina
 
-# Initalize & run first-time dependency install
-CHEZMOI_USE_DUMMY=1 chezmoi init regulad
-# CHEZMOI_USE_DUMMY instructs chezmoi to not attempt to apply any secrets.
+# Initalize & run first-time dependency install, without credentials: init
+# asks its two questions once and keeps the answers, and --promptBool answers
+# one here. The apply leaves out the encrypted files.
+chezmoi init regulad --promptBool "Populate credentials=false"
 chezmoi apply --exclude encrypted
 
 # Configure bw for templating (bw is brew's bitwarden-cli, installed by the apply above;
@@ -77,8 +78,8 @@ chezmoi apply --exclude encrypted
 bw config server https://vw.regulad.xyz  # this is my server, obviously. replace w/ yours
 bw login --apikey  # stdio needed
 
-# Final apply with real secrets
-chezmoi init
+# Final apply, with credentials: --prompt asks the questions again
+chezmoi init --prompt --promptBool "Populate credentials=true"
 chezmoi apply ~/.local/share/age_secrets  # bootstraps age
 chezmoi apply
 ```
@@ -89,17 +90,18 @@ chezmoi apply
 # Install dependencies via scoop
 scoop install chezmoi git
 
-# Initalize & run first-time dependency install
-CHEZMOI_USE_DUMMY=1 chezmoi init regulad
-# CHEZMOI_USE_DUMMY instructs chezmoi to not attempt to apply any secrets.
+# Initalize & run first-time dependency install, without credentials: init
+# asks its two questions once and keeps the answers, and --promptBool answers
+# one here. The apply leaves out the encrypted files.
+chezmoi init regulad --promptBool "Populate credentials=false"
 chezmoi apply --exclude encrypted
 
 # Configure bw for templating
 bw config server https://vw.regulad.xyz  # this is my server, obviously. replace w/ yours
 bw login --apikey  # stdio needed
 
-# Final apply with real secrets
-chezmoi init
+# Final apply, with credentials: --prompt asks the questions again
+chezmoi init --prompt --promptBool "Populate credentials=true"
 chezmoi apply %USERPROFILE%\.local\share\age_secrets  # bootstraps age
 chezmoi apply
 ```

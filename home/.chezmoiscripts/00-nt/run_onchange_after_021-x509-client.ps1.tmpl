@@ -1,5 +1,5 @@
-{{- if .useDummySecrets }}
-Write-Host 'debug: useDummySecrets is set, skipping client certificate import'
+{{- if not .populateCredentials }}
+Write-Host 'debug: credentials are not populated (populateCredentials), skipping client certificate import'
 {{- else }}
 $ErrorActionPreference = 'Stop'
 {{ template "private-import-temp.ps1" . }}

@@ -1,11 +1,11 @@
 {{ template "posix-preamble-brew.sh" . }}
-{{- if .useDummySecrets }}
-echo "debug: useDummySecrets is set, skipping client certificate import" >&2
+{{- if not .populateCredentials }}
+echo "debug: credentials are not populated (populateCredentials), skipping client certificate import" >&2
 {{- else }}
 # Client certificate (matches the "My" store import on NT).
 #
 # Split out from the CA install (140-ca-certs) so the two re-run independently
-# and so .chezmoiignore can mask *only* this script under useDummySecrets,
+# and so .chezmoiignore can mask *only* this script without populateCredentials,
 # matching the GNU/Linux side. The CAs are not secrets and stay installed there.
 #
 # run_after_, every apply. The identity is looked up first by its

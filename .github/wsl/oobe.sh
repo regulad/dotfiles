@@ -17,12 +17,12 @@
 #
 #   bw config server ...     point the CLI at the vaultwarden instance
 #   bw login --apikey        authenticate (see the credential note below)
-#   chezmoi init             regenerate ~/.config/chezmoi/chezmoi.toml *without*
-#                            CHEZMOI_USE_DUMMY, flipping useDummySecrets to
-#                            false -- the image was built with it true
+#   chezmoi init --prompt    regenerate ~/.config/chezmoi/chezmoi.toml, answering
+#                            Populate credentials with true -- the image was
+#                            built without them
 #   chezmoi apply <dir>      bootstrap the age identity: the directory the
 #                            config's identity is in (age_secrets)
-#   chezmoi apply            full apply: encrypted files, real secrets, and the
+#   chezmoi apply            full apply: encrypted files, credentials, and the
 #                            WSL-only scriptlets that are masked everywhere else
 #
 # Every step is a no-op when its work is already done, so a re-run on an
@@ -44,8 +44,8 @@
 # /mnt/c/Users/<profile>/.secrets/.bwrc. That is preferred over prompting.
 #
 # Nothing secret is ever baked into the image: ~/.secrets/ and
-# ~/.local/share/age_secrets/ are both masked by useDummySecrets during the
-# build. The Windows copy is read at
+# ~/.local/share/age_secrets/ are both masked during the build, which
+# populates no credentials. The Windows copy is read at
 # first run, from the user's own machine, and never written into the tarball.
 
 set -u
@@ -309,9 +309,10 @@ if ! bw unlock --check >/dev/null 2>&1; then
     export BW_SESSION
 fi
 
-# Regenerate the config with useDummySecrets = false. The image was built with
-# CHEZMOI_USE_DUMMY=1, and that value is baked into chezmoi.toml, not re-derived.
-chezmoi init || exit 1
+# Regenerate the config with populateCredentials = true. The image was built
+# without credentials, and init keeps a stored answer unless --prompt asks
+# again; Headless is answered too, since --prompt asks every question.
+chezmoi init --prompt --promptBool 'Populate credentials=true,Headless=false' || exit 1
 
 # age identity first -- everything encrypted depends on it. Its path is read
 # from the config just rendered, so it can't drift from .chezmoi.toml.tmpl,
@@ -319,7 +320,7 @@ chezmoi init || exit 1
 # missing parent directory.
 chezmoi apply "$(dirname "$(chezmoi execute-template '{{ .chezmoi.config.age.identity }}')")" || exit 1
 
-# Full apply. Expected to do real work here: encrypted files, real secrets, and
+# Full apply. Expected to do real work here: encrypted files, credentials, and
 # the WSL-only scriptlets, none of which ran during the image build.
 chezmoi apply || exit 1
 INNER
@@ -351,7 +352,7 @@ say "running first-run apply as ${DISTRO_USER} (this will take a few minutes)"
 # starts with; exported by the inner script, it came too late, and the whole
 # apply ran without an agent. The relay itself is started partway through the
 # apply (007-ssh-agent-relay), ahead of the first script that needs it: with
-# real secrets 080-vencord fetches over SSH, and failed with "Permission
+# credentials 080-vencord fetches over SSH, and failed with "Permission
 # denied (publickey)".
 export WSL_DISTRO_NAME
 if runuser -l -w WSL_DISTRO_NAME "$DISTRO_USER" -c "bash '$inner'"; then

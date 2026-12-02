@@ -44,7 +44,7 @@ Host kraken
     PreferredAuthentications password
 
 Match User pewahle  # ncsu
-{{- if not .useDummySecrets }}
+{{- if .populateCredentials }}
     IdentityFile ~/.ssh/id_ed25519_ncstate.pub
     IdentityFile ~/.ssh/id_ed25519_ncstate  # fallback
 {{- end }}

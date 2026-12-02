@@ -11,8 +11,8 @@
 # whose configuration was changed in the GUI, is set up again next time.
 # After 100-winget, which installs Syncthing (BillStewart.SyncthingWindowsSetup,
 # into %LOCALAPPDATA%\Programs\Syncthing, started at logon); one that isn't
-# running yet is started here by its logon task. Masked under
-# useDummySecrets in .chezmoiignore.tmpl: the hub's ID is age-encrypted, and
+# running yet is started here by its logon task. Masked without
+# populateCredentials in .chezmoiignore.tmpl: the hub's ID is age-encrypted, and
 # decrypted here at run time.
 #
 # No $ErrorActionPreference = 'Stop': syncthing.exe writes to stderr when

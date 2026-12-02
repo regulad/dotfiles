@@ -44,7 +44,7 @@ Windows updates tend to put such workarounds back. A Windows one can be a `run_o
 
 ## Headless hosts
 
-`useHeadless` (`CHEZMOI_USE_HEADLESS` at `chezmoi init`) leaves out what only works with someone at the screen: GUI apps, and what exists only to serve one, like visualizer presets, browser and mail-client setup, pinentry dialogs and Explorer shell extensions. The Docker images and the macOS and Windows CI applies are headless. A WSL instance never is, even with `CHEZMOI_USE_HEADLESS` set: `.chezmoi.toml.tmpl` turns it off wherever `WSL_DISTRO_NAME` is set, so WSL gets the GUI apps, VS Code included.
+`useHeadless` (the `Headless` question `chezmoi init` asks once) leaves out what only works with someone at the screen: GUI apps, and what exists only to serve one, like visualizer presets, browser and mail-client setup, pinentry dialogs and Explorer shell extensions. The Docker images and the macOS and Windows CI applies are headless. A WSL instance never is, whatever the answer: `.chezmoi.toml.tmpl` turns it off wherever `WSL_DISTRO_NAME` is set, so WSL gets the GUI apps, VS Code included.
 
 - A hookscript that is GUI-only as a whole is masked in `.chezmoiignore.tmpl`'s Head block.
 - A GUI package in a list it shares with CLI tools sits in `{{ if not .useHeadless }}` within that list: 040's casks, 100's winget packages, 200's scoop apps, and the apt, dnf and brew lists.
@@ -115,7 +115,7 @@ use `chezmoi decrypt` at execution time with the host's configured identity.
 Plaintext is written only into a private temporary directory, removed by an
 EXIT trap on Unix or a `finally` block on Windows. No plaintext bundles are
 embedded in rendered scripts. Ciphertext changes change the rendered import
-hooks, retriggering `run_onchange` imports. `useDummySecrets` prevents both
+hooks, retriggering `run_onchange` imports. Turning `populateCredentials` off prevents both
 runtime decryption and GPG passphrase lookup while rendering.
 
 `.chezmoiremove` retires the old `~/.coc-extensions.txt`, client `.p12`, and

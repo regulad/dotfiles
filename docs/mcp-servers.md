@@ -5,8 +5,8 @@ Claude Code and Codex get their MCP servers from three places:
 - Configured directly: `.chezmoitemplates/claude-code-config.json`, the
   `mcpServers` slice of `~/.claude.json`, and `dot_codex/modify_private_config.toml`,
   the `[mcp_servers]` of `~/.codex/config.toml`. Credentials come from
-  Bitwarden, and the entries that need one are left out under
-  `useDummySecrets`.
+  Bitwarden, and the entries that need one are left out without
+  `populateCredentials`.
 - Plugins: `.chezmoitemplates/claude-plugins.sh` and `codex-plugins.sh`.
 - claude.ai connectors, which this repository does not manage.
 

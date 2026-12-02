@@ -1,5 +1,5 @@
-{{- if .useDummySecrets }}
-Write-Host 'debug: useDummySecrets is set, skipping GPG key import'
+{{- if not .populateCredentials }}
+Write-Host 'debug: credentials are not populated (populateCredentials), skipping GPG key import'
 {{- else }}
 $ErrorActionPreference = 'Stop'
 if (-not (Get-Command gpg -ErrorAction SilentlyContinue)) {

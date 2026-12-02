@@ -83,7 +83,7 @@ vf-add=deblock=filter=strong:block=8
 vf-add=gradfun=3.0:16
 glsl-shaders-append="~~/shaders/nlmeans.glsl"
 
-{{- if not .useDummySecrets }}
+{{- if .populateCredentials }}
 {{- $bw := bitwarden "item" "tvheadend-livingston" }}
 [tvheadend-livingston-auth]
 profile-cond=(string.find(get("stream-open-filename") or "", "tvheadend%.regulad%-verizon%-livingston%.internal:9981") ~= nil) or (string.find(get("stream-open-filename") or "", "tvheadend%-livingston%.regulad%.xyz") ~= nil)

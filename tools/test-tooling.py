@@ -32,12 +32,12 @@ def run(args, **kwargs):
     return result
 
 
-def fixture(path, platform, arch, series, *, secondary=False, headless=False, dummy=True):
+def fixture(path, platform, arch, series, *, secondary=False, headless=False, populate=False):
     prefix = "/home/linuxbrew/.linuxbrew" if platform == "linux" else (
         "/opt/homebrew" if arch == "arm64" else "/usr/local"
     )
     data = [
-        f"homebrewPrefix = {json.dumps(prefix)}", f"useDummySecrets = {str(dummy).lower()}",
+        f"homebrewPrefix = {json.dumps(prefix)}", f"populateCredentials = {str(populate).lower()}",
         f"useHeadless = {str(headless).lower()}",
         f"nativeArch = {str(not secondary).lower()}",
     ]
@@ -283,7 +283,7 @@ def main():
             for gui in ('tinyxnb ^', 'mongodb-compass ^', 'mpv ^', 'ffdec ^', 'autohotkey ^', 'icaros-np', 'portable_config'):
                 assert (gui in scoop) != headless, gui
             assert 'shasum ^\ndeno ^' in scoop and 'ltex-ls-plus ^\nlanguagetool-java ^\nnssm\n' in scoop
-            fixture(data, "linux", "amd64", "26", headless=headless, dummy=False)
+            fixture(data, "linux", "amd64", "26", headless=headless, populate=True)
             reg = render(".chezmoitemplates/registry-system.reg", data)
             assert ('AutoSelectCertificateForUrls' in reg) != headless
         # Windows renders the same data into its own scripts.

@@ -18,7 +18,7 @@ straight to this repository's master through GitHub's API, as regubot
 
 The commit is `[no ci]`: CI holds no age key to decrypt the files with, and
 its applies run with `--exclude encrypted`, so the commit can't change what
-CI checks. Machines with dummy secrets apply the same way and get neither
+CI checks. Machines without credentials apply the same way and get neither
 file. Master's ruleset (`.github/settings.yml`) lets regubot's write role
 past the required check.
 

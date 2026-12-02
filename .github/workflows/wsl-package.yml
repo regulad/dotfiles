@@ -301,7 +301,7 @@ jobs:
       # 030-brew-extras keeps out of containers because on Linux it brings
       # brew's qemu and an exclusive 4.29 GB subtree under it. Nothing here
       # names a package: the chroot is made to look like WSL to the scripts
-      # (the stand-ins below), and the Dockerfiles' dummy-secrets `chezmoi
+      # (the stand-ins below), and the Dockerfiles' credential-less `chezmoi
       # init` + `chezmoi apply --exclude encrypted` runs again as the image's
       # user, through `runuser -l` with WSL_DISTRO_NAME kept, the way
       # /etc/oobe.sh runs its own apply.
@@ -469,9 +469,11 @@ jobs:
           state="$root$home/.config/chezmoi/chezmoistate.boltdb"
           sudo cp -p "$state" "$work/chezmoistate.boltdb"
 
-          # The Dockerfiles' init, minus CHEZMOI_USE_HEADLESS: /etc/oobe.sh's
-          # init does not set it either, so this applies with the data a WSL
-          # instance has, dummy secrets aside.
+          # The Dockerfiles' init, answered again (--prompt) with Headless
+          # false: the image's config says true, and a WSL instance is always
+          # headful, but the chroot has no WSL_DISTRO_NAME to tell the config
+          # template so. That is the data a WSL instance has, credentials
+          # aside.
           #
           # --force because there is no terminal here: chezmoi asks before
           # overwriting a managed file that changed since it last wrote it,
@@ -492,7 +494,7 @@ jobs:
           XDG_RUNTIME_DIR="/run/user/$(id -u)"
           export XDG_RUNTIME_DIR
           eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
-          CHEZMOI_USE_DUMMY=1 chezmoi init
+          chezmoi init --prompt --promptBool 'Populate credentials=false,Headless=false'
           chezmoi apply --force --exclude encrypted
           APPLY
           sudo install -m 0755 "$work/apply.sh" "$work/scratch/tmp/wsl-package-apply.sh"

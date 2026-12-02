@@ -6,7 +6,7 @@
 // Plugin Portal is left alone. The credentials are in
 // regulad-credentials.properties beside it, kept apart from
 // gradle.properties so that showing that file shows no secret; without that
-// file, as under dummy secrets, nothing changes.
+// file, as without credentials, nothing changes.
 //
 // Gradle properties can't come from here: Gradle reads them (gradle.properties,
 // -P, ORG_GRADLE_PROJECT_*, -Dorg.gradle.project.*) before any init script

@@ -1,6 +1,6 @@
 {{ template "posix-preamble.sh" . }}
-{{- if .useDummySecrets }}
-echo "debug: useDummySecrets is set, skipping firefox client certificate import" >&2
+{{- if not .populateCredentials }}
+echo "debug: credentials are not populated (populateCredentials), skipping firefox client certificate import" >&2
 {{- else }}
 # Firefox keeps its own NSS database inside each profile and never reads
 # ~/.pki/nssdb, so the import 141-client-cert does covers Chrome and leaves

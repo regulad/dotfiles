@@ -43,7 +43,7 @@ BREW_CASKS_MACOS=(
 	"temurin@11"
 {{- end }}
 {{- /* GUI apps: only for a Mac someone sits at, i.e. not under useHeadless
-       (CHEZMOI_USE_HEADLESS at init). The macos-apply CI run is headless:
+       (init's Headless question). The macos-apply CI run is headless:
        its runner has no one at the screen, and nothing to gain from GUI apps
        whose installs depend on vendor sites (Cricut's signed-URL API,
        Fusion's downloader). */}}

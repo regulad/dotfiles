@@ -43,7 +43,7 @@
        listing: past Codex's default 10, as Chrome DevTools' first start is. */ -}}
 {{- $config = $config | setValueAtPath "mcp_servers.xcode" (dict "command" "xcrun" "args" (list "mcpbridge") "startup_timeout_sec" 60) -}}
 {{- end -}}
-{{- if not .useDummySecrets -}}
+{{- if .populateCredentials -}}
 {{- /* Sentry's hosted MCP server with the Bitwarden token, as Claude Code's
        entry in .chezmoitemplates/claude-code-config.json explains. A
        configured Authorization header comes before Codex's OAuth fallback. */ -}}

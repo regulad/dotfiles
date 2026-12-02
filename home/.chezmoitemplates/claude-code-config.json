@@ -45,7 +45,7 @@
       "type": "http",
       "url": "https://mcp.linktr.ee/mcp"
     }
-{{- if not .useDummySecrets }},
+{{- if .populateCredentials }},
 {{- /* Sentry's hosted MCP server, with the Bitwarden token that
        ~/.sentryclirc carries too (private_dot_sentryclirc.tmpl). The server
        takes a Sentry API token directly under the `Sentry-Bearer` scheme, and
@@ -137,7 +137,7 @@
        -days 365 -sha256` uploaded, so it expires 2027-11-27T00:41:40Z.
        Renewing it is a new pair and certificate in tofu/gcp and a new key
        file encrypted here. The entry sits in the Bitwarden block only
-       because .chezmoiignore.tmpl leaves .secrets/ out with dummy secrets.
+       because .chezmoiignore.tmpl leaves .secrets/ out without credentials.
        The write tools stay off (no --allow-write). Codex's entry is in
        dot_codex/modify_private_config.toml. */}}
     "google-analytics": {

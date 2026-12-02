@@ -138,7 +138,7 @@ Windows Registry Editor Version 5.00
        100-winget installs no Chrome. A template comment, so the rendered file,
        and with it 000-registry's run_onchange hash, is unchanged where the
        policy is written. */}}
-{{- if and (not .useDummySecrets) (not .useHeadless) }}
+{{- if and .populateCredentials (not .useHeadless) }}
 
 ; Chrome: present the client certificate 021-x509-client imports without a
 ; "Select a certificate" prompt on every TLS client-auth handshake. Each
@@ -150,7 +150,7 @@ Windows Registry Editor Version 5.00
 ; rather than HKCU because that is the scope Chrome's policy documentation is
 ; written against; a machine-wide rule pairs correctly with the per-user
 ; import, since it only chooses among certificates the browsing user holds.
-; Left out under dummy secrets, where 021 and its certificate are masked.
+; Left out without credentials, where 021 and its certificate are masked.
 [HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Google\Chrome\AutoSelectCertificateForUrls]
 "1"="{\"pattern\":\"https://[*.]regulad.xyz\",\"filter\":{\"ISSUER\":{\"CN\":\"regulad.internal\"}}}"
 "2"="{\"pattern\":\"https://[*.]regulad.internal\",\"filter\":{\"ISSUER\":{\"CN\":\"regulad.internal\"}}}"

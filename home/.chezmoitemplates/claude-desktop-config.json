@@ -10,7 +10,7 @@
     "remoteToolsDeviceName": "{{ .chezmoi.hostname }}"
   },
   "mcpServers": {
-{{- if not .useDummySecrets }}
+{{- if .populateCredentials }}
     "nextcloud-caldav": {
 {{- if eq .chezmoi.os "windows" }}
       "command": "{{ env "USERPROFILE" | replace "\\" "\\\\" }}\\scoop\\shims\\pnpx.EXE",

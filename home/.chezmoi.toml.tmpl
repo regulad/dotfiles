@@ -115,12 +115,37 @@
 {{-   $machineModel = $system.Model | default "" | trim }}
 {{- end }}
 
-# Whether no one sits at this host's screen, which leaves its GUI apps out
-# (docs/hookscripts.md). Asked for with CHEZMOI_USE_HEADLESS, as the Docker
-# images and the CI applies do. A WSL instance is always headful, whatever
-# the environment says: WSLg puts its windows on the Windows desktop.
-# WSL_DISTRO_NAME is the same test .chezmoiignore.tmpl uses.
-{{- $headless := and (env "CHEZMOI_USE_HEADLESS" | not | not) (eq (env "WSL_DISTRO_NAME") "") }}
+# The two questions `chezmoi init` asks. Each is asked once and kept in the
+# config (promptBoolOnce), so a later init keeps the answer; `chezmoi init
+# --prompt` asks again, and `--promptBool "<prompt>=<value>"` answers without
+# asking, as the Docker images, the CI applies and the WSL first boot do. The
+# prompts are part of those command lines, so they hold no `=` or `,`.
+#
+# Headless: whether no one sits at this host's screen, which leaves its GUI
+# apps out (docs/hookscripts.md). A WSL instance is always headful, whatever
+# the answer: WSLg puts its windows on the Windows desktop. WSL_DISTRO_NAME is
+# the same test .chezmoiignore.tmpl uses.
+{{- $headless := promptBoolOnce . "useHeadless" "Headless" false }}
+{{- if ne (env "WSL_DISTRO_NAME") "" }}
+{{-   $headless = false }}
+{{- end }}
+#
+# Populate credentials: whether the apply writes credentials, those from
+# Bitwarden and the age-encrypted files, and runs what needs them;
+# .chezmoiignore.tmpl leaves them all out otherwise. A first apply, which
+# installs bw itself, runs without them. Catalina never gets them: no age that
+# runs there reads the post-quantum files the source state is encrypted to
+# (.chezmoidata/go-tools.toml). A config written before this setting replaced
+# useDummySecrets (2026-12-02) carries that over, inverted, instead of asking;
+# drop that branch once every machine has run init since.
+{{- $populateCredentials := false }}
+{{- if eq $macosSeries "10.15" }}
+{{-   $populateCredentials = false }}
+{{- else if hasKey . "useDummySecrets" }}
+{{-   $populateCredentials = not .useDummySecrets }}
+{{- else }}
+{{-   $populateCredentials = promptBoolOnce . "populateCredentials" "Populate credentials" }}
+{{- end }}
 
 encryption = "age"
 # chezmoi writes each script, rendered, to a file in the system's temporary
@@ -144,7 +169,7 @@ encryption = "age"
 [bitwarden]
     unlock = "auto"
 [data]
-    useDummySecrets = {{ env "CHEZMOI_USE_DUMMY" | not | not }}
+    populateCredentials = {{ $populateCredentials }}
     useHeadless = {{ $headless }}
     homebrewPrefix = "{{ $homebrewPrefix }}"
     nativeArch = {{ $nativeArch }}

@@ -33,7 +33,7 @@ $Homes = @(
     @{
         Var    = 'CARGO_HOME'
         Legacy = (Join-Path $HOME '.cargo')
-        # Under dummy secrets credentials.toml still carries the crate mirror's
+        # Without credentials, credentials.toml still carries the crate mirror's
         # guest account (cargo-credentials.toml), so both are always written.
         Files  = [ordered]@{
             'config.toml'      = @'

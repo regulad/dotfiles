@@ -193,7 +193,7 @@ try {
 #!/bin/bash
 # Written and run by wsl-update.ps1 on the Windows side; see there.
 #   update.sh check|patch <patch file>    git apply --check / git apply
-#   update.sh init                         chezmoi init, same dummy/headless flags
+#   update.sh init                         chezmoi init, keeping the stored answers
 #   update.sh apply                        chezmoi apply, the age identity first
 set -euo pipefail
 # The working tree, which holds .chezmoiroot, not `chezmoi source-path`
@@ -211,23 +211,19 @@ patch)
     ;;
 init)
     # The patch can change .chezmoi.toml.tmpl, which only `chezmoi init`
-    # re-renders. init recomputes useDummySecrets from the environment
-    # (CHEZMOI_USE_DUMMY), so it is handed in as the instance has it now: still
-    # dummy before OOBE has run, real after. useHeadless needs nothing: WSL is
-    # never headless.
-    dummy="$(chezmoi execute-template '{{ .useDummySecrets }}')"
-    vars=()
-    [ "$dummy" = true ] && vars+=(CHEZMOI_USE_DUMMY=1)
-    env -u CHEZMOI_USE_DUMMY "${vars[@]}" chezmoi init
-    echo "chezmoi config re-rendered (useDummySecrets=$dummy)"
+    # re-renders. init keeps the instance's stored answers (promptBoolOnce in
+    # .chezmoi.toml.tmpl): without credentials before OOBE has run, with them
+    # after. Headless is always false in WSL.
+    chezmoi init
+    echo "chezmoi config re-rendered (populateCredentials=$(chezmoi execute-template '{{ .populateCredentials }}'))"
     ;;
 apply)
     # The age identity first, where the config just re-rendered names it: a
     # commit can move it, and the full apply decrypts files that sort before
     # it. Its directory is applied, since a scoped apply doesn't create a
-    # file's missing parent directory. Under dummy secrets it is ignored, and
-    # nothing is encrypted.
-    if [ "$(chezmoi execute-template '{{ .useDummySecrets }}')" = false ]; then
+    # file's missing parent directory. Without credentials it is ignored, and
+    # nothing is decrypted.
+    if [ "$(chezmoi execute-template '{{ .populateCredentials }}')" = true ]; then
         chezmoi apply "$(dirname "$(chezmoi execute-template '{{ .chezmoi.config.age.identity }}')")"
     fi
     chezmoi apply

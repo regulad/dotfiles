@@ -4,7 +4,7 @@
        which 00-nt/155-syncthing mirrors in PowerShell. */ -}}
 # run_after_, every apply, so a node whose Syncthing was not running yet, or
 # whose configuration was changed in the GUI, is set up again next time.
-# Masked under useDummySecrets in .chezmoiignore.tmpl: the hub's ID is
+# Masked without populateCredentials in .chezmoiignore.tmpl: the hub's ID is
 # age-encrypted, and decrypted here at run time.
 
 # The permissions Syncthing carries to the other nodes, set here on what

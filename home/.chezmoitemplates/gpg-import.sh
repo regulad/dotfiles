@@ -1,5 +1,5 @@
-{{- if .useDummySecrets }}
-echo "debug: useDummySecrets is set, skipping GPG key import" >&2
+{{- if not .populateCredentials }}
+echo "debug: credentials are not populated (populateCredentials), skipping GPG key import" >&2
 {{- else }}
 if ! command -v gpg &>/dev/null; then
     echo "error: gpg not available, can't import GPG keys" >&2

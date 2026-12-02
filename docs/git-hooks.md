@@ -7,7 +7,7 @@
 | `pre-commit` | runs [pre-commit](https://pre-commit.com)'s pre-commit-stage hooks in a repository with a `.pre-commit-config.yaml` | `pre-commit init-templatedir`, from a hookscript, on every host |
 | `commit-msg` | runs pre-commit's commit-msg-stage hooks, such as conventional-commits, in a repository with a `.pre-commit-config.yaml` | the same `pre-commit init-templatedir` run |
 | `pre-push` | runs pre-commit's pre-push-stage hooks in a repository with a `.pre-commit-config.yaml` | the same `pre-commit init-templatedir` run |
-| `sendemail-validate` | signs `git send-email` patches with patatt ([git send-email](git-send-email.md)) | `dot_config/git/template`, with real secrets only |
+| `sendemail-validate` | signs `git send-email` patches with patatt ([git send-email](git-send-email.md)) | `dot_config/git/template`, with credentials only |
 
 A repository that predates a hook gets it from `git init` inside it, which only adds what is missing and never replaces a hook that is already there. The loop in [git send-email](git-send-email.md#signing) does every repository under `~/repositories` at once.
 

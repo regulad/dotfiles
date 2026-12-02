@@ -1,6 +1,6 @@
 {{ template "posix-preamble.sh" . }}
-{{- if .useDummySecrets }}
-echo "debug: useDummySecrets is set, skipping client certificate import" >&2
+{{- if not .populateCredentials }}
+echo "debug: credentials are not populated (populateCredentials), skipping client certificate import" >&2
 {{- else }}
 if ! command -v pk12util &>/dev/null; then
     echo "error: pk12util not available, can't import client certificate" >&2

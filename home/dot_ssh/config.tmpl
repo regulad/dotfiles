@@ -43,14 +43,14 @@ Host *
 #    1. Try to get the agent's private key by the public key
 #    2. If the private key isn't in the agent, and it exists on disk, load it. Else, crash.
 Match tagged rsa3072
-{{- if not .useDummySecrets }}
+{{- if .populateCredentials }}
     IdentityFile ~/.ssh/id_rsa3072.pub
     IdentityFile ~/.ssh/id_rsa3072  # fallback
 {{- end }}
     IdentitiesOnly yes
 
 Match tagged rsa4096
-{{- if not .useDummySecrets }}
+{{- if .populateCredentials }}
     IdentityFile ~/.ssh/id_rsa4096.pub
     IdentityFile ~/.ssh/id_rsa4096  # fallback
 {{- end }}

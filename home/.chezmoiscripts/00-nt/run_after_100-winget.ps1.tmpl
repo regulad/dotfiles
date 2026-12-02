@@ -64,7 +64,7 @@ $WingetPackages = @(
     'Tailscale.Tailscale'
     'BillStewart.SyncthingWindowsSetup'
 {{- /* GUI apps: only for a host someone sits at, i.e. not under useHeadless
-       (CHEZMOI_USE_HEADLESS at init). The windows-apply CI run is headless:
+       (init's Headless question). The windows-apply CI run is headless:
        its runners have no one at the screen, no Microsoft Store on Server,
        and nothing to gain from GUI installers that depend on vendor sites. */}}
 {{- if not .useHeadless }}

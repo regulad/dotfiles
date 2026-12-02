@@ -1,5 +1,5 @@
 {{ template "posix-preamble.sh" . }}
-CHEZMOI_USE_DUMMY={{ if .useDummySecrets }}1{{ else }}0{{ end }}
+POPULATE_CREDENTIALS={{ if .populateCredentials }}1{{ else }}0{{ end }}
 
 # The clone lives with the other repositories, in ~/repositories/Vencord.
 # ~/.vencord, where it lived until 2026-11, is a symlink to it now, so whatever
@@ -9,7 +9,7 @@ REPOS_DIR="$HOME/repositories"
 VENCORD_DIR="$REPOS_DIR/Vencord"
 VENCORD_LINK="$HOME/.vencord"
 
-if [[ "$CHEZMOI_USE_DUMMY" -eq 1 ]]; then
+if [[ "$POPULATE_CREDENTIALS" -eq 0 ]]; then
     VENCORD_REMOTE_URL="https://github.com/regulad/Vencord.git"
     UP_WAKATIME_REMOTE_URL="https://github.com/wakatime/vencord-wakatime.git"
 else

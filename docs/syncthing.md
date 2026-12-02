@@ -35,7 +35,7 @@ All of it comes from `.chezmoidata/syncthing.toml`.
 - **The hub**: name, address, introducer. Its device ID is age-encrypted in
   `.chezmoitemplates/secrets/syncthing-hub-id.age`: with global discovery on, a
   device ID is enough to look up the device's address. `155-syncthing`
-  decrypts it at run time, and hosts with dummy secrets skip the script
+  decrypts it at run time, and hosts without credentials skip the script
   (`.chezmoiignore.tmpl`), so they have no hub and no peers.
 - **The folders**:
 

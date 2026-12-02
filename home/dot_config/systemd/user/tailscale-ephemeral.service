@@ -28,7 +28,7 @@ Documentation=https://tailscale.com/kb/1080/cli
 # later by an authenticated apply.
 #
 # ConditionFileNotEmpty rather than ConditionPathExists: "set" has to mean the
-# file has contents. An empty file is exactly what a half-finished or dummy
+# file has contents. An empty file is exactly what a half-finished or credential-less
 # apply leaves behind, and it would satisfy a mere existence check and then
 # fail at `tailscale up` with an unhelpful error about an empty auth key.
 #
