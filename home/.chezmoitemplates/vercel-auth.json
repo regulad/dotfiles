@@ -3,11 +3,16 @@
        macOS, %APPDATA%\xdg.data on Windows (xdg-app-paths v5, which the CLI
        pins). A file rather than VERCEL_TOKEN in the environment, so the token
        does not ride along into every process. With no expiresAt the CLI takes
-       the token as-is and never tries to refresh it. The two comment keys and
-       the layout are what the CLI itself writes, so its own rewrites do not
-       show up as drift. Rotate by replacing the field and re-applying. */ -}}
+       the token as-is and never tries to refresh it. Rotate by replacing the
+       field and re-applying.
+
+       This is the managed half only. Each platform's modify_ stub merges it
+       over the live file (json-config-merge), so what the CLI writes there
+       itself, such as cachedUser, stays. The two comment keys are the CLI's
+       own; the merge writes the keys back sorted, which the CLI doesn't
+       mind. */ -}}
 {
   "// Note": "This is your Vercel credentials file. DO NOT SHARE!",
   "// Docs": "https://vercel.com/docs/projects/project-configuration/global-configuration#auth.json",
-  "token": "{{ (bitwardenFields "item" "vercel.com").token.value }}"
+  "token": {{ (bitwardenFields "item" "vercel.com").token.value | toJson }}
 }
