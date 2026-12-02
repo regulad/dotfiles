@@ -20,8 +20,8 @@
 #   chezmoi init             regenerate ~/.config/chezmoi/chezmoi.toml *without*
 #                            CHEZMOI_USE_DUMMY, flipping useDummySecrets to
 #                            false -- the image was built with it true
-#   chezmoi apply <identity> bootstrap the age identity, where the config
-#                            names it (age_secrets/chezmoi-legacy.txt)
+#   chezmoi apply <dir>      bootstrap the age identity: the directory the
+#                            config's identity is in (age_secrets)
 #   chezmoi apply            full apply: encrypted files, real secrets, and the
 #                            WSL-only scriptlets that are masked everywhere else
 #
@@ -314,8 +314,10 @@ fi
 chezmoi init || exit 1
 
 # age identity first -- everything encrypted depends on it. Its path is read
-# from the config just rendered, so it can't drift from .chezmoi.toml.tmpl.
-chezmoi apply "$(chezmoi execute-template '{{ .chezmoi.config.age.identity }}')" || exit 1
+# from the config just rendered, so it can't drift from .chezmoi.toml.tmpl,
+# and its directory is applied: a scoped apply doesn't create a file's
+# missing parent directory.
+chezmoi apply "$(dirname "$(chezmoi execute-template '{{ .chezmoi.config.age.identity }}')")" || exit 1
 
 # Full apply. Expected to do real work here: encrypted files, real secrets, and
 # the WSL-only scriptlets, none of which ran during the image build.

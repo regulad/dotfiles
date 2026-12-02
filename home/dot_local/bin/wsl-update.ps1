@@ -224,9 +224,11 @@ init)
 apply)
     # The age identity first, where the config just re-rendered names it: a
     # commit can move it, and the full apply decrypts files that sort before
-    # it. Under dummy secrets it is ignored, and nothing is encrypted.
+    # it. Its directory is applied, since a scoped apply doesn't create a
+    # file's missing parent directory. Under dummy secrets it is ignored, and
+    # nothing is encrypted.
     if [ "$(chezmoi execute-template '{{ .useDummySecrets }}')" = false ]; then
-        chezmoi apply "$(chezmoi execute-template '{{ .chezmoi.config.age.identity }}')"
+        chezmoi apply "$(dirname "$(chezmoi execute-template '{{ .chezmoi.config.age.identity }}')")"
     fi
     chezmoi apply
     ;;
