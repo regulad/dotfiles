@@ -49,6 +49,12 @@ SECONDARY_BINARY_DEPENDENCIES=(
 	# come from brew in 100-python-tooling.
 	"opentofu"
 	"sops"
+{{- if eq (get .chezmoi.osRelease "versionCodename") "resolute" }}
+	# Except age on Ubuntu 26.04, whose apt age (1.2.1) can't read the
+	# post-quantum files the source state is encrypted to; 021-apt-packages
+	# leaves it out there.
+	"age"
+{{- end }}
 	"yq"
 	"hf"
 	"brew-gem"

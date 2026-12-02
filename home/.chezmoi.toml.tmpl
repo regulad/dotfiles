@@ -161,6 +161,12 @@ encryption = "age"
     # place the file at a fixed path. chezmoi-legacy is the X25519 key, which
     # sops also reads (dot_config/sops/age/symlink_keys.txt).
     identity = "{{ .chezmoi.homeDir }}/.local/share/age_secrets/chezmoi-legacy.txt"
+{{- if and (eq .chezmoi.os "darwin") (ge $macosMajor 11) (le $macosMajor 13) }}
+    # brew's age at the macOS 11 to 13 eras' pins is older than 1.3, which
+    # post-quantum files need; .chezmoidata/go-tools.toml builds one into
+    # ~/go/bin there, and an older brew copy may still be on PATH.
+    command = "{{ .chezmoi.homeDir }}/go/bin/age"
+{{- end }}
     recipient = "age14e7wj4lltcvva2jy9vzzul8y7yuj5xk9vtqfxt9erzz58xqwmpjqurdhep"
 [git]
     autoCommit = true

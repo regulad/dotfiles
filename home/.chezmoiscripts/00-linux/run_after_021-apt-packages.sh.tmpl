@@ -17,7 +17,9 @@ APT_PACKAGES=(
 	htop
 	nmap
 	curl
-	age
+{{- if ne (get .chezmoi.osRelease "versionCodename") "resolute" }}
+	age  # 26.04's is 1.2.1, too old for post-quantum files: 030-brew-extras installs brew's there
+{{- end }}
 
 	# =+= CONTAINERIZATION
 	podman

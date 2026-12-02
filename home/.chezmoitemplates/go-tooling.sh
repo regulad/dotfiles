@@ -9,9 +9,15 @@ export GOTOOLCHAIN=auto
 {{- range .goTools.packages }}
 {{-   $os := get . "os" }}
 {{-   $macosMin := get . "macosMin" | default 0 }}
-{{-   if and (or (not $os) (has $.chezmoi.os $os)) (eq $.chezmoi.os "darwin") (lt (int $.macos.major) (int $macosMin)) }}
+{{-   $macosMax := get . "macosMax" | default 0 }}
+{{-   $toolchain := get . "toolchain" | default "" }}
+{{-   if not (or (not $os) (has $.chezmoi.os $os)) }}
+{{-   else if and (eq $.chezmoi.os "darwin") (lt (int $.macos.major) (int $macosMin)) }}
 echo "notice: not installing {{ .module }}, which needs macOS {{ $macosMin }} or later (macosMin in .chezmoidata/go-tools.toml)" >&2
-{{-   else if or (not $os) (has $.chezmoi.os $os) }}
+{{-   else if and (eq $.chezmoi.os "darwin") (gt (int $macosMax) 0) (gt (int $.macos.major) (int $macosMax)) }}
+{{-   else if $toolchain }}
+GOTOOLCHAIN={{ $toolchain }} retry -t 3 -d 10,30 -- go install {{ .module }} </dev/null
+{{-   else }}
 retry -t 3 -d 10,30 -- go install {{ .module }} </dev/null
 {{-   end }}
 {{- end }}

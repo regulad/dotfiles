@@ -62,7 +62,9 @@ BREW_PACKAGES=(
 	nmap
 	curl
 	watch
-	age
+{{- if not (has $brewEra (list "bigsur" "monterey" "ventura")) }}
+	age  # older than 1.3 at those eras' pins, so go-tools.toml builds it there
+{{- end }}
 
 	# =+= CONTAINERIZATION
 	# One engine per Mac, chosen in .chezmoidata/containers.toml and started by

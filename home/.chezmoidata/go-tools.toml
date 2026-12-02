@@ -14,9 +14,26 @@
 # shfmt). The entries with it ask for Go 1.26 or later at the versions below
 # (gopls for 1.27; staticcheck's latest, v0.8.2, for 1.26); swag asks for
 # 1.18. Recheck when bumping one.
+#
+# macosMax is the newest macOS major an entry goes to, for a tool newer Macs
+# get from brew. toolchain, when set, is the GOTOOLCHAIN for that one install,
+# for a module whose go.mod names a toolchain too new to run on the Macs it is
+# meant for.
 
 [goTools]
 packages = [
+    # age 1.3.0 and later read post-quantum files (mlkem768x25519), which the
+    # source state is encrypted to. The brew eras pinned for macOS 11 to 13
+    # (brew-tiers.toml) carry age 1.1.1 or 1.2.1, so 020-brew-packages leaves
+    # age out there and these build it, and .chezmoi.toml.tmpl points chezmoi
+    # at ~/go/bin/age on the same Macs. Pinned exactly. 1.4.0's go.mod asks
+    # for Go 1.25, which runs on macOS 12 and later. On Big Sur, Go 1.24 is
+    # the last that runs: 1.3.1 is the newest age whose go.mod asks for no
+    # more (1.3.2 asks for 1.25), and its toolchain line, go1.25.5, is
+    # overridden with Go 1.24's last patch release. Catalina gets none: no Go
+    # that runs there can build it (checked 2026-12-02).
+    { module = "filippo.io/age/cmd/...@v1.4.0", os = ["darwin"], macosMin = 12, macosMax = 13 },
+    { module = "filippo.io/age/cmd/...@v1.3.1", os = ["darwin"], macosMin = 11, macosMax = 11, toolchain = "go1.24.13" },
     # No SemVer statement, and 3.12.0 removed an API in a minor release
     # (checked 2026-11-30).
     { module = "mvdan.cc/sh/v3/cmd/shfmt@v3.14.1", macosMin = 12 },
