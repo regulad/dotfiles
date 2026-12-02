@@ -34,6 +34,10 @@ Operational conventions for any agent working in this repository. chezmoi's sour
 - A date-versioned tool stays on its newest release, and so do its kin, whatever their numbers look like: the CLI of an online service, which like any program that only makes outgoing connections is date-versioned in substance, and a tool that keeps pace with another platform's releases while keeping its support for older ones, as pymobiledevice3 and go-ios do with iOS.
 - A source from git is pinned to a full commit SHA, with the branch and date it was taken from.
 
+## Packaging
+
+- A tool that no package manager here carries gets packaged by us, in the manager the platform already installs from: a manifest in the regulad scoop bucket (`regulad/scoop-regulad`) on Windows, a formula in `regulad/homebrew-tap` for brew. Never write a hookscript that installs it straight from a binary distribution site, such as SourceForge, a GitHub release or a GitHub Actions artifact, unless the user asks for exactly that.
+
 ## Language servers
 
 - Every filetype handled regularly has a language server configured, filetypes that hold prose included. Prose is checked by LanguageTool, through the front end suited to its markup, such as LTeX+ (`ltex-ls-plus`) for Markdown, MDX and LaTeX.
