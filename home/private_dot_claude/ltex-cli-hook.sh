@@ -21,7 +21,10 @@
 # newline, after do, then or else, after PowerShell's & call operator, or
 # behind a path), its
 # arguments up to the next ; & | ) } or newline, quotes kept together, and
-# options and redirections dropped. Denied: two paths or more, a directory
+# options and redirections dropped. A bare variable ($cfg, "${f}",
+# $env:CFG) isn't counted: it may hold an option as well as a file, or
+# several, so only paths written out count, "$HOME/a.md" among them.
+# Denied: two paths or more, a directory
 # (which ltex-cli-plus walks for every file it supports), a glob or a
 # PowerShell splat (@files), and xargs feeding it without -n 1, -L 1 or -I.
 # Anything else, a command it can't read included, is let through: it
@@ -44,6 +47,7 @@ verdicts=$(printf '%s' "$input" | jq -r '
           elif $u == "--client-configuration" then .skip = true
           elif ($t | test("^[0-9*]*>>?$|^<$")) then .skip = true
           elif ($t | test("^[0-9*]*[<>]")) then .
+          elif ($u | test("^\\$(\\{[^}]*\\}|[A-Za-z_][A-Za-z0-9_]*(:[A-Za-z_][A-Za-z0-9_]*)?)$")) then .
           elif ($u | test("^-.")) then .
           else .out += [$u]
           end)
