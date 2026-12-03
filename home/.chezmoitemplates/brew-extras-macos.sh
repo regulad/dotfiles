@@ -40,7 +40,7 @@ SECONDARY_BINARY_DEPENDENCIES=(
 	# of homebrew-core's ltex-ls-plus until upstream releases them: see
 	# brew-pr-builds.sh below, and 00-linux/030-brew-extras's list. Not on the
 	# eras that predate ltex-ls-plus in homebrew-core (2025).
-	"regulad/tap/ltex-ls-plus@19.0.1-pr233.pr234"
+	"regulad/tap/ltex-ls-plus@19.0.1-pr233.pr234.pr237.pr238"
 {{- end }}
 	"cloudflared"
 	"wakatime-cli"
