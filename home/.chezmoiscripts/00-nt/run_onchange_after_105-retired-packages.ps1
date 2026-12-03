@@ -87,6 +87,14 @@ $Retired = @(
         Requires    = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links\npiperelay.exe'
         RequiresWhy = '100-winget installs albertony.npiperelay'
     }
+    @{
+        Manager = 'scoop'
+        Id      = 'harper'
+        # harper-ls checked code comments and Markdown in Neovim. Code comments
+        # are not checked now (docs/language-servers.md).
+        Why     = 'LTeX+ checks prose in markup in every client'
+        Close   = @('harper-ls')
+    }
 )
 
 $Failed = 0

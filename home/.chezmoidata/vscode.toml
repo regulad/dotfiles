@@ -29,6 +29,8 @@ extensions = [
     "github.vscode-github-actions",
     "github.vscode-pull-request-github",
     "golang.Go",
+    # LTeX+, with dotfiles' settings and server (vscode-settings.json).
+    "ltex-plus.vscode-ltex-plus",
     "marlinfirmware.auto-build",
     "ms-azuretools.vscode-containers",
     "ms-azuretools.vscode-docker",

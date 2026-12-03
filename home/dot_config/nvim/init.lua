@@ -51,11 +51,31 @@ else
     vim.lsp.enable('ruff')
     vim.lsp.enable('rust_analyzer')
     vim.lsp.enable('bashls')
-    vim.lsp.enable('harper_ls')
     vim.lsp.enable('yamlls')
     vim.lsp.enable('ruby_lsp')
     --vim.lsp.enable('autohotkey_lsp')
     vim.lsp.enable('gopls')
+
+    -- LTeX+ on prose in markup only, the formats regulad/pre-commit-hooks's
+    -- ltex-plus hook checks; never comments in code. Its settings and
+    -- initialization options are the files dotfiles writes for every client
+    -- whose server reads external setting files itself
+    -- (.chezmoitemplates/ltex-settings.json, docs/language-servers.md), so the
+    -- project's .vscode/ltex.dictionary.en-US.txt is read, against the root
+    -- that ltex_plus's root_markers find.
+    local function ltex_file(name)
+        local path = vim.fn.expand('~/.config/ltex-plus/' .. name)
+        if vim.fn.filereadable(path) == 0 then
+            return nil
+        end
+        return vim.json.decode(table.concat(vim.fn.readfile(path), '\n'))
+    end
+    vim.lsp.config('ltex_plus', {
+        filetypes = { 'markdown', 'mdx', 'tex', 'rst', 'asciidoc', 'org', 'typst' },
+        settings = { ltex = ltex_file('settings.json') },
+        init_options = ltex_file('initialization-options.json'),
+    })
+    vim.lsp.enable('ltex_plus')
 
     -- statuscol bug; will not update statuscol on each cursor move
     vim.api.nvim_create_autocmd({"CursorMoved", "CursorMovedI"}, {

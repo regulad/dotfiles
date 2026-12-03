@@ -10,9 +10,23 @@ The `ltex-ls-plus` package brings both the language server, `ltex-ls-plus`, and 
 
 While upstream hasn't released every pull request of regulad's that LTeX+ needs, the package is regulad's build of them: [`regulad/jobs`](https://github.com/regulad/jobs) builds the fork's `combo/<N>-<M>` branch and deploys it to Nexus, and the package lists name its packages, `regulad/tap/ltex-ls-plus@<version>-pr<N>.pr<M>` for brew and `regulad_patched/ltex-ls-plus` for scoop. Each replaces the upstream package, which has the same commands. For brew, `brew-pr-builds.sh` uninstalls the upstream formula of every such `regulad/tap` entry and links the entry, which is keg-only; for scoop, `:check_install_user` uninstalls the app a `bucket/app` entry names when another bucket installed it. Once upstream has released them all, the lists go back to `ltex-ls-plus`, and on each machine `regulad/tap`'s formula, or the `regulad_patched` app, has to be uninstalled before the upstream package can take its place.
 
+### What it checks, and in which clients
+
+LTeX+ checks prose in markup only: Markdown, MDX, LaTeX, reStructuredText, AsciiDoc, Org and Typst, the formats [`regulad/pre-commit-hooks`](https://github.com/regulad/pre-commit-hooks)'s `ltex-plus` hook checks. `enabled` in `ltex.toml` lists their LSP language IDs. Comments in code aren't checked, by any tool: LTeX+ can't tell a doc comment from any other comment, and checking doc comments alone is planned separately. Harper, which Neovim used to run on comments and Markdown, is gone (`105-retired-packages` and the brew scripts uninstall it); it's the fallback should LanguageTool stop being maintained.
+
+| Client | Where | How |
+|---|---|---|
+| Neovim | `dot_config/nvim/init.lua` | `ltex_plus` on the markup filetypes, reading `settings.json` and `initialization-options.json` |
+| Vim (coc) | `.chezmoitemplates/coc-settings.json`, merged into `~/.vim/coc-settings.json` | `languageserver.ltex-plus`, with `ltex.toml`'s `enabled` as its filetypes; the vimrc maps `rst` to `restructuredtext` and points coc at `~/.vim` on every platform |
+| VS Code | `.chezmoitemplates/vscode-settings.json`, `.chezmoidata/vscode.toml` | The `ltex-plus.vscode-ltex-plus` extension with `ltex.*` settings, running the build dotfiles installs, through `ltex.ltex-ls.path` |
+| Claude Code | `dot_local/share/claude-plugins/ltex-plus/dot_lsp.json.tmpl` | A plugin in the local marketplace that dotfiles renders, `dotfiles`, which the plugin bootstrap adds; on Windows its command is Java itself, as Claude Code can't run `ltex-ls-plus.bat` |
+| Codex | none | No language servers |
+
+Every client but VS Code sends `ltex.externalFiles.managedByEditor` as `false` (`initialization-options.json`), so that the server reads the project's own dictionary, `.vscode/ltex.dictionary.en-US.txt`, through a `:` entry the settings add, against the workspace folder: the project's root. VS Code's LTeX+ reads that file by itself.
+
 ### Settings
 
-The settings every client shares are in `.chezmoidata/ltex.toml`, under LTeX+'s own names less the `ltex.` prefix, so a change there reaches every client. `dot_config/ltex-plus/settings.json.tmpl` renders them as `~/.config/ltex-plus/settings.json`, in the nested form that is an LSP client's `ltex` section and what `ltex-cli-plus` takes:
+The settings every client shares are in `.chezmoidata/ltex.toml`, under LTeX+'s own names less the `ltex.` prefix, so a change there reaches every client. `.chezmoitemplates/ltex-settings.json` renders them for each, and `dot_config/ltex-plus/settings.json.tmpl` writes them to `~/.config/ltex-plus/settings.json`, in the nested form that is an LSP client's `ltex` section and what `ltex-cli-plus` takes:
 
 ```sh
 ltex-cli-plus --client-configuration="$HOME/.config/ltex-plus/settings.json" docs/language-servers.md

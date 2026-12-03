@@ -1,25 +1,7 @@
 {{- /*
-  LTeX+ settings from .chezmoidata/ltex.toml, in the nested form that
-  ltex-cli-plus's --client-configuration takes (an LSP client's "ltex"
-  section, without the prefix). See docs/language-servers.md.
-
-  Every setting there is written out as it is, except hiddenFalsePositives:
-  each of its entries is itself a JSON string, {"rule": ..., "sentence": ...},
-  so it is encoded twice, once as that object and then as a string within
-  this file, and ltex.toml lists the rules of one sentence pattern together.
+  The settings ltex-cli-plus's --client-configuration takes, and with it
+  regulad/pre-commit-hooks's ltex-plus hook: .chezmoidata/ltex.toml, as
+  ltex-settings.json renders it for a server that reads external setting
+  files itself (initialization-options.json beside this file).
 */ -}}
-{{- $settings := omit .ltex "hiddenFalsePositives" -}}
-{{- $hidden := dict -}}
-{{- range .ltex.hiddenFalsePositives -}}
-{{-   $group := . -}}
-{{-   $entries := list -}}
-{{-   if hasKey $hidden $group.language -}}
-{{-     $entries = get $hidden $group.language -}}
-{{-   end -}}
-{{-   range $group.rules -}}
-{{-     $entries = append $entries (dict "rule" . "sentence" $group.sentence | toJson) -}}
-{{-   end -}}
-{{-   $_ := set $hidden $group.language $entries -}}
-{{- end -}}
-{{- $_ := set $settings "hiddenFalsePositives" $hidden -}}
-{{ $settings | toPrettyJson }}
+{{ includeTemplate "ltex-settings.json" (dict "ltex" .ltex "serverManaged" true) }}

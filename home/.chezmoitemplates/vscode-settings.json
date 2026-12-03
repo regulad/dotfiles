@@ -155,6 +155,33 @@
 	"mypy-type-checker.importStrategy": "fromEnvironment",
 	"mypy-type-checker.preferDaemon": true,
 	"mypy-type-checker.reportingScope": "workspace",
+{{- /* LTeX+ (ltex-plus.vscode-ltex-plus): .chezmoidata/ltex.toml's settings,
+       which every client takes (.chezmoitemplates/ltex-settings.json), as
+       ltex.* keys, for prose in markup only. Without the project-dictionary
+       entry the other clients get: VS Code's LTeX+ reads
+       .vscode/ltex.dictionary.en-US.txt itself, and writes "Add to
+       dictionary" there.
+       ltex.ltex-ls.path is the installation whose bin/ltex-ls-plus it runs
+       (vscode-ltex-plus's DependencyManager.ts), dotfiles' own build rather
+       than the one it would download: scoop's current version on Windows,
+       Homebrew's prefix elsewhere, whose bin/ltex-ls-plus is the linked
+       formula's launcher. The macOS eras that install no ltex-ls-plus
+       (brew-extras-macos.sh) let it download its own. */}}
+{{- range $key, $value := includeTemplate "ltex-settings.json" (dict "ltex" .ltex "serverManaged" false) | mustFromJson }}
+	{{ printf "ltex.%s" $key | toJson }}: {{ $value | toJson }},
+{{- end }}
+{{- $ltexInstalled := true }}
+{{- if eq .chezmoi.os "darwin" }}
+{{-   $tier := index .brewTiers.legacy (printf "%s-%s" .macos.series .chezmoi.arch) | default dict }}
+{{-   if and $tier (has $tier.era (list "catalina" "bigsur" "monterey")) }}{{ $ltexInstalled = false }}{{ end }}
+{{- end }}
+{{- if $ltexInstalled }}
+{{-   if eq .chezmoi.os "windows" }}
+	"ltex.ltex-ls.path": {{ joinPath .chezmoi.homeDir "scoop" "apps" "ltex-ls-plus" "current" | toJson }},
+{{-   else }}
+	"ltex.ltex-ls.path": {{ .homebrewPrefix | toJson }},
+{{-   end }}
+{{- end }}
 	"extensions.experimental.affinity": {
 		"asvetliakov.vscode-neovim": 1
 	}

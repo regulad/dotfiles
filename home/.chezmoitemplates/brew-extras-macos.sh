@@ -56,9 +56,6 @@ SECONDARY_BINARY_DEPENDENCIES=(
 {{- end }}
 	"jdtls"
 	"emscripten"
-{{- if not $pre2025 }}
-	"harper"  # not in homebrew-core until 2025
-{{- end }}
 	# lima: colima already pulls it in as a dependency where 020 installs
 	# colima; listed so that every Mac has it, apple/container ones included.
 	# On macOS it pulls in qemu only on the pre-Ventura eras, whose pinned
@@ -128,6 +125,13 @@ if [ "$HAS_BREW" = "true" ]; then
 	# as a formula" warning on every apply.
 	brew install -q --formula "${SECONDARY_BINARY_DEPENDENCIES[@]}"
 {{  template "brew-pr-builds.sh" . }}
+	# harper (harper-ls) checked code comments and Markdown in Neovim. LTeX+
+	# checks prose in markup in every client now, and code comments are not
+	# checked (docs/language-servers.md), so it has no user left.
+	if brew list --formula harper &>/dev/null; then
+		echo "notice: uninstalling harper, which nothing runs any more" >&2
+		brew uninstall -q harper
+	fi
 {{- if $secondary }}
 	# Formulae only for the Rosetta brew: the ghidra cask, the brew-gem
 	# globals and the languagetool service (one port, one server) are the

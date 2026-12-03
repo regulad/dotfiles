@@ -83,6 +83,15 @@ set mouse=a            " Enable mouse usage (all modes)
 " Stuff to run once:
 " :call coc#util#install()
 
+" coc.nvim reads coc-settings.json from ~/.vim on every platform, where
+" dotfiles writes it (dot_vim/modify_coc-settings.json): its own default on
+" Windows is ~/vimfiles. Set before coc starts, which a vimrc always is.
+let g:coc_config_home = expand('~/.vim')
+" reST reaches servers as LSP's restructuredtext (coc already sends tex as
+" latex), so coc-settings.json's LTeX+ filetypes are LTeX+'s own language IDs,
+" .chezmoidata/ltex.toml's enabled.
+let g:coc_filetype_map = {'rst': 'restructuredtext'}
+
 " rust.vim
 let g:rustfmt_autosave = 1
 

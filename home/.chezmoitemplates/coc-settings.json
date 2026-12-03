@@ -1,0 +1,21 @@
+{{- /*
+  The keys dotfiles manages in coc.nvim's coc-settings.json, which
+  dot_vim/modify_coc-settings.json merges over the live file
+  (json-config-merge), so settings made with :CocConfig stay.
+
+  languageserver.ltex-plus: LTeX+ on prose in markup only, never comments in
+  code, as in every client (docs/language-servers.md). Its filetypes are
+  .chezmoidata/ltex.toml's enabled, LTeX+'s language IDs, since the vimrc maps
+  rst to restructuredtext and coc sends tex as latex. Its server reads external
+  setting files itself (initialization-options.json), so the project's
+  .vscode/ltex.dictionary.en-US.txt is read, against the root rootPatterns
+  find. On Windows, ltex-ls-plus is scoop's ltex-ls-plus.cmd shim.
+*/ -}}
+{{- $ltex := includeTemplate "ltex-settings.json" (dict "ltex" .ltex "serverManaged" true) | mustFromJson -}}
+{{- $initialization := include "dot_config/ltex-plus/initialization-options.json" | mustFromJson -}}
+{{- dict "languageserver" (dict "ltex-plus" (dict
+      "command" "ltex-ls-plus"
+      "filetypes" .ltex.enabled
+      "rootPatterns" (list ".git")
+      "initializationOptions" $initialization
+      "settings" (dict "ltex" $ltex))) | toPrettyJson }}

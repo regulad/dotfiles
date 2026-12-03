@@ -1,0 +1,14 @@
+{
+  "name": "dotfiles",
+  "owner": {
+    "name": "regulad"
+  },
+  "description": "Claude Code plugins that regulad/dotfiles renders from its own data, added as a local marketplace by the plugin bootstrap (claude-plugins.sh, 810-claude-plugins.cmd), so each apply updates them in place.",
+  "plugins": [
+    {
+      "name": "ltex-plus",
+      "source": "./ltex-plus",
+      "description": "LTeX+ (LanguageTool) as a language server for prose in markup, with dotfiles' settings and the project's .vscode/ltex.dictionary.en-US.txt"
+    }
+  ]
+}

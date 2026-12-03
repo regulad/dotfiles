@@ -1,15 +1,20 @@
 # LTeX+ settings that every LTeX+ client takes alike, under LTeX+'s own names
 # less the "ltex." prefix (https://ltex-plus.github.io/ltex-plus/settings.html).
-# dot_config/ltex-plus/settings.json.tmpl renders them for ltex-cli-plus's
-# --client-configuration; each editor's ltex-ls-plus settings are rendered
-# from here too, so one change reaches every client. See
-# docs/language-servers.md.
+# .chezmoitemplates/ltex-settings.json renders them for ltex-cli-plus's
+# --client-configuration and for each editor, so one change reaches every
+# client. See docs/language-servers.md.
 
 # American English only, and British spelling is an error: the en-US speller
 # rejects most of it, and our own rules (languagetool.toml) the rest. This is
 # LTeX+'s default already; it is set so that nothing changes it unnoticed.
 [ltex]
 language = "en-US"
+
+# Prose in markup only, the formats regulad/pre-commit-hooks's ltex-plus hook
+# checks, by their LSP language IDs: never comments in code, which LTeX+
+# would otherwise check in every language whose ID is listed here. Each
+# editor's own list of file types matches it.
+enabled = ["markdown", "mdx", "latex", "restructuredtext", "asciidoc", "org", "typst"]
 
 # Words the en-US speller doesn't know that our prose uses as words rather than
 # as code (code goes in backticks, which LTeX+ skips): names, mostly.
@@ -37,6 +42,12 @@ en-US = [
   "Podman",     # the container engine, as in "rootless Podman"
   "coreutils",  # GNU's basic file, shell and text utilities
   "jlink",      # the JDK's tool that links a Java runtime from its modules
+  "reStructuredText", # the markup formats LTeX+ checks
+  "AsciiDoc",
+  "filetype",   # Vim's name for a buffer's file type, and its option
+  "filetypes",
+  "coc",        # coc.nvim, Vim's language-server client here
+  "vimrc",      # Vim's configuration file
   # From a review of the prose in every Claude Code and Codex transcript on
   # Parker's Windows machine (2026-12-02): words LanguageTool flagged that
   # appear in three or more projects. Code identifiers, typos, British

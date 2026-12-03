@@ -1,0 +1,45 @@
+{{- /*
+  LTeX+ settings from .chezmoidata/ltex.toml, as one JSON object: an LSP
+  client's "ltex" section, without the prefix. Called with (dict "ltex" .ltex
+  "serverManaged" <bool>). dot_config/ltex-plus/settings.json.tmpl writes it
+  out for ltex-cli-plus, and every editor's configuration includes it; see
+  docs/language-servers.md.
+
+  Every setting is written out as it is, except hiddenFalsePositives: each of
+  its entries is itself a JSON string, {"rule": ..., "sentence": ...}, so it
+  is encoded twice, once as that object and then as a string within the
+  object, and ltex.toml lists the rules of one sentence pattern together.
+
+  serverManaged is true for the clients whose server reads external setting
+  files itself (initialization-options.json, managedByEditor false):
+  ltex-cli-plus and the pre-commit hook, Neovim, coc and Claude Code. For them
+  each language's dictionary gains one entry, the project's own dictionary,
+  ".vscode/ltex.dictionary.<language>.txt", which the server resolves against
+  the workspace folder: the project's root. VS Code's LTeX+ reads that file by
+  itself and must not get the entry: in its user settings a relative path
+  resolves against the extension's global storage, and its "Add to
+  dictionary" writes to the first such entry.
+*/ -}}
+{{- $settings := omit .ltex "hiddenFalsePositives" "dictionary" -}}
+{{- $dictionary := dict -}}
+{{- range $language, $words := .ltex.dictionary -}}
+{{-   if $.serverManaged -}}
+{{-     $words = append $words (printf ":.vscode/ltex.dictionary.%s.txt" $language) -}}
+{{-   end -}}
+{{-   $_ := set $dictionary $language $words -}}
+{{- end -}}
+{{- $_ := set $settings "dictionary" $dictionary -}}
+{{- $hidden := dict -}}
+{{- range .ltex.hiddenFalsePositives -}}
+{{-   $group := . -}}
+{{-   $entries := list -}}
+{{-   if hasKey $hidden $group.language -}}
+{{-     $entries = get $hidden $group.language -}}
+{{-   end -}}
+{{-   range $group.rules -}}
+{{-     $entries = append $entries (dict "rule" . "sentence" $group.sentence | toJson) -}}
+{{-   end -}}
+{{-   $_ := set $hidden $group.language $entries -}}
+{{- end -}}
+{{- $_ := set $settings "hiddenFalsePositives" $hidden -}}
+{{ $settings | toPrettyJson }}

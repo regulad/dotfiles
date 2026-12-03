@@ -1,0 +1,38 @@
+{{- /*
+  LTeX+ for Claude Code: ltex-ls-plus on prose in markup only, never comments
+  in code, as in every client (docs/language-servers.md). Its settings are
+  .chezmoidata/ltex.toml's, rendered by ltex-settings.json for a server that
+  reads external setting files itself, with the initialization options that
+  turn that on, so the project's .vscode/ltex.dictionary.en-US.txt is read,
+  against the workspace folder Claude Code sends. extensionToLanguage maps the
+  extensions regulad/pre-commit-hooks's ltex-plus hook checks to LTeX+'s
+  language IDs, ltex.toml's enabled.
+
+  On Windows the command is Java itself: Claude Code spawns a server without a
+  shell, which can't run ltex-ls-plus.bat
+  (https://github.com/anthropics/claude-code/issues/51191). The arguments are
+  that launcher's own, from scoop's current version, with CLASSPATH_PREFIX's
+  rules directory (registry-user.reg) first, as the launcher puts it, and the
+  java on PATH, the JDK 25 that 100-winget installs.
+*/ -}}
+{{- $server := dict
+      "extensionToLanguage" (dict
+        ".md" "markdown" ".mdx" "mdx" ".tex" "latex" ".rst" "restructuredtext"
+        ".adoc" "asciidoc" ".asciidoc" "asciidoc" ".org" "org" ".typ" "typst")
+      "initializationOptions" (include "dot_config/ltex-plus/initialization-options.json" | mustFromJson)
+      "settings" (dict "ltex" (includeTemplate "ltex-settings.json" (dict "ltex" .ltex "serverManaged" true) | mustFromJson)) -}}
+{{- if eq .chezmoi.os "windows" -}}
+{{-   $app := joinPath .chezmoi.homeDir "scoop" "apps" "ltex-ls-plus" "current" -}}
+{{-   $classpath := list (joinPath .chezmoi.homeDir ".config" "ltex-plus" "rules") (joinPath $app "etc") (joinPath $app "lib" "*") | join ";" -}}
+{{-   $_ := set $server "command" "java" -}}
+{{-   $_ := set $server "args" (list
+        "-classpath" $classpath
+        "-Dapp.name=ltex-ls-plus"
+        (printf "-Dapp.repo=%s" (joinPath $app "lib"))
+        (printf "-Dapp.home=%s" $app)
+        (printf "-Dbasedir=%s" $app)
+        "org.bsplines.ltexls.LtexLanguageServerLauncher") -}}
+{{- else -}}
+{{-   $_ := set $server "command" "ltex-ls-plus" -}}
+{{- end -}}
+{{ dict "ltex-plus" $server | toPrettyJson }}

@@ -36,6 +36,8 @@ call :add_marketplace docker docker/skills
 call :add_marketplace typescript-skills microsoft/typescript-skills
 call :add_marketplace android-skills android/skills
 call :add_marketplace dotnet-agent-skills dotnet/skills
+REM dotfiles' own local marketplace; claude-plugins.sh says what it holds.
+call :add_marketplace dotfiles "%USERPROFILE%\.local\share\claude-plugins"
 
 call :install_plugin regulad regulad
 call :install_plugin claude-code-wakatime wakatime
@@ -71,6 +73,9 @@ call :install_plugin clangd-lsp claude-plugins-official
 call :install_plugin gopls-lsp claude-plugins-official
 call :install_plugin rust-analyzer-lsp claude-plugins-official
 call :install_plugin jdtls-lsp claude-plugins-official
+REM LTeX+ from dotfiles' own marketplace. Its .lsp.json runs Java directly,
+REM since Claude Code can't spawn ltex-ls-plus.bat either.
+call :install_plugin ltex-plus dotfiles
 
 endlocal
 exit /b 0
@@ -85,7 +90,7 @@ if not errorlevel 1 (
     goto :eof
 )
 echo debug: adding marketplace %~1 from %~2 1>&2
-call claude plugin marketplace add %~2 || echo warning: failed to add marketplace %~1 1>&2
+call claude plugin marketplace add "%~2" || echo warning: failed to add marketplace %~1 1>&2
 goto :eof
 
 REM Install plugin %~1 from marketplace %~2 if it is not already installed.
