@@ -37,7 +37,8 @@
 [fedoraPackages]
 packages = [
     # =+= CORE
-    # bash and curl: the Silverblue base carries them.
+    # bash and curl: the Silverblue base carries them. bash is also Claude
+    # Code's Bash tool (claude-settings.json's CLAUDE_CODE_SHELL).
     { name = "bash", brew = "" },
     # nushell: 030-brew-extras installs it on every brew host.
     { name = "nu", brew = "" },

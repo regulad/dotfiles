@@ -73,12 +73,29 @@
        --teammate-mode tmux through a PowerShell wrapper that its cmd panes
        (dot_psmux.conf) never load; these set both for every session. With
        teams on, a subagent that Claude names starts as a teammate. */}}
+{{- /* The Bash tool runs bash, which is what agents write for. Unset, Claude
+       Code runs $SHELL when that is bash or zsh, and 130-shell-setup makes
+       zsh the login shell in WSL and on the Macs, where commands written for
+       bash broke: zsh doesn't split an unquoted variable into words, and it
+       treats several redirections of one stream differently (MULTIOS).
+       CLAUDE_CODE_SHELL takes a path: Homebrew's bash on macOS, from
+       brew-packages-macos.sh's CORE list, rather than the system's 3.2, and
+       the base image's on Linux (fedora-packages.toml). Until that path
+       exists, as on a fresh Mac before its brew packages, Claude Code falls
+       back to $SHELL. Not on Windows, where the Bash tool is denied
+       (permissions above). shell-hook.sh, in the hooks below, tells each
+       session and subagent which interpreter its tool runs. */}}
   "env": {
     "CLAUDE_CODE_ENABLE_TODO_TOOLS": "1",
     "DISABLE_ERROR_REPORTING": "1",
     "DISABLE_AUTOUPDATER": "1",
     "CLAUDE_CODE_TMUX_TRUECOLOR": "1",
     "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"
+{{- if eq .chezmoi.os "darwin" }},
+    "CLAUDE_CODE_SHELL": "{{ .homebrewPrefix }}/bin/bash"
+{{- else if eq .chezmoi.os "linux" }},
+    "CLAUDE_CODE_SHELL": "/usr/bin/bash"
+{{- end }}
   },
   "teammateMode": "auto",
   "worktree": {
@@ -143,6 +160,37 @@
       }
     ]
 {{- end }},
+{{- /* shell-hook.sh (private_dot_claude) tells each session and each
+       subagent which interpreter its shell tool runs, the Bash tool's
+       CLAUDE_CODE_SHELL (env above) or the PowerShell tool's pwsh on
+       Windows, so that it writes that shell's syntax. On SessionStart's
+       startup, clear and compact, as regulad/skills' rules are, since a
+       resumed session still has it; and on every SubagentStart, as a
+       subagent starts without it. bash on every platform, as
+       notify-hook.sh is. */}}
+    "SessionStart": [
+      {
+        "matcher": "startup|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/.claude/shell-hook.sh SessionStart",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/.claude/shell-hook.sh SubagentStart",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
 {{- /* ltex-cli-hook.sh (private_dot_claude) denies a Bash or PowerShell
        command that runs ltex-cli-plus over several files in one run, which
        stalls; the script says how it reads the command and why. bash on

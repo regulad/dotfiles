@@ -48,7 +48,7 @@
 # package manager; they are not particularly version-sensitive and are all f(l)oss.
 BREW_PACKAGES=(
 	# =+= CORE
-	bash
+	bash  # also Claude Code's Bash tool (claude-settings.json's CLAUDE_CODE_SHELL)
 	nushell
 	tmux
 	fastfetch
