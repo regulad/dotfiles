@@ -6,9 +6,14 @@
 # files, it stalled in all seven runs on 2026-12-01: the last line of
 # --verbose output was "Waiting for diagnostics for file" on the sixth or
 # seventh, with the Java processes idle from then on, though each file alone
-# took about ten seconds. No pair or triple of the same files stalled, so
-# there is no small reproduction yet. One file per run is reliable. #99 there
-# looks like the same stall, for a single file with a table.
+# took about ten seconds. The cause, found for ltex-plus/lsp-cli-plus#68:
+# lsp-cli-plus gives the server a pipe for its standard error and never reads
+# it, and the server, which logs there at FINE, blocks once the pipe is full,
+# about 4 KB on Windows. Every file adds to that log, so one file per run
+# rarely stalls, but it can: #99 there does, and so did regulad/jobs'
+# README.md at 4c7f9fa, in three runs of three on 2026-12-03. The patched
+# lsp-cli-plus that regulad/jobs builds has the fix; this hook goes once
+# dotfiles installs it.
 #
 # Wired up by hooks in .chezmoitemplates/claude-settings.json, which runs it
 # with bash on every platform, as notify-hook.sh is: Git Bash on Windows,
