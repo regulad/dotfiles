@@ -32,6 +32,38 @@ en-US = [
   "pwsh",       # PowerShell 7's executable, and so the shell itself
   "tailnet",    # a Tailscale network
   "pam_rssh",   # the PAM module that authenticates with keys in an SSH agent
+  "worktree",   # a second working tree of a git repository (git worktree)
+  "worktrees",
+  # From a review of the prose in every Claude Code and Codex transcript on
+  # Parker's Windows machine (2026-12-02): words LanguageTool flagged that
+  # appear in three or more projects. Code identifiers, typos, British
+  # spellings and one project's own names were left out; a project's own
+  # terms go in that project's dictionary.
+  # Development and git:
+  "unpushed", "gitignored", "vendored", "lockfile", "lockfiles", "dotfile",
+  "bytecode", "heredoc", "globbing", "backoff", "entrypoint", "subcommand",
+  "subcommands", "toolchains", "booleans", "enums", "namespaced", "templated",
+  "linted", "errored", "decompilation", "symbolicated", "upsert", "uncached",
+  "unscoped", "unconfigured", "unarchive", "unarchived", "relicense",
+  "relicensed", "allowlists", "blocklist", "runbook",
+  # Plurals of acronyms, and units:
+  "SHAs", "PATs", "CLIs", "READMEs", "CAs", "GiB", "MiB",
+  # Systems and networking:
+  "tmpfs", "initramfs", "userland", "userspace", "filesystems", "inode",
+  "cgroup", "udev", "chroot", "loopback", "unicast", "passthrough",
+  "passthroughs", "keepalive", "ramdisk", "headful", "rootful", "fullscreen",
+  "keyframe", "keyframes", "mTLS", "NXDOMAIN", "HSTS", "SSRF", "PKCE",
+  # Names of software, services and companies:
+  "Temurin", "Adoptium", "Probot", "Komac", "Ghostty", "Immich", "WakaTime",
+  "CephFS", "GHCR", "Entra", "Turbopack", "OpenGraph", "OpenAPI",
+  "GoReleaser", "BuildKit", "CPython", "PyYAML", "MagicDNS", "ProGuard",
+  "Authenticode", "FileVault", "MacPorts", "WinUI", "Skia", "Avahi", "Ptyxis",
+  "Affero", "Restic", "RenderCV", "JSONC", "IzzyOnDroid", "Realtek", "Noto",
+  "ImgBot",
+  # GitHub organizations whose AI policies regulad/skills' rules cover:
+  "ansible-collections", "ansible-community", "podman-container-tools",
+  # Wording of regulad/skills' rules, as in "a copy-and-pastable quote block":
+  "copy-and-pastable",
   "ConPTY",     # Windows' pseudo-console API
   # The LTeX+ projects, by their repository names, which stay plain where
   # GitHub links them (ltex-plus/ltex-ls-plus#192).
