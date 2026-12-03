@@ -26,6 +26,12 @@ en-US = [
   "Jenkinsfile", # a Jenkins pipeline's definition, as regulad/jobs holds them
   "Jenkinsfiles",
   "cron",       # a Unix recurring task scheduler, and the triggers named after it
+  "hookscript", # a script chezmoi runs during an apply, as in .chezmoiscripts
+  "hookscripts",
+  "zsh",        # the Z shell
+  "pwsh",       # PowerShell 7's executable, and so the shell itself
+  "tailnet",    # a Tailscale network
+  "pam_rssh",   # the PAM module that authenticates with keys in an SSH agent
   "ConPTY",     # Windows' pseudo-console API
   # The LTeX+ projects, by their repository names, which stay plain where
   # GitHub links them (ltex-plus/ltex-ls-plus#192).
