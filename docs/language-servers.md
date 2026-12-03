@@ -6,7 +6,9 @@ Every file type handled regularly has a language server, prose included, and eac
 
 LTeX+ checks prose with a LanguageTool of its own, skipping the markup around it in Markdown, MDX, LaTeX and others ([supported languages](https://ltex-plus.github.io/ltex-plus/supported-languages.html)). Plain `languagetool` checks the markup as prose: on a Markdown file with front matter, inline code, a link, a fenced code block and a table, it reported nine false positives and LTeX+ none (2026-12-01).
 
-The `ltex-ls-plus` package brings both the language server, `ltex-ls-plus`, and `ltex-cli-plus`, which checks files from the command line with the same parser. Homebrew installs it on Linux, and on macOS except the brew eras whose taps predate 2025 (Catalina, Big Sur and Monterey; `030-brew-extras`, `brew-extras-macos.sh`); scoop installs it from the `regulad` bucket on Windows (`200-scoop-install`).
+The `ltex-ls-plus` package brings both the language server, `ltex-ls-plus`, and `ltex-cli-plus`, which checks files from the command line with the same parser. Homebrew installs it on Linux, and on macOS except the brew eras whose taps predate 2025 (Catalina, Big Sur and Monterey; `030-brew-extras`, `brew-extras-macos.sh`); scoop installs it on Windows (`200-scoop-install`).
+
+While upstream hasn't released every pull request of regulad's that LTeX+ needs, the package is regulad's build of them: [`regulad/jobs`](https://github.com/regulad/jobs) builds the fork's `combo/<N>-<M>` branch and deploys it to Nexus, and the package lists name its packages, `regulad/tap/ltex-ls-plus@<version>-pr<N>.pr<M>` for brew and `regulad_patched/ltex-ls-plus` for scoop. Each replaces the upstream package, which has the same commands. For brew, `brew-pr-builds.sh` uninstalls the upstream formula of every such `regulad/tap` entry and links the entry, which is keg-only; for scoop, `:check_install_user` uninstalls the app a `bucket/app` entry names when another bucket installed it. Once upstream has released them all, the lists go back to `ltex-ls-plus`, and on each machine `regulad/tap`'s formula, or the `regulad_patched` app, has to be uninstalled before the upstream package can take its place.
 
 ### Settings
 
@@ -16,7 +18,7 @@ The settings every client shares are in `.chezmoidata/ltex.toml`, under LTeX+'s 
 ltex-cli-plus --client-configuration="$HOME/.config/ltex-plus/settings.json" docs/language-servers.md
 ```
 
-Give it one file per run. Given several, it can stop partway and never exit, waiting on a file that alone takes about ten seconds ([`ltex-plus/ltex-ls-plus#231`](https://github.com/ltex-plus/ltex-ls-plus/issues/231)), so Claude Code's `PreToolUse` hook, `private_dot_claude/ltex-cli-hook.sh`, denies a command that gives it several files, a directory or a glob.
+Upstream's `ltex-cli-plus` 19.0.0 can stop partway and never exit, waiting for a file's diagnostics, often given several files and sometimes given one ([`ltex-plus/ltex-ls-plus#231`](https://github.com/ltex-plus/ltex-ls-plus/issues/231)): its server blocks once the pipe for its log is full. regulad's build has the fix, [`ltex-plus/lsp-cli-plus#68`](https://github.com/ltex-plus/lsp-cli-plus/pull/68), so it can check many files in one run.
 
 The file is deployed on those older Macs too, where nothing reads it.
 

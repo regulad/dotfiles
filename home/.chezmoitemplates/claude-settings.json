@@ -191,23 +191,12 @@
         ]
       }
     ],
-{{- /* ltex-cli-hook.sh (private_dot_claude) denies a Bash or PowerShell
-       command that runs ltex-cli-plus over several files in one run, which
-       stalls; the script says how it reads the command and why. bash on
-       every platform, as notify-hook.sh is. It returns at once on a command
-       that doesn't mention ltex-cli-plus. */}}
-    "PreToolUse": [
-      {
-        "matcher": "Bash|PowerShell",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash ~/.claude/ltex-cli-hook.sh",
-            "timeout": 10
-          }
-        ]
-      }
-    ]
+{{- /* PreToolUse ran ltex-cli-hook.sh, which went with the ltex-cli-plus
+       stall it worked around (.chezmoiremove). Empty, not absent: a key
+       dropped from this document stays in the live file (json-config-merge),
+       and the entry would run a script that is gone. Safe to drop once every
+       machine has applied once. */}}
+    "PreToolUse": []
   },
   "statusLine": {
     "type": "command",

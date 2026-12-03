@@ -57,6 +57,15 @@ if errorlevel 1 (
 ) else (
     echo regulad bucket already present, skipping.
 )
+REM regulad_patched: builds of other projects with regulad's pull requests that
+REM upstream hasn't released, each under the upstream app's name.
+call scoop bucket list | findstr /R /C:"^regulad_patched " >nul 2>&1
+if errorlevel 1 (
+    echo Adding regulad_patched bucket...
+    call scoop bucket add regulad_patched https://github.com/regulad/scoop-regulad_patched.git
+) else (
+    echo regulad_patched bucket already present, skipping.
+)
 call scoop bucket list | findstr /R /C:"^psmux " >nul 2>&1
 if errorlevel 1 (
     echo Adding psmux bucket...
@@ -115,10 +124,13 @@ REM retry is the regulad bucket's: minfrin/retry, the tool apt, dnf and brew
 REM ship as retry, built against the MSYS2 runtime since it has no native port
 REM (https://github.com/regulad/retry/tree/main/windows). age is extras'.
 REM
-REM ltex-ls-plus is the regulad bucket's too: LTeX+'s ltex-cli-plus and
-REM ltex-ls-plus, upstream's release zips as they are, which brew installs on
-REM macOS and Linux. They run on the JDK 25 that JAVA_HOME names (100-winget,
-REM 107-java-home), and on the Java 21 bundled with them only where it is unset.
+REM ltex-ls-plus is LTeX+'s ltex-cli-plus and ltex-ls-plus, which brew
+REM installs on macOS and Linux: regulad_patched's build with our pull requests
+REM to it (docs/language-servers.md), in place of the regulad bucket's release
+REM zips until upstream releases them. A bucket/app entry replaces the app from
+REM any other bucket (:check_install_user). They run on the JDK 25 that
+REM JAVA_HOME names (100-winget, 107-java-home), and on the Java 21 bundled with
+REM them only where it is unset.
 REM
 REM telnet is not in the list: it is Windows' own Telnet Client, enabled by
 REM 040-telnet-client. scoop's telnet was GNU inetutils 1.7 from 2009 on
@@ -229,7 +241,7 @@ imagemagick ^
 {{- if not .useHeadless }}
 autohotkey ^
 {{- end }}
-ltex-ls-plus ^
+regulad_patched/ltex-ls-plus ^
 languagetool-java ^
 nssm
 
@@ -246,12 +258,16 @@ REM row, and a version need not start with a digit: matching "name, spaces,
 REM digit" read telnet's msys-inetutils-1.7-1 as missing on every run. A
 REM download that failed leaves the app's directory behind, which `scoop list`
 REM still shows, marked "Install failed"; that row does not count, and the next
-REM `scoop install` purges it before trying again.
+REM `scoop install` purges it before trying again. A name given with its
+REM bucket, as bucket/app, is looked up by the app alone.
 :scoop_installed
-scoop list %1 2>nul | findstr /b /l /c:"%1 " | findstr /v /l /c:"Install failed" >nul 2>&1
+set "scoop_app=%~1"
+for /f "tokens=2 delims=/" %%a in ("%~1") do set "scoop_app=%%a"
+scoop list %scoop_app% 2>nul | findstr /b /l /c:"%scoop_app% " | findstr /v /l /c:"Install failed" >nul 2>&1
 exit /b
 
 :check_install_user
+call :scoop_other_bucket %1 || exit /b 1
 call :scoop_installed %1
 if errorlevel 1 (
     echo debug: %1 not installed, installing...
@@ -262,6 +278,27 @@ if errorlevel 1 (
     )
 ) else (
     echo debug: %1 already installed, skipping
+)
+exit /b 0
+
+REM An entry given as bucket/app is that bucket's app, as regulad_patched's
+REM builds stand in for other buckets' apps under the same name. An app's name
+REM is taken by whichever bucket installed it, so the app from any other
+REM bucket is uninstalled first. `scoop list`'s columns are Name, Version and
+REM Source. An uninstall that leaves the app behind, as one still running
+REM does, fails the script, which runs again at the next apply.
+:scoop_other_bucket
+set "scoop_bucket="
+for /f "tokens=1,2 delims=/" %%a in ("%~1") do if not "%%b"=="" (set "scoop_bucket=%%a" & set "scoop_app=%%b")
+if not defined scoop_bucket exit /b 0
+scoop list %scoop_app% 2>nul | findstr /b /l /c:"%scoop_app% " | findstr /v /r /c:"^%scoop_app%  *[^ ][^ ]*  *%scoop_bucket% " >nul 2>&1
+if errorlevel 1 exit /b 0
+echo notice: uninstalling %scoop_app% from another bucket, to install %scoop_bucket%'s
+call scoop uninstall %scoop_app%
+call :scoop_installed %scoop_app%
+if not errorlevel 1 (
+    echo error: could not uninstall %scoop_app%; close what is running it and apply again 1>&2
+    exit /b 1
 )
 exit /b 0
 

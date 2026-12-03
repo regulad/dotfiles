@@ -35,8 +35,12 @@ SECONDARY_BINARY_DEPENDENCIES=(
 	"languagetool"
 {{- if not $pre2025 }}
 	# ltex-cli-plus: LanguageTool on Markdown, MDX and LaTeX, whose markup
-	# plain languagetool can't skip, for pre-commit hooks
-	"ltex-ls-plus"  # not in homebrew-core until 2025
+	# plain languagetool can't skip, for pre-commit hooks. regulad/tap's
+	# build with our pull requests to it (docs/language-servers.md), in place
+	# of homebrew-core's ltex-ls-plus until upstream releases them: see
+	# brew-pr-builds.sh below, and 00-linux/030-brew-extras's list. Not on the
+	# eras that predate ltex-ls-plus in homebrew-core (2025).
+	"regulad/tap/ltex-ls-plus@19.0.1-pr233.pr234"
 {{- end }}
 	"cloudflared"
 	"wakatime-cli"
@@ -123,6 +127,7 @@ if [ "$HAS_BREW" = "true" ]; then
 	# --formula: names that are also casks would otherwise draw a "treating
 	# as a formula" warning on every apply.
 	brew install -q --formula "${SECONDARY_BINARY_DEPENDENCIES[@]}"
+{{  template "brew-pr-builds.sh" . }}
 {{- if $secondary }}
 	# Formulae only for the Rosetta brew: the ghidra cask, the brew-gem
 	# globals and the languagetool service (one port, one server) are the

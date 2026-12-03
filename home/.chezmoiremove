@@ -72,6 +72,14 @@ go/bin/osc52pty
 # written again goes at the next apply, and there is one global ignore file.
 .config/git/ignore
 
+# ~/.claude/ltex-cli-hook.sh was Claude Code's PreToolUse hook that denied
+# ltex-cli-plus several files in one run, which stalled
+# (ltex-plus/ltex-ls-plus#231). The ltex-cli-plus the hookscripts now install,
+# regulad's build with the fix, takes them, and claude-settings.json
+# empties the PreToolUse entry that ran it, so nothing runs the copy left
+# behind. Safe to prune from this file once every machine has applied once.
+.claude/ltex-cli-hook.sh
+
 # ~/key.txt was chezmoi's age identity, and sops's through its symlink. Both
 # now read their keys from $XDG_DATA_HOME/age_secrets (.chezmoi.toml.tmpl),
 # so the old copy is a second plaintext key at rest with nothing reading it.

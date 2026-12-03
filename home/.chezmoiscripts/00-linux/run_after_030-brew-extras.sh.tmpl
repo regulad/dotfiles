@@ -16,8 +16,11 @@ SECONDARY_BINARY_DEPENDENCIES=(
 	"golangci-lint"
 	"languagetool"
 	# ltex-cli-plus: LanguageTool on Markdown, MDX and LaTeX, whose markup
-	# plain languagetool can't skip, for pre-commit hooks
-	"ltex-ls-plus"
+	# plain languagetool can't skip, for pre-commit hooks. regulad/tap's
+	# build with our pull requests to it (docs/language-servers.md), in place
+	# of homebrew-core's ltex-ls-plus until upstream releases them: see
+	# brew-pr-builds.sh below, and brew-extras-macos.sh's list.
+	"regulad/tap/ltex-ls-plus@19.0.1-pr233.pr234"
 	"cloudflared"
 	"wakatime-cli"
 	"tokei"
@@ -88,6 +91,7 @@ if [ "$HAS_BREW" = "true" ]; then
 	export PATH="$HOMEBREW_PREFIX/lib/ruby/gems/4.0.0/bin:$PATH"
 
 	brew install -q --formula "${SECONDARY_BINARY_DEPENDENCIES[@]}"
+{{  template "brew-pr-builds.sh" . }}
 
 	# tflint left homebrew-core on 2026-05-13, when it went BUSL; upstream
 	# ships it as a cask in its own tap, with Linux builds. A non-official tap,
