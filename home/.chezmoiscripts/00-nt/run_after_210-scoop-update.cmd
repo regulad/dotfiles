@@ -27,6 +27,23 @@ if errorlevel 1 (
     exit /b 1
 )
 
+REM regulad_patched's builds, which `scoop update --all` can leave behind. The
+REM bucket holds one build of each app, versioned for the pull requests it
+REM carries, and scoop's Compare-Version can't order two sets of them: for
+REM 19.0.1-pr233.pr234-<time> against 19.0.1-pr233.pr234.pr237.pr238-<time>
+REM it returns nothing, so the old build counts as current (2026-12-03). An app
+REM installed from it whose version isn't the bucket's is updated with --force.
+REM `scoop list`'s Source column names the bucket, as in 200-scoop-install,
+REM and its header, which it writes with Write-Host, goes with the
+REM information stream (6). An app still running can't be updated, so a
+REM failure is a warning, and the next apply retries.
+echo debug: updating regulad_patched's apps whose build has changed
+for /f "usebackq delims=" %%a in (`powershell -NoProfile -NonInteractive -Command "$b = Join-Path $env:USERPROFILE 'scoop\buckets\regulad_patched\bucket'; foreach ($a in @(scoop list 6>$null | Where-Object { $_.Source -eq 'regulad_patched' })) { $m = Join-Path $b ($a.Name + '.json'); if ((Test-Path -LiteralPath $m) -and ((Get-Content -LiteralPath $m -Raw | ConvertFrom-Json).version -ne $a.Version)) { $a.Name } }"`) do (
+    echo notice: updating %%a to the build in regulad_patched
+    call scoop update --force %%a
+    if errorlevel 1 echo warning: scoop update --force %%a failed, probably because it is running; the next apply retries 1>&2
+)
+
 REM Old versions. An update installs the new version beside the old one and
 REM moves the `current` junction over, and never removes the old one: on
 REM 2026-11-13 that was 340 old versions of 50 apps, 47 GiB, eleven Rust
