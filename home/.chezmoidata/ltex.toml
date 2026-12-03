@@ -34,6 +34,9 @@ en-US = [
   "pam_rssh",   # the PAM module that authenticates with keys in an SSH agent
   "worktree",   # a second working tree of a git repository (git worktree)
   "worktrees",
+  "Podman",     # the container engine, as in "rootless Podman"
+  "coreutils",  # GNU's basic file, shell and text utilities
+  "jlink",      # the JDK's tool that links a Java runtime from its modules
   # From a review of the prose in every Claude Code and Codex transcript on
   # Parker's Windows machine (2026-12-02): words LanguageTool flagged that
   # appear in three or more projects. Code identifiers, typos, British
