@@ -47,3 +47,11 @@
 .chezmoiscripts/00-linux/011-vscode-apt-repo.sh
 .chezmoiscripts/00-linux/012-vscode-dnf-repo.sh
 {{- end }}
+
+# The 01-ubuntu layer is Ubuntu's alone, not Debian's: 024-sudo-ws picks
+# between the two sudos Ubuntu ships, sudo-rs and sudo.ws.
+{{- if ne .chezmoi.os "linux" }}
+.chezmoiscripts/01-ubuntu/*
+{{- else if ne .chezmoi.osRelease.id "ubuntu" }}
+.chezmoiscripts/01-ubuntu/*
+{{- end }}
