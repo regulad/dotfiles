@@ -1,23 +1,25 @@
-{{ template "posix-preamble.sh" . }}
+{{ template "posix-preamble-system.sh" . }}
 # The eMudhra misissuance, October 2026 (https://emudhra.we-have-a-problem.com/,
-# https://bugzilla.mozilla.org/show_bug.cgi?id=2083449); 00-macos/004 has the
-# details. Here the real fix is the distribution's ca-certificates update
-# (Fedora 2026.2.92_v9.0.319, Ubuntu 20260816ubuntu0.26.04.1 and
-# 0.26.10.1), which 020-dnf-packages and 021-apt-packages upgrade to once it
-# is out and Bluefin gets with its next image. Until then this applies the
-# incident page's Linux workaround (#linux): emSign ECC Root CA - G3 and
-# Comodo AAA Services root (Sectigo's AAA Certificate Services) are
-# distrusted in the system trust store. Mozilla's store carries neither any
-# more, so the update leaves out what this distrusts.
+# https://bugzilla.mozilla.org/show_bug.cgi?id=2083449); home/'s
+# 00-macos/004 has the details. Here the real fix is the distribution's
+# ca-certificates update (Fedora 2026.2.92_v9.0.319, Ubuntu
+# 20260816ubuntu0.26.04.1 and 0.26.10.1), which 020-dnf-packages and
+# 021-apt-packages upgrade to once it is out and Bluefin gets with its next
+# image. Until then this applies the incident page's Linux workaround
+# (#linux): emSign ECC Root CA - G3 and Comodo AAA Services root (Sectigo's
+# AAA Certificate Services) are distrusted in the system trust store. Mozilla's
+# store carries neither any more, so the update leaves out what this
+# distrusts.
 #
 # Everything that reads the system store follows: openssl, curl, git, dnf,
 # apt, and brew's TLS clients, which .commonprofile points at the system
 # bundle. Brew's own bundle, Mozilla's roots alone on Linux, has carried
 # neither root since ca-certificates 2026-10-20.
 #
-# 004: before 005-homebrew, the package repositories and the package
-# installs download anything. run_after_, every apply: both trust stores are
-# read before sudo, so an apply with nothing to do costs a lookup per root.
+# 004: before the package repositories and the package installs download
+# anything, here and in the user apply, which runs after this instance's.
+# run_after_, every apply: a package upgrade can select a root again, and an
+# apply with nothing to do costs a lookup per root.
 
 EMUDHRA_ROOT_LABELS=("emSign ECC Root CA - G3" "Comodo AAA Services root")
 
@@ -48,13 +50,12 @@ if [ -d /etc/pki/ca-trust/source ]; then
 		fi
 	done
 	if [ "${#to_block[@]}" -gt 0 ]; then
-		require_sudo "004-emudhra-distrust"
 		for label in "${to_block[@]}"; do
-			sudo trust extract --overwrite --format=pem-bundle \
+			trust extract --overwrite --format=pem-bundle \
 				--filter="pkcs11:object=${label// /%20};type=cert" \
 				"$blocklist/${label// /_}.pem"
 		done
-		sudo update-ca-trust
+		update-ca-trust
 		for label in "${to_block[@]}"; do
 			if grep -qxF "# $label" "$tls_bundle"; then
 				echo "error: $label is still in $tls_bundle after blocklisting it in $blocklist" >&2
@@ -79,11 +80,10 @@ elif [ -f /etc/ca-certificates.conf ]; then
 		fi
 	done
 	if [ "${#to_block[@]}" -gt 0 ]; then
-		require_sudo "004-emudhra-distrust"
 		for crt in "${to_block[@]}"; do
-			sudo sed -i "s|^$crt\$|!&|" /etc/ca-certificates.conf
+			sed -i "s|^$crt\$|!&|" /etc/ca-certificates.conf
 		done
-		sudo update-ca-certificates
+		update-ca-certificates
 		for crt in "${to_block[@]}"; do
 			linked="/etc/ssl/certs/$(basename "$crt" .crt).pem"
 			if [ -e "$linked" ]; then

@@ -58,7 +58,7 @@ fi
 # Which destinations are already correct is answerable without any privileges,
 # and on a machine that has been applied to before the answer is "all of them".
 # Work that out first and reach for sudo only if there is something to write --
-# same ordering, and the same reason, as 140-ca-certs.
+# same ordering, and the same reason, as 00-macos/140-ca-certs.
 STALE_PATHS=()
 for POLICY_PATH in "${POLICY_PATHS[@]}"; do
 	cmp -s "$POLICY_JSON" "$POLICY_PATH" || STALE_PATHS+=("$POLICY_PATH")

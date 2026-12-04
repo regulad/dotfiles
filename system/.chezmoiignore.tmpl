@@ -1,4 +1,6 @@
-# What the system instance (docs/system-instance.md) leaves out. Nothing yet.
+# What the system instance (docs/system-instance.md) leaves out. As in
+# home/'s .chezmoiignore.tmpl, a script is matched by its target name: the
+# run_*_ prefix and the .tmpl suffix stripped.
 #
 # Entries only images get go in the block below: the sshd drop-ins, the
 # host-key unit, the systemd masks and the machine ID's symlink. isImage is
@@ -6,4 +8,9 @@
 # DOTFILES_SYSTEM_IMAGE; a machine's own apply, through the user apply's
 # 000-system, leaves it false.
 {{- if not .system.isImage }}
+{{- end }}
+
+# Linux's scripts, on Linux alone.
+{{- if ne .chezmoi.os "linux" }}
+.chezmoiscripts/00-linux/*
 {{- end }}
