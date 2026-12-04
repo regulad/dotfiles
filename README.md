@@ -55,7 +55,9 @@ I have no intent to support PowerShell: I don't want to spend half of the time i
 ### *nix Install
 
 ```bash
-# Preferred: install with native package manager
+# Preferred: install with native package manager. apt has chezmoi only from
+# Debian forky (testing) on, so not on Debian 13 trixie or Ubuntu 26.04
+# (checked 2026-12-04): use the alternative there.
 apt/pkg/dnf/brew install chezmoi
 # Alternative: install to .local/bin
 sh -c "$(curl -fsLS get.chezmoi.io/lb)"
@@ -123,6 +125,7 @@ Remember to define the package in the correct hookscript under `.chezmoiscripts/
 Longer write-ups live in `docs/`. chezmoi's source state is `home/`, which `.chezmoiroot` names, and nothing outside it is deployed to `$HOME`; source paths in the docs, like `.chezmoidata/vscode.toml` above, are relative to `home/`. The write-ups:
 
 - [Hookscripts](docs/hookscripts.md) -- the preambles, script order, the brew prefix, C/C++ language support.
+- [System instance](docs/system-instance.md) -- planned: a second chezmoi instance, applied as root to `/`, for what the hookscripts do with `sudo`.
 - [Tooling](docs/tooling.md) -- Homebrew versus uv/pnpm, explicit Python versions, pinned-era fallbacks and validation.
 - [Homebrew on older macOS](docs/homebrew-older-macos.md) -- era-pinned brew for releases Homebrew no longer bottles for, the Catalina floor, `brew update`, MacPorts, bootstrapping 10.x.
 - [Rosetta brew](docs/rosetta-brew.md) -- the x86_64 brew in `/usr/local` on Apple Silicon up to Tahoe 26, `intel`/`arm`, and `nativeArch`.
