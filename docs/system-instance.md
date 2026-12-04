@@ -86,7 +86,7 @@ Script names are under `.chezmoiscripts/`.
   - `021-apt-packages`: `rustup` stays, as `021-rustup`. Moved.
   - `024-sudo-ws`: all of it. Its probe of the user's `sudo` runs as the user, from root (`runuser`, in a session with no terminal and no agent), where `sudo -n` passes only on a `NOPASSWD` rule rather than always. Moved.
   - `025-pam-sudo-rssh`: the agent test stays, as it needs the user's session; the probes run as the user from root, as `024`'s does. Moved.
-  - `090-tailscale`: installing Tailscale and setting its operator move; the probe of its preferences stays.
+  - `090-tailscale`: installing Tailscale and setting its operator move. Nothing stays: root reads the operator from `tailscaled`'s preferences itself, where the user-side probe inferred it from being allowed to read them. Moved.
   - `130-shell-setup`: `chsh` and `usermod` move, for the target user from data, after the packages that install zsh; `oh-my-zsh` stays. Moved.
   - `170-firefox-policies`: the flatpak `--user` path stays.
   - `005-homebrew`: the system pre-creates the prefix, owned by the user, and installing Homebrew stays.
@@ -120,7 +120,7 @@ Script names are under `.chezmoiscripts/`.
 ## What keeps `sudo` on the user's side
 
 - **Homebrew's `.pkg` casks:** `tailscale-app`, `parsec`, `temurin@8`, and `temurin@11`. Homebrew refuses to run as root and calls `sudo` itself.
-- **Probes of the user's own environment:** the agent test in `025`, which needs the session's `SSH_AUTH_SOCK`, and `090`'s probe of Tailscale's preferences.
+- **Probes of the user's own environment:** the agent test in `025`, which needs the session's `SSH_AUTH_SOCK`.
 - **Linux `125-theos`,** whose installer runs its own package transaction.
 - **macOS `pam_rssh` (`025`) and the JDK links into `/Library/Java/JavaVirtualMachines` (decided 2026-12-04).**
   - Both need what the user apply builds or installs: brew's `pam_reattach.so`, the module cargo compiles, and the JDK kegs.

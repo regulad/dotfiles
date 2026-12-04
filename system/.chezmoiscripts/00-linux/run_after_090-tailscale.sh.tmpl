@@ -1,5 +1,7 @@
-#!/bin/bash -e
-# Ensure tailscale is installed, and that this account may drive it.
+{{ template "posix-preamble-system.sh" . }}
+# Ensure tailscale is installed, and that the user the apply is for may drive
+# it. The system instance's: both halves need root, and root reads
+# tailscaled's preferences itself, so nothing is left for the user apply.
 #
 # Both halves are wanted on every Linux host, which is why this is no longer
 # masked per-platform: bare metal, atomic, container and WSL all end up with a
@@ -26,6 +28,9 @@ if ! command -v tailscale >/dev/null 2>&1; then
 		echo "warning: tailscale missing on an atomic host; layer it with" >&2
 		echo "warning:   rpm-ostree install tailscale" >&2
 	else
+		# Upstream's installer, piped into sh as root, as the user-side script
+		# did through its own sudo: it adds pkgs.tailscale.com to the package
+		# manager and installs from there.
 		curl -fsSL --retry 3 https://tailscale.com/install.sh | sh
 	fi
 fi
@@ -35,7 +40,7 @@ if ! command -v tailscale >/dev/null 2>&1; then
 	exit 0
 fi
 
-# --- delegate the CLI to this user ------------------------------------------
+# --- delegate the CLI to the user ------------------------------------------
 
 # tailscaled runs as a system service and by default only root may drive it.
 # Everything this repo does with tailscale runs as the login user -- most
@@ -62,23 +67,14 @@ if ! [ -S /run/tailscale/tailscaled.sock ]; then
 	exit 1
 fi
 
-# id -un rather than $USER: $USER is set by login shells and can be absent when
-# an apply is driven from a non-login context. Same reasoning as 130-shell-setup.
-ME="$(id -un)"
-
-# Already ours? `tailscale set` would be a harmless no-op, but it needs sudo,
-# and prompting for a password on every apply to change nothing is obnoxious.
-# Reading prefs is itself operator-or-root gated, so succeeding here IS the
-# check: if this works unprivileged, the delegation is already in place.
-if tailscale debug prefs >/dev/null 2>&1; then
+# Already the user's? Root reads the operator from tailscaled's preferences,
+# where the user-side script had to infer it from whether it could read them
+# at all.
+operator="$(tailscale debug prefs 2>/dev/null | sed -n 's/^[[:space:]]*"OperatorUser":[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
+if [ "$operator" = "$TARGET_USER" ]; then
+	echo "debug: tailscale's operator is $TARGET_USER already" >&2
 	exit 0
 fi
 
-if ! sudo -n true 2>/dev/null && ! [ -t 0 ]; then
-	echo "warning: operator not set and sudo would prompt on a non-interactive apply" >&2
-	echo "warning: run: sudo tailscale set --operator=$ME" >&2
-	exit 0
-fi
-
-sudo tailscale set --operator="$ME"
-echo "notice: tailscale operator set to $ME" >&2
+tailscale set --operator="$TARGET_USER"
+echo "notice: tailscale operator set to $TARGET_USER${operator:+ (was $operator)}" >&2
