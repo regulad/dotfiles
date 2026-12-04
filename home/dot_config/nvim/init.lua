@@ -34,6 +34,14 @@ if vim.g.vscode then
 
     local vscode = require('vscode')
     vim.notify = vscode.notify
+
+    -- dd, yy, x and the rest use the system clipboard, as outside VS Code
+    -- (below), through VS Code's own clipboard API: vscode-neovim's
+    -- g:vscode_clipboard, which it picks by itself only in WSL. Without these,
+    -- nothing sets 'clipboard' here (the vimrc leaves it to Neovim) and they
+    -- stay in Neovim's registers.
+    vim.g.clipboard = vim.g.vscode_clipboard
+    vim.o.clipboard = "unnamedplus"
 else
     -- ordinary Neovim
 
