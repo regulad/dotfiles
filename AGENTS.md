@@ -46,7 +46,8 @@ Operational conventions for any agent working in this repository. chezmoi's sour
 
 ## POSIX hookscripts
 
-- A new `.chezmoiscripts/00-{macos,linux}` script opens with `{{ template "posix-preamble-brew.sh" . }}` if its job needs brew (or `$HOMEBREW_PREFIX`), else `{{ template "posix-preamble.sh" . }}`. Never hardcode `/opt/homebrew`: hookscripts use `$HOMEBREW_PREFIX`, static config templates use `{{ .homebrewPrefix }}`. Use `brew_trust` rather than `brew trust`. See `docs/hookscripts.md` and `docs/homebrew-older-macos.md`. Longer documentation goes in `docs/` (chezmoi-ignored), linked from README.md; keep README.md to the overview and install steps.
+- A new `.chezmoiscripts/00-{macos,linux}` script opens with `{{ template "posix-preamble-brew.sh" . }}` if its job needs brew (or `$HOMEBREW_PREFIX`), else `{{ template "posix-preamble.sh" . }}`. Never hardcode `/opt/homebrew`: hookscripts use `$HOMEBREW_PREFIX`, static config templates use `{{ .homebrewPrefix }}`. Use `brew_trust` rather than `brew trust`. See `docs/hookscripts.md` and `docs/homebrew-older-macos.md`.
+- A script in `system/` runs as root and opens with `{{ template "posix-preamble-system.sh" . }}`. It takes the user it acts for from `$TARGET_USER`, `$TARGET_HOME`, `$TARGET_UID` and `$TARGET_GID`, never from `$HOME`, `id` or `.chezmoi.username`, which are root's there (`docs/system-instance.md`). Longer documentation goes in `docs/` (chezmoi-ignored), linked from README.md; keep README.md to the overview and install steps.
 
 ## PowerShell hookscripts
 

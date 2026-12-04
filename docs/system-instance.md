@@ -29,7 +29,11 @@ What it gets:
 
   The config template names the variables and fails without them: applying the instance by hand takes the 000 script's environment.
 - **No secrets:** no system step uses Bitwarden or age.
-- **The preamble splits** into a shared core of detection (the OS floors, `IS_WSL`, `CONTAINERIZED`, `IS_ATOMIC`), the user preamble (brew, the `$HOME` paths, `can_sudo` and `require_sudo`) and a system preamble. Today's refuses to run as root.
+- **The preambles** share a core, `.chezmoitemplates/posix-preamble-core.sh`: the shell setup and detection that hold for root too (the native-architecture check on a Mac, the error trap, the platform guards and OS floors, `IS_WSL`, `CONTAINERIZED` and `IS_ATOMIC`). The user's `posix-preamble.sh` adds its refusal of root, `can_sudo` and `require_sudo`, brew, the `$HOME` paths and `MANAGER`. `posix-preamble-system.sh`, which every script in `system/` opens with, refuses to run as anyone but root, and exports the user the instance is applied for, from `.system`, for a script that acts for them:
+  - `TARGET_USER` and `TARGET_HOME`, their login name and home;
+  - `TARGET_UID` and `TARGET_GID`, their numeric user ID and primary group's ID.
+
+  It has no `sudo` helpers, since it runs as root, and no brew, which refuses to run as root.
 - **System work, in chezmoi's terms:**
   - A plain file is an ordinary entry, created as root. A `sudoers` drop-in is `private_readonly_` (0400), checked with `visudo -c`.
   - A directory is an entry too, and chezmoi sets an existing one's mode to its own: 0755, or 0700 with `private_`. A 0750 directory became 0755 in the 2026-12-04 test. Fedora's `/etc/sudoers.d` is 0750: the directory that holds the drop-ins takes `private_`, which makes it 0700, or it opens to 0755.
@@ -133,7 +137,7 @@ Script names are under `.chezmoiscripts/`.
 One series of commits, in this order:
 
 1. `system/` and the 000 script. Done.
-2. The preamble split.
+2. The preamble split. Done.
 3. The script moves, one area at a time.
 4. The Dockerfile layers and the image-only entries.
 5. What's left of the container work: checks that units are enabled, `known_hosts` in `~/.local/state`, the boot test, and these docs.
