@@ -74,6 +74,9 @@ en-US = [
   "Authenticode", "FileVault", "MacPorts", "WinUI", "Skia", "Avahi", "Ptyxis",
   "Affero", "Restic", "RenderCV", "JSONC", "IzzyOnDroid", "Realtek", "Noto",
   "ImgBot",
+  # From regulad/skills' rules, once its pre-commit config ran the ltex-plus
+  # hook (2026-12-03): trade terms and tools that recur across projects.
+  "toolchain", "retagging", "scratchpad", "muxer", "protobuf", "npm", "pnpm",
   # GitHub organizations whose AI policies regulad/skills' rules cover:
   "ansible-collections", "ansible-community", "podman-container-tools",
   # Wording of regulad/skills' rules, as in "a copy-and-pastable quote block":
