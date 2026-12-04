@@ -1,0 +1,9 @@
+# What the system instance (docs/system-instance.md) leaves out. Nothing yet.
+#
+# Entries only images get go in the block below: the sshd drop-ins, the
+# host-key unit, the systemd masks and the machine ID's symlink. isImage is
+# true only in the image builds' system layer, which sets
+# DOTFILES_SYSTEM_IMAGE; a machine's own apply, through the user apply's
+# 000-system, leaves it false.
+{{- if not .system.isImage }}
+{{- end }}

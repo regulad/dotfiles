@@ -1,0 +1,62 @@
+# THIS FILE IS MANAGED BY CHEZMOI!
+#
+# The system instance's config (docs/system-instance.md): chezmoi as root,
+# applying system/ to /. The user apply's 000-system hookscript
+# (.chezmoitemplates/system-apply.sh) runs it with `apply --init`, which
+# renders this file again every time. It asks nothing: what it knows comes
+# from the machine facts and from the environment that script passes through
+# sudo. The instance holds no secrets, so there is no encryption, [age] or
+# [bitwarden], and no [git]: nothing here commits or pushes.
+#
+# The machine facts come from .chezmoitemplates/machine-facts.json, as in
+# home/.chezmoi.toml.tmpl, and are written out under [data] the same way.
+{{- $facts := includeTemplate "machine-facts.json" . | mustFromJson }}
+
+# What only the user apply knows comes from 000-system's environment. The
+# user it applies for, their home, UID and GID go in [data.system], with
+# isImage, which only the image builds' system layer sets. useHeadless, a
+# prompt in the user's config, keeps its name at the top of [data], where the
+# templates both instances share look for it. sudo strips WSL_DISTRO_NAME, so
+# 000-system passes it on too, and a WSL instance is never headless, as in the
+# user's config. Run by hand, the instance needs the same variables.
+{{- range $name := list "DOTFILES_SYSTEM_USER" "DOTFILES_SYSTEM_HOME" "DOTFILES_SYSTEM_UID" "DOTFILES_SYSTEM_GID" }}
+{{-   if eq (env $name) "" }}
+{{-     fail (printf "%s is not set; the system instance is applied by the user apply's 000-system hookscript, which sets it (docs/system-instance.md)" $name) }}
+{{-   end }}
+{{- end }}
+{{- range $name := list "DOTFILES_SYSTEM_UID" "DOTFILES_SYSTEM_GID" }}
+{{-   if not (regexMatch "^[0-9]+$" (env $name)) }}
+{{-     fail (printf "%s=%q is not a numeric ID" $name (env $name)) }}
+{{-   end }}
+{{- end }}
+{{- $bools := dict "" false "false" false "true" true }}
+{{- range $name := list "DOTFILES_SYSTEM_HEADLESS" "DOTFILES_SYSTEM_IMAGE" }}
+{{-   if not (hasKey $bools (env $name)) }}
+{{-     fail (printf "%s=%q: expected true, false or unset" $name (env $name)) }}
+{{-   end }}
+{{- end }}
+{{- $headless := index $bools (env "DOTFILES_SYSTEM_HEADLESS") }}
+{{- if ne (env "WSL_DISTRO_NAME") "" }}
+{{-   $headless = false }}
+{{- end }}
+
+[data]
+    useHeadless = {{ $headless }}
+    homebrewPrefix = {{ $facts.homebrewPrefix | toJson }}
+    nativeArch = {{ $facts.nativeArch }}
+[data.macos]
+    major = {{ $facts.macos.major | int }}
+    series = {{ $facts.macos.series | toJson }}
+[data.chassis]
+    type = {{ $facts.chassis.type | toJson }}
+    cores = {{ $facts.chassis.cores | int }}
+    threads = {{ $facts.chassis.threads | int }}
+[data.machine]
+    make = {{ $facts.machine.make | toJson }}
+    model = {{ $facts.machine.model | toJson }}
+[data.system]
+    user = {{ env "DOTFILES_SYSTEM_USER" | toJson }}
+    home = {{ env "DOTFILES_SYSTEM_HOME" | toJson }}
+    uid = {{ env "DOTFILES_SYSTEM_UID" | atoi }}
+    gid = {{ env "DOTFILES_SYSTEM_GID" | atoi }}
+    isImage = {{ index $bools (env "DOTFILES_SYSTEM_IMAGE") }}
