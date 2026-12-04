@@ -79,11 +79,11 @@ Script names are under `.chezmoiscripts/`.
 
 - **Moves whole:**
   - `004-emudhra-distrust` and `140-ca-certs`. The latter reads the CA from the source (`dot_x509/ca`) instead of `~/.x509/ca`, which the user apply deploys only after it. Moved.
-  - `020-dnf-packages` with its repositories (Adoptium included), and `010-fedora`'s RPM Fusion.
-  - `011` and `012`, the VS Code repositories.
+  - `020-dnf-packages` with its repositories (Adoptium included), and `010-fedora`'s RPM Fusion. Moved.
+  - `011` and `012`, the VS Code repositories. Moved.
   - The WSL steps: `003` `tmp.mount`, `004` `binfmt` and `006` the GPU. Moved.
 - **Splits** (what stays with the user is named):
-  - `021-apt-packages`: `rustup` stays.
+  - `021-apt-packages`: `rustup` stays, as `021-rustup`. Moved.
   - `024-sudo-ws`: its probe of the user's `sudo` stays, and the system half checks `sudoers` instead.
   - `025-pam-sudo-rssh`: the probes and the agent test stay.
   - `090-tailscale`: installing Tailscale and setting its operator move; the probe of its preferences stays.

@@ -16,6 +16,8 @@ import tomllib
 ROOT = Path(__file__).resolve().parents[1]
 # The source state, under the .chezmoiroot it names; chezmoi --source takes ROOT.
 SRC = ROOT / (ROOT / ".chezmoiroot").read_text().strip()
+# The system instance's source state, which root applies to /.
+SYSTEM = ROOT / "system"
 # The shared tool data every platform's scripts render.
 TOOLS = {
     "python": tomllib.loads((SRC / ".chezmoidata/python-tools.toml").read_text())["pythonTools"]["packages"],
@@ -48,6 +50,8 @@ def fixture(path, platform, arch, series, *, secondary=False, headless=False, po
         "[macos]", f"series = {json.dumps(series)}", f"major = {int(series.split('.')[0])}",
         "[brewMirror]", 'artifact_domain = "https://mirror.invalid"',
         'user = "test"', 'password = "test"',
+        # What the system instance's config adds (system/.chezmoi.toml.tmpl).
+        "[system]", 'user = "test"', 'home = "/home/test"', "uid = 1000", "gid = 1000", "isImage = false",
     ]
     path.write_text("\n".join(data) + "\n", encoding="utf-8", newline="\n")
 
@@ -78,10 +82,14 @@ def pnpm_entry(name):
     return next(e for e in TOOLS["pnpm"] if e["pnpm"] == name)
 
 
-def render(source, data):
+def render(source, data, root=SRC):
+    """A template of the source state, home/, or with root=SYSTEM of the
+    system instance's, system/ (docs/system-instance.md). Both render against
+    home/: system/'s data and partials are symlinks to home/'s, which a
+    Windows checkout keeps as plain files."""
     return run([
         "chezmoi", "--source", str(ROOT), "execute-template",
-        "--override-data-file", str(data), "--file", str(SRC / source),
+        "--override-data-file", str(data), "--file", str(root / source),
     ]).stdout.replace("\r", "")
 
 
@@ -274,8 +282,8 @@ def main():
         assert 'pinentry-program /opt/homebrew/bin/pinentry\n' in agent and 'pinentry-mac' not in agent
         for headless in (False, True):
             fixture(data, "linux", "amd64", "26", headless=headless)
-            apt = render(".chezmoiscripts/00-linux/run_after_021-apt-packages.sh.tmpl", data)
-            dnf = render(".chezmoiscripts/00-linux/run_after_020-dnf-packages.sh.tmpl", data)
+            apt = render(".chezmoiscripts/00-linux/run_after_021-apt-packages.sh.tmpl", data, SYSTEM)
+            dnf = render(".chezmoiscripts/00-linux/run_after_020-dnf-packages.sh.tmpl", data, SYSTEM)
             for gui in ('\tmpv\n', '\tvlc\n', '\tvlc-plugin-visualization\n', '\tmesa-utils  #'):
                 assert (gui in apt) != headless, gui
             assert ('\tglx-utils\n' in dnf) != headless and '\tvainfo  #' in apt and '\tlibva-utils\n' in dnf

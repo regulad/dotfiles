@@ -1,8 +1,10 @@
-{{ template "posix-preamble.sh" . }}
+{{ template "posix-preamble-system.sh" . }}
 {{ template "apt-sources.sh" . }}
 # system-level binary dependencies for Debian/Ubuntu hosts (apt).
 # these are typically very stable applications that MUST be provided by a
 # package manager; they are not particularly version-sensitive and are all f(l)oss.
+# The system instance's, so it runs as root, before the user apply; the
+# user's 00-linux/021-rustup sets up the toolchain from the rustup below.
 APT_PACKAGES=(
 	# =+= CORE
 	build-essential
@@ -178,8 +180,6 @@ APT_PACKAGES=(
 	luarocks
 )
 
-require_sudo "apt package installation"
-
 # keychain is the fallback SSH agent for hosts that have none (.commonprofile
 # only reaches for it when no agent socket exists). Not on WSL, where
 # ssh-agent-relay.service relays the Windows agent in -- see the note in
@@ -214,18 +214,6 @@ case "$APT_UNPUBLISHED_SOURCES" in
 *) APT_PACKAGES+=(temurin-11-jdk) ;;
 esac
 
-sudo apt update -qq
-sudo apt install -qq -y "${APT_PACKAGES[@]}"
-sudo apt upgrade -qq -y
-
-# Setup Rust toolchain if needed
-if command -v rustup-init &>/dev/null && [[ ! -d "$HOME/.cargo" ]]; then
-	rustup-init -y --default-toolchain stable --profile default
-	source "$HOME/.cargo/env"
-	rustup component add rust-analyzer
-elif command -v rustup &>/dev/null && rustup toolchain list 2>&1 | grep -qE "(no installed toolchains|^$)"; then
-	rustup default stable
-	rustup set profile default
-	rustup toolchain install stable
-	rustup component add rust-analyzer
-fi
+apt update -qq
+apt install -qq -y "${APT_PACKAGES[@]}"
+apt upgrade -qq -y

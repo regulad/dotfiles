@@ -137,10 +137,9 @@ Library/Application Support/Vencord
 .chezmoiscripts/00-nt/700-out-of-band-appx.ps1
 .chezmoiscripts/00-nt/800-install-vscode-ext.ps1
 # On Linux VS Code has scripts of its own, the repo and the package (011 on
-# apt, 012 on dnf), so they go whole, and 160 with them as on macOS. WSL keeps
-# them: it is never headless (.chezmoi.toml.tmpl).
-.chezmoiscripts/00-linux/011-vscode-apt-repo.sh
-.chezmoiscripts/00-linux/012-vscode-dnf-repo.sh
+# apt, 012 on dnf), which are the system instance's and go whole there
+# (system/.chezmoiignore.tmpl), and 160 with them as on macOS. WSL keeps them:
+# it is never headless (.chezmoi.toml.tmpl).
 .chezmoiscripts/00-linux/160-install-vscode-ext.sh
 # The Fedora family's GUI media apps, mpv and VLC as flatpaks, and the
 # wiring of their configs into the sandboxes.
@@ -325,21 +324,17 @@ Library
 .local/bin/wslpersist
 .local/bin/veracrypt-hc-mount
 {{- else }}
-# only one package manager's script applies per distro
+# The package managers' scripts are the system instance's, one per distro
+# (system/.chezmoiignore.tmpl); here only the user's half of apt's is left,
+# the Rust toolchain from Ubuntu's rustup package.
 # NOTE: chezmoiignore patterns match the target-relative path, i.e. with the
 # run_once_after_/run_after_ prefix and any .tmpl suffix already stripped.
 # NOTE: chezmoi orders scripts by plain lexicographic string comparison of
 # that stripped name (not numeric), so every script number in this directory
 # MUST stay zero-padded to 3 digits (e.g. 020, not 20) or a two-digit script
 # will silently sort after a three-digit one (e.g. "20-x" running after "100-y").
-{{-     if ne .chezmoi.osRelease.id "fedora" }}
-.chezmoiscripts/00-linux/010-fedora.sh
-.chezmoiscripts/00-linux/012-vscode-dnf-repo.sh
-.chezmoiscripts/00-linux/020-dnf-packages.sh
-{{-     end }}
 {{-     if not (or (eq .chezmoi.osRelease.id "ubuntu") (eq .chezmoi.osRelease.id "debian")) }}
-.chezmoiscripts/00-linux/011-vscode-apt-repo.sh
-.chezmoiscripts/00-linux/021-apt-packages.sh
+.chezmoiscripts/00-linux/021-rustup.sh
 {{-     end }}
 {{-     if not (or (eq .chezmoi.osRelease.id "fedora") (eq .chezmoi.osRelease.id "bluefin")) }}
 # The 01-fedora layer covers the whole Fedora family (mutable Fedora and the
@@ -360,8 +355,9 @@ Library
 {{-     end }}
 {{-     if ne .chezmoi.osRelease.id "bluefin" }}
 # Universal Blue rewrites ID=fedora to ID=bluefin in the image, which is what
-# already keeps 020-dnf-packages.sh masked here -- there is no dnf transaction
-# to be had against a read-only /usr. 022 is the brew-backed stand-in, and
+# already keeps the system instance's 020-dnf-packages.sh masked there -- there
+# is no dnf transaction to be had against a read-only /usr. 022 is the
+# brew-backed stand-in, and
 # 02-bluefin/020-rpm-ostree-packages layers what has to be part of the OS:
 # both take the same .chezmoidata/fedora-packages.toml entries 020 installs
 # with dnf.

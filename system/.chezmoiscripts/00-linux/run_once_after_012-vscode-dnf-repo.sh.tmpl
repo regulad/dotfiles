@@ -1,0 +1,13 @@
+{{ template "posix-preamble-system.sh" . }}
+# Split out of 010-fedora.sh so it can be masked independently in
+# system/.chezmoiignore.tmpl: VSCode is installed on native GNU/Linux, in
+# containers and in WSL, but not on a headless host. run_once_; it was the user
+# apply's until it moved here, and the system instance keeps state of its own,
+# so a machine that ran it there runs it once more: it writes the same
+# repository, and dnf finds code installed.
+
+# https://code.visualstudio.com/docs/setup/linux
+rpm --import https://packages.microsoft.com/keys/microsoft.asc
+echo -e "[code]\nname=Visual Studio Code\nbaseurl=https://packages.microsoft.com/yumrepos/vscode\nenabled=1\nautorefresh=1\ntype=rpm-md\ngpgcheck=1\ngpgkey=https://packages.microsoft.com/keys/microsoft.asc" >/etc/yum.repos.d/vscode.repo
+dnf check-update || [ $? -eq 100 ]
+dnf install -q -y code

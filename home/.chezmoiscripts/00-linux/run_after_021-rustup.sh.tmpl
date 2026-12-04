@@ -1,0 +1,17 @@
+{{ template "posix-preamble.sh" . }}
+# The Rust toolchain on Debian and Ubuntu, from the rustup package the system
+# instance's 00-linux/021-apt-packages installs: the user's half of what was
+# one script, since rustup-init and the toolchains it fetches belong in
+# ~/.cargo and ~/.rustup. It runs after that, as the whole user apply does.
+# (Fedora's dnf, and brew everywhere else, ship cargo itself: there is no
+# rustup step there; see .chezmoidata/fedora-packages.toml.)
+if command -v rustup-init &>/dev/null && [[ ! -d "$HOME/.cargo" ]]; then
+	rustup-init -y --default-toolchain stable --profile default
+	source "$HOME/.cargo/env"
+	rustup component add rust-analyzer
+elif command -v rustup &>/dev/null && rustup toolchain list 2>&1 | grep -qE "(no installed toolchains|^$)"; then
+	rustup default stable
+	rustup set profile default
+	rustup toolchain install stable
+	rustup component add rust-analyzer
+fi
