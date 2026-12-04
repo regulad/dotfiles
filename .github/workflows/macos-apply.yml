@@ -46,6 +46,11 @@ concurrency:
 
 jobs:
   apply:
+    # GitHub's macOS runners have been unreliable since November 2026, often
+    # never picking a job up, so a job that fails or is cancelled for want of
+    # a runner doesn't fail the run. The job's own result still shows it:
+    # read that, not the run's (AGENTS.md, "CI after a push").
+    continue-on-error: true
     strategy:
       fail-fast: false
       matrix:
