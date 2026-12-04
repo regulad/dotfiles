@@ -78,7 +78,7 @@ Script names are under `.chezmoiscripts/`.
 **Linux**
 
 - **Moves whole:**
-  - `004-emudhra-distrust` and `140-ca-certs`. The latter reads the CA from the source (`dot_x509/ca`) instead of `~/.x509/ca`, which the user apply deploys only after it.
+  - `004-emudhra-distrust` and `140-ca-certs`. The latter reads the CA from the source (`dot_x509/ca`) instead of `~/.x509/ca`, which the user apply deploys only after it. Moved.
   - `020-dnf-packages` with its repositories (Adoptium included), and `010-fedora`'s RPM Fusion.
   - `011` and `012`, the VS Code repositories.
   - The WSL steps: `003` `tmp.mount`, `004` `binfmt` and `006` the GPU.

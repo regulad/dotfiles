@@ -1,0 +1,77 @@
+{{ template "posix-preamble-system.sh" . }}
+# The private CAs in home/dot_x509/ca, trusted system-wide. The user apply
+# deploys the same files to ~/.x509/ca, but only after this instance's apply,
+# so they are read from the source state, beside system/, and written into
+# this script: every .crt and .pem there, with no list to keep in sync.
+#
+# run_onchange_: chezmoi re-runs a script whose *rendered* contents differ from
+# what this filename last ran successfully, and the certificates below are
+# part of it, so adding, editing or removing one in dot_x509/ca re-runs it; an
+# otherwise unchanged apply skips the trust-store work. run_once_ would not do:
+# it keys on the content digest alone with no filename, so any version it has
+# *ever* run successfully never runs again. Reverting a CA edit, or removing a
+# CA and adding it back, reproduces an already-seen version and would silently
+# install nothing.
+#
+# A CA taken out of dot_x509/ca stays trusted where it was installed: this
+# adds, as the user-side script it replaced did, and removes nothing.
+{{- $caDir := joinPath .chezmoi.sourceDir ".." "home" "dot_x509" "ca" }}
+{{- $caFiles := concat (glob (joinPath $caDir "*.crt")) (glob (joinPath $caDir "*.pem")) | sortAlpha }}
+{{- if not $caFiles }}
+{{-   fail (printf "no CA certificates in %s" $caDir) }}
+{{- end }}
+
+if [ -d /etc/pki/ca-trust/source/anchors ]; then
+	# Fedora. update-ca-trust(8) accepts anchors as "one or multiple
+	# certificates in either the DER file format or in the PEM (BEGIN/END
+	# CERTIFICATE) file format", with no extension requirement, so each goes
+	# in under its own name.
+	anchors=/etc/pki/ca-trust/source/anchors
+	extension=
+elif [ -d /usr/local/share/ca-certificates ]; then
+	# Debian and Ubuntu, which unlike Fedora *does* filter on extension: "all
+	# certificates with a .crt extension found below
+	# /usr/local/share/ca-certificates are also included as implicitly
+	# trusted" (update-ca-certificates(8)). A .pem under its own name would
+	# be ignored, so each goes in as .crt; the contents are PEM either way.
+	anchors=/usr/local/share/ca-certificates
+	extension=.crt
+else
+	echo "warning: found neither /etc/pki/ca-trust/source/anchors nor /usr/local/share/ca-certificates; the private CAs are not trusted here" >&2
+	exit 0
+fi
+
+changed=0
+# $1: the certificate's file name, as the user apply names it in ~/.x509/ca;
+# the certificate on standard input.
+trust_ca() {
+	local name=$1 pem target
+	[ -z "$extension" ] || name="${name%.*}$extension"
+	target="$anchors/$name"
+	pem=$(cat)
+	if [ "$(cat "$target" 2>/dev/null)" = "$pem" ]; then
+		echo "debug: $target is up to date" >&2
+		return 0
+	fi
+	printf '%s\n' "$pem" >"$target"
+	chmod 644 "$target"
+	echo "notice: trusting $1 system-wide ($target)" >&2
+	changed=1
+}
+{{- range $caFiles }}
+{{- /* The target name: the source name less chezmoi's attributes, such as
+       readonly_pve-root-ca.pem's. */}}
+{{-   $name := regexReplaceAll "^((readonly|private|empty|executable)_)+" (base .) "" }}
+
+trust_ca {{ $name | quote }} <<'CHEZMOI_CA_CERTIFICATE'
+{{ include . | trim }}
+CHEZMOI_CA_CERTIFICATE
+{{- end }}
+
+if [ "$changed" -eq 0 ]; then
+	echo "debug: every private CA was already in $anchors" >&2
+elif [ "$anchors" = /etc/pki/ca-trust/source/anchors ]; then
+	update-ca-trust
+else
+	update-ca-certificates
+fi
