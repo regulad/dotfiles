@@ -55,3 +55,8 @@
 {{- else if ne .chezmoi.osRelease.id "ubuntu" }}
 .chezmoiscripts/01-ubuntu/*
 {{- end }}
+
+# macOS's scripts, on macOS alone.
+{{- if ne .chezmoi.os "darwin" }}
+.chezmoiscripts/00-macos/*
+{{- end }}

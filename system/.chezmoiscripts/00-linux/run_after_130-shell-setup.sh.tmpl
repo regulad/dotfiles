@@ -1,0 +1,70 @@
+{{ template "posix-preamble-system.sh" . }}
+# The login shell of the user the apply is for: zsh, or bash where /etc/shells
+# lists no zsh. The system instance's, so it runs as root, which chsh and
+# usermod need for another account, after 020/021 have installed zsh earlier
+# in this apply. oh-my-zsh is the user's, in their own 00-linux/130-shell-setup.
+#
+# Only a shell /etc/shells lists: the system's own, never a brew-installed one
+# that a rollback or an uninstall could take away, leaving an account that
+# can't open a session. That is root's `command -v` of it where /etc/shells
+# lists it, or a listed path to the same file -- root's PATH finds Fedora's
+# zsh as /usr/sbin/zsh, the same file as the /usr/bin/zsh /etc/shells names,
+# since /usr/sbin went into /usr/bin -- or else the first one it lists.
+listed_shell() { # $1: zsh or bash
+	local found listed
+	found="$(command -v "$1" || true)"
+	if [ -n "$found" ] && grep -qx "$found" /etc/shells; then
+		echo "$found"
+		return 0
+	fi
+	for listed in $(grep -E "/$1\$" /etc/shells || true); do
+		if [ -n "$found" ] && [ "$listed" -ef "$found" ]; then
+			echo "$listed"
+			return 0
+		fi
+	done
+	if [ -n "$found" ]; then
+		echo "warning: $found not in /etc/shells, using $1 in /etc/shells if exists" >&2
+	fi
+	grep -m1 "/$1\$" /etc/shells || true
+}
+
+SHELL_PATH="$(listed_shell zsh)"
+# If no zsh in /etc/shells, fall back to bash
+if [ -z "$SHELL_PATH" ]; then
+	echo "warning: falling back to bash since zsh isn't available in /etc/shells" >&2
+	SHELL_PATH="$(listed_shell bash)"
+	if [ -z "$SHELL_PATH" ]; then
+		echo "error: no valid shell found in /etc/shells" >&2
+		exit 1
+	fi
+fi
+
+# The passwd entry, what a display manager reads when it starts a session --
+# never $SHELL, which here is root's, and which ~/.profile sets to zsh before
+# exec'ing into it in any case.
+CURRENT_SHELL="$(getent passwd "$TARGET_USER" | cut -d: -f7)"
+
+if [ "$CURRENT_SHELL" = "$SHELL_PATH" ]; then
+	echo "debug: $TARGET_USER's login shell is $SHELL_PATH already" >&2
+	exit 0
+fi
+
+if command -v chsh &>/dev/null; then
+	# The user is named: chsh with none changes root's shell.
+	chsh -s "$SHELL_PATH" "$TARGET_USER"
+	echo "notice: $TARGET_USER's login shell was changed to $SHELL_PATH" >&2
+elif command -v usermod &>/dev/null; then
+	# Atomic hosts have no chsh. It lives in util-linux-user, which isn't in
+	# the Silverblue base, and Universal Blue leaves it out on purpose: you
+	# could chsh into a shell and then roll back to an image that doesn't
+	# ship it, leaving an account that can't open a session. `usermod
+	# --shell` is what they point at instead, and SHELL_PATH is a shell
+	# /etc/shells lists, one the image itself provides.
+	usermod --shell "$SHELL_PATH" "$TARGET_USER"
+	echo "notice: $TARGET_USER's login shell was changed to $SHELL_PATH" >&2
+else
+	# Deliberately not fatal: a shell preference that didn't apply is worth a
+	# warning, not the loss of everything ordered after it in the apply.
+	echo "warning: neither chsh nor usermod usable, leaving $TARGET_USER's login shell at $CURRENT_SHELL" >&2
+fi
