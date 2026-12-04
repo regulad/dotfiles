@@ -290,7 +290,7 @@ def main():
             scoop = render(".chezmoiscripts/00-nt/run_once_after_200-scoop-install.cmd.tmpl", data)
             for gui in ('tinyxnb ^', 'mongodb-compass ^', 'mpv ^', 'ffdec ^', 'autohotkey ^', 'icaros-np', 'portable_config'):
                 assert (gui in scoop) != headless, gui
-            assert 'shasum ^\ndeno ^' in scoop and 'regulad_patched/ltex-ls-plus ^\nlanguagetool-java ^\nnssm\n' in scoop
+            assert 'shasum ^\ndeno ^' in scoop and 'regulad_patched/ltex-ls-plus ^\nregulad_patched/codebook-lsp ^\nlanguagetool-java ^\nnssm\n' in scoop
             fixture(data, "linux", "amd64", "26", headless=headless, populate=True)
             reg = render(".chezmoitemplates/registry-system.reg", data)
             assert ('AutoSelectCertificateForUrls' in reg) != headless
