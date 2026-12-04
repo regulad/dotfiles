@@ -88,6 +88,32 @@ en-US = [
   "ltex-ls-plus",
   "lsp-cli-plus",
   "vscode-ltex-plus",
+  # Video coding, broadcast video and streaming (2026-12-03):
+  "bitstream",   # video coding (ITU-T H.264/H.265): the sequence of bits that makes up a coded video stream
+  "bitstreams",  # plural of bitstream
+  "chrony",      # the chrony project's NTP client and server: keeps a machine's clock synchronized
+  "demux",       # short for demultiplex: split a container, such as MPEG-TS, into its elementary streams
+  "demuxer",     # from demux: the component that demultiplexes a container
+  "demuxers",    # plural of demuxer
+  "EBSP",        # H.264/H.265, encapsulated byte sequence payload: a NAL unit's payload with emulation prevention bytes added
+  "ffprobe",     # FFmpeg's stream inspection tool
+  "genlock",     # broadcast video, "generator lock": locking devices' video timing to a common reference signal
+  "genlocked",   # past participle of genlock
+  "GStreamer",   # freedesktop.org's open source multimedia framework
+  "libobs",      # OBS Studio's core library, which plugins link against
+  "MISB",        # Motion Imagery Standards Board (US NGA): publishes ST 0603 and ST 0604
+  "MISP",        # MISB's Motion Imagery Standards Profile; "MISP time" is its time system, from ST 0603
+  "NALU",        # H.264/H.265, network abstraction layer unit: the units a coded video stream is divided into
+  "NALUs",       # plural of NALU
+  "NVENC",       # NVIDIA's hardware video encoder
+  "OBUs",        # AV1, open bitstream units: AV1's counterpart to NAL units
+  "remux",       # re-multiplex: move streams into another container without re-encoding them
+  "remuxed",     # past tense of remux
+  "remuxing",    # present participle of remux
+  "SEI",         # H.264/H.265, supplemental enhancement information: NAL units carrying metadata, such as ST 0604 time stamps
+  "timecode",    # broadcast video, SMPTE ST 12: a per-frame HH:MM:SS:FF label
+  "timecodes",   # plural of timecode
+  "VUI",         # H.264/H.265, video usability information: an optional part of the SPS that describes timing and display
 ]
 
 # LanguageTool's picky rules, its highest level. Its Level enum also has
