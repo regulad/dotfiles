@@ -1,0 +1,16 @@
+{{ template "posix-preamble-system.sh" . }}
+set -o pipefail
+
+# https://code.visualstudio.com/docs/setup/linux
+# Ubuntu and Debian, off a headless host (system/.chezmoiignore.tmpl). This
+# runs before 021-apt-packages.sh, including in minimal container images.
+# run_once_; it was the user apply's until it moved here, and the system
+# instance keeps state of its own, so a machine that ran it there runs it once
+# more: it writes the same key and list, and apt finds code installed.
+apt-get update -qq
+apt-get install -qq -y ca-certificates curl gnupg
+install -d -m 0755 /etc/apt/keyrings
+curl -fsSL --retry 3 https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor >/etc/apt/keyrings/packages.microsoft.gpg
+echo "deb [arch=amd64,arm64,armhf signed-by=/etc/apt/keyrings/packages.microsoft.gpg] https://packages.microsoft.com/repos/code stable main" >/etc/apt/sources.list.d/vscode.list
+apt update -qq
+apt install -qq -y code

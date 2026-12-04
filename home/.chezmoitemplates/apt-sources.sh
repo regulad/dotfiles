@@ -1,6 +1,6 @@
-# .chezmoidata/apt-sources.toml's repositories, for 00-linux/021-apt-packages:
-# enable_apt_source <name> writes one, before the `apt update` that reads it.
-# Needs sudo; call it after require_sudo. An optional source with nothing
+# .chezmoidata/apt-sources.toml's repositories, for the system instance's
+# 00-linux/021-apt-packages: enable_apt_source <name> writes one, before the
+# `apt update` that reads it. Runs as root. An optional source with nothing
 # published for this host's suite goes into APT_UNPUBLISHED_SOURCES
 # (" <name> <name> ") instead, and its packages are to be left out.
 
@@ -90,7 +90,7 @@ Signed-By: /etc/apt/keyrings/$key
 		fi
 		APT_UNPUBLISHED_SOURCES="$APT_UNPUBLISHED_SOURCES$name "
 		if [ -e "$list_file" ]; then
-			sudo rm -f "$list_file"
+			rm -f "$list_file"
 			echo "notice: removed $list_file, as no channel of $name has published anything for Ubuntu ${VERSION_CODENAME:-(no codename)}" >&2
 		fi
 		echo "notice: no channel of $name has published packages for Ubuntu ${VERSION_CODENAME:-(no codename)}, so this host goes without them" >&2
@@ -98,20 +98,20 @@ Signed-By: /etc/apt/keyrings/$key
 	fi
 	wanted="# Written by chezmoi from .chezmoidata/apt-sources.toml; edits here are lost.
 $wanted"
-	sudo install -d -m 755 /etc/apt/keyrings
+	install -d -m 755 /etc/apt/keyrings
 	for key in $keys; do
 		key_file="/etc/apt/keyrings/$key"
 		if [ "$(cat "$key_file" 2>/dev/null)" != "$(apt_source_key "$key")" ]; then
-			apt_source_key "$key" | sudo tee "$key_file" >/dev/null
-			sudo chmod 644 "$key_file"
+			apt_source_key "$key" >"$key_file"
+			chmod 644 "$key_file"
 			echo "notice: installed $name's signing key ($key_file)" >&2
 		fi
 	done
 	if [ "$(cat "$list_file" 2>/dev/null)" = "$(printf '%s' "$wanted")" ]; then
 		echo "debug: $list_file is up to date" >&2
 	else
-		printf '%s' "$wanted" | sudo tee "$list_file" >/dev/null
-		sudo chmod 644 "$list_file"
+		printf '%s' "$wanted" >"$list_file"
+		chmod 644 "$list_file"
 		echo "notice: wrote $list_file ($(printf '%s' "$wanted" | sed -n 's|^URIs: .*/||p' | tr '\n' ' ' | sed 's/ $//'))" >&2
 	fi
 }

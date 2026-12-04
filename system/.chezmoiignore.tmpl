@@ -24,3 +24,26 @@
 .chezmoiscripts/00-linux/004-wsl-binfmt-interop.sh
 .chezmoiscripts/00-linux/006-wsl-gpu.sh
 {{- end }}
+
+# Only one package manager's scripts per distribution, as in home/'s: dnf's on
+# package-mode Fedora (Bluefin's image says ID=bluefin, and its /usr is
+# read-only), apt's on Ubuntu and Debian.
+{{- if eq .chezmoi.os "linux" }}
+{{-   if ne .chezmoi.osRelease.id "fedora" }}
+.chezmoiscripts/00-linux/010-fedora.sh
+.chezmoiscripts/00-linux/012-vscode-dnf-repo.sh
+.chezmoiscripts/00-linux/020-dnf-packages.sh
+{{-   end }}
+{{-   if not (or (eq .chezmoi.osRelease.id "ubuntu") (eq .chezmoi.osRelease.id "debian")) }}
+.chezmoiscripts/00-linux/011-vscode-apt-repo.sh
+.chezmoiscripts/00-linux/021-apt-packages.sh
+{{-   end }}
+{{- end }}
+
+# Head: VS Code's repository and package (011 on apt, 012 on dnf) stay off a
+# headless host, as the user's 160, which installs its extensions, does
+# (home/'s .chezmoiignore.tmpl). WSL is never headless.
+{{- if .useHeadless }}
+.chezmoiscripts/00-linux/011-vscode-apt-repo.sh
+.chezmoiscripts/00-linux/012-vscode-dnf-repo.sh
+{{- end }}

@@ -1,13 +1,13 @@
-{{ template "posix-preamble.sh" . }}
+{{ template "posix-preamble-system.sh" . }}
 {{ template "fedora-packages.sh" . }}
 # Package-mode Fedora's packages, with dnf: every entry of
 # .chezmoidata/fedora-packages.toml this host takes (FEDORA_DNF_PACKAGES), the
 # list an atomic Fedora takes the same entries from with brew
 # (022-brew-packages) and rpm-ostree (02-bluefin/020-rpm-ostree-packages).
-# Masked on Bluefin (.chezmoiignore.tmpl): there is no dnf transaction to be
-# had against a read-only /usr.
+# Masked on Bluefin (system/.chezmoiignore.tmpl): there is no dnf transaction
+# to be had against a read-only /usr. The system instance's, so it runs as
+# root, before the user apply and its brew.
 
-require_sudo "dnf package installation"
 # Since WSL 3.0.2 (a pre-release; 3.0.3 is the first stable one), WSL
 # bind-mounts a perf built for its own kernel read-only over /usr/bin/perf,
 # from its system disk (/dev/sdb[/<kernel>/perf/bin/perf]). It came with
@@ -52,11 +52,11 @@ if [ "$IS_WSL" -eq 1 ] && wsl_version_at_least 3.0.2.0 && mountpoint -q /usr/bin
 	if [ "$(cat "$WSL_PERF_DROPIN" 2>/dev/null)" = "$wsl_perf_conf" ]; then
 		echo "debug: dnf already excludes perf, which WSL mounts over /usr/bin/perf" >&2
 	else
-		printf '%s\n' "$wsl_perf_conf" | sudo tee "$WSL_PERF_DROPIN" >/dev/null
+		printf '%s\n' "$wsl_perf_conf" >"$WSL_PERF_DROPIN"
 		echo "notice: WSL mounts its own perf over /usr/bin/perf, so dnf now excludes the perf package ($WSL_PERF_DROPIN)" >&2
 	fi
 elif [ -f "$WSL_PERF_DROPIN" ]; then
-	sudo rm -f "$WSL_PERF_DROPIN"
+	rm -f "$WSL_PERF_DROPIN"
 	echo "notice: removed $WSL_PERF_DROPIN (WSL ${wsl_version:-version unknown}, not 3.0.2+ with perf mounted over /usr/bin/perf); dnf upgrades the perf package again" >&2
 fi
 
@@ -77,13 +77,13 @@ for pkg in "${FEDORA_DNF_ERASING_PACKAGES[@]}"; do
 	fi
 done
 FEDORA_DNF_ERASING_PACKAGES=("${published[@]}")
-sudo dnf group install -q -y "development-tools"
-sudo dnf install -q -y "${FEDORA_DNF_PACKAGES[@]}"
+dnf group install -q -y "development-tools"
+dnf install -q -y "${FEDORA_DNF_PACKAGES[@]}"
 # Each allowErasing entry in a transaction of its own, so --allowerasing
 # applies to it alone and can't silently erase something else to satisfy the
 # main one (ffmpeg: see its entry).
 for pkg in "${FEDORA_DNF_ERASING_PACKAGES[@]}"; do
-	sudo dnf install -q -y --allowerasing "$pkg"
+	dnf install -q -y --allowerasing "$pkg"
 done
 
-sudo dnf upgrade --refresh -y
+dnf upgrade --refresh -y
