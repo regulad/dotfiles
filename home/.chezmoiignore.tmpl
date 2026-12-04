@@ -413,10 +413,11 @@ Library
 # is not thrown away and recreated, and re-registering it as a fresh ephemeral
 # node on every boot would be actively wrong.
 #
-# Hardware hosts still get tailscale itself, from 090-tailscale.sh. What they do
-# not get is this unit, the auth key that arms it, or the operator delegation
-# that lets a --user unit drive the daemon -- that last one is a privilege
-# decision that belongs to whoever administers the machine.
+# Hardware hosts still get tailscale itself, from the system instance's
+# 090-tailscale. What they do not get is this unit, the auth key that arms it,
+# or the operator delegation that lets a --user unit drive the daemon -- that
+# last one is a privilege decision that belongs to whoever administers the
+# machine.
 #
 # Container detection also includes WSL:
 # systemd-detect-virt reports "wsl" for a genuine WSL distro *and* for a docker
