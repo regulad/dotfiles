@@ -235,6 +235,11 @@
        Windows it stays classic regardless. */}}
   "tui": "fullscreen",
   "theme": "auto",
+{{- /* Vim mode keeps what dd, yy, x and the rest yank or delete in its own
+       register, never the system clipboard, and no setting changes that
+       (Claude Code 2.1.332): https://github.com/anthropics/claude-code/issues/104828.
+       Neovim, in VS Code too, and Vim use the system clipboard (init.lua,
+       .vimrc). */}}
   "editorMode": "vim",
 {{- /* Claude Code's default, pinned: Syncthing's claude folder
        (.chezmoidata/syncthing.toml) carries each machine's transcript sweep to
