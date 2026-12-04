@@ -1,6 +1,6 @@
-{{ template "posix-preamble.sh" . }}
+{{ template "posix-preamble-system.sh" . }}
 # /tmp as a tmpfs inside a WSL instance (masked outside a genuine WSL distro in
-# .chezmoiignore), through systemd's own tmp.mount.
+# system/.chezmoiignore.tmpl), through systemd's own tmp.mount.
 #
 # Fedora 44 and Ubuntu 26.04 both ship upstream's tmp.mount and pull it into
 # local-fs.target, so a native install already has /tmp on a tmpfs. The WSL
@@ -23,7 +23,10 @@
 #
 # run_once_: the mask lives in the instance's own /etc and nothing puts it
 # back, and a deliberate `systemctl mask tmp.mount` afterwards is left alone. A
-# failure exits non-zero, so the next apply tries again.
+# failure exits non-zero, so the next apply tries again. It was the user
+# apply's until it moved here, and the system instance keeps state of its own,
+# so an instance that ran it there runs it once more, finds the mask gone and
+# local-fs.target's wants in place, and changes nothing.
 if [ "$IS_WSL" -ne 1 ]; then
 	echo "notice: not a WSL session, leaving /tmp alone" >&2
 	exit 0
@@ -43,17 +46,15 @@ fi
 
 # A runtime mask (masked-runtime, in /run) is gone at the next boot anyway.
 if [ "$(systemctl is-enabled tmp.mount 2>/dev/null || true)" = masked ]; then
-	require_sudo "unmasking tmp.mount"
 	echo "notice: unmasking tmp.mount" >&2
-	sudo systemctl unmask tmp.mount
+	systemctl unmask tmp.mount
 fi
 
 # Both distributions have local-fs.target want it, which `systemctl show`
 # reports once the mask is gone; one that does not gets the same link in /etc.
 if ! systemctl show -p WantedBy -p RequiredBy --value tmp.mount | tr ' ' '\n' | grep -qx local-fs.target; then
-	require_sudo "adding tmp.mount to local-fs.target"
 	echo "notice: adding tmp.mount to local-fs.target's wants" >&2
-	sudo systemctl add-wants local-fs.target tmp.mount
+	systemctl add-wants local-fs.target tmp.mount
 fi
 
 if [ "$(findmnt -no FSTYPE --mountpoint /tmp 2>/dev/null)" = tmpfs ]; then

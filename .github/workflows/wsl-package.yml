@@ -168,8 +168,8 @@ jobs:
           # the WSLg X11 socket WSL binds at /tmp/.X11-unix, but WSL has bound
           # it again after tmp.mount since 1.0.3 (the wslg.service its
           # generator writes), and the floor here is 3.0.1. Instances imported
-          # from a tarball that masked it are unmasked by
-          # 00-linux/003-wsl-tmp-tmpfs.
+          # from a tarball that masked it are unmasked by the system
+          # instance's 00-linux/003-wsl-tmp-tmpfs.
           for unit in \
               systemd-firstboot.service \
               systemd-resolved.service \
@@ -468,6 +468,15 @@ jobs:
           # has to see the state it sees today.
           state="$root$home/.config/chezmoi/chezmoistate.boltdb"
           sudo cp -p "$state" "$work/chezmoistate.boltdb"
+          # The same for the system instance's (docs/system-instance.md),
+          # which the user apply's 000-system runs as root, and which holds
+          # the WSL steps that need root. The image's build has applied it,
+          # unless something skipped it; without a state to go back to, the
+          # one made here goes.
+          system_state="$root/var/lib/dotfiles/chezmoistate.boltdb"
+          if sudo test -e "$system_state"; then
+            sudo cp -p "$system_state" "$work/system-chezmoistate.boltdb"
+          fi
 
           # The Dockerfiles' init, answered again (--prompt) with Headless
           # false: the image's config says true, and a WSL instance is always
@@ -520,6 +529,11 @@ jobs:
           echo "WSL apply finished in $(( ($(date +%s) - started) / 60 )) min"
 
           sudo cp -p "$work/chezmoistate.boltdb" "$state"
+          if sudo test -e "$work/system-chezmoistate.boltdb"; then
+            sudo cp -p "$work/system-chezmoistate.boltdb" "$system_state"
+          else
+            sudo rm -f "$system_state"
+          fi
           # The Dockerfiles end their apply the same way.
           if sudo test -d "$root$home/.cache"; then
             sudo find "$root$home/.cache" -mindepth 1 -delete

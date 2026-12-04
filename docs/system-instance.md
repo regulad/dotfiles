@@ -68,7 +68,7 @@ What was tested on 2026-12-04, with the first step built, in throwaway `fedora:4
 - **The machine ID:** installing systemd writes one, so today's images probably all carry the same ID; only the WSL tarballs blank it.
   - `/etc/machine-id` becomes a symlink to an empty `/var/lib/machine-id/machine-id` on a named volume. systemd wrote the ID through it, and it survived recreating the container (tested 2026-11-27).
   - A bind mount works only if the empty file exists first.
-- **The chroot apply in `wsl-package`** runs the system instance too, without the skip, since the WSL steps are system steps. It saves and restores the system state file as it does the user's.
+- **The chroot apply in `wsl-package`** runs the system instance too, without the skip, since the WSL steps are system steps. It saves and restores the system state file as it does the user's: done with the WSL steps' move, so that they run for real at the instance's first boot.
 - **No change** for `oobe.sh`, `wsl-update` and `macos-apply.yml`: each runs a full apply, which includes the system step.
 
 ## What moves
@@ -81,7 +81,7 @@ Script names are under `.chezmoiscripts/`.
   - `004-emudhra-distrust` and `140-ca-certs`. The latter reads the CA from the source (`dot_x509/ca`) instead of `~/.x509/ca`, which the user apply deploys only after it. Moved.
   - `020-dnf-packages` with its repositories (Adoptium included), and `010-fedora`'s RPM Fusion.
   - `011` and `012`, the VS Code repositories.
-  - The WSL steps: `003` `tmp.mount`, `004` `binfmt` and `006` the GPU.
+  - The WSL steps: `003` `tmp.mount`, `004` `binfmt` and `006` the GPU. Moved.
 - **Splits** (what stays with the user is named):
   - `021-apt-packages`: `rustup` stays.
   - `024-sudo-ws`: its probe of the user's `sudo` stays, and the system half checks `sudoers` instead.

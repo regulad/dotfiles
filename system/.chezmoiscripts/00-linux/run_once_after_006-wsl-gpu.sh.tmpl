@@ -1,5 +1,4 @@
-#!/bin/bash -e
-
+{{ template "posix-preamble-system.sh" . }}
 # libva needs to use the `drm` display to work under WSLg, but applications may not set it.
 # for vainfo, can be forced with `vainfo --display drm`
 #
@@ -9,15 +8,21 @@
 # below therefore has an ExecCondition, so systemd skips it on such a kernel
 # rather than failing it on every boot, and the steps here that need the
 # module or its device nodes are guarded the same way.
+#
+# WSL-only through system/.chezmoiignore.tmpl. run_once_; it was the user
+# apply's until it moved here, and the system instance keeps state of its own,
+# so an instance that ran it there runs it once more: it writes the same unit,
+# finds the groups and the user's membership in place, and warns about a
+# re-login again.
 if /usr/sbin/modinfo -n vgem >/dev/null 2>&1; then
 	HAS_VGEM=1
-	sudo modprobe vgem
+	modprobe vgem
 else
 	HAS_VGEM=0
 	echo "notice: this WSL kernel ($(uname -r)) has no vgem module; vgem.service will be skipped until one does" >&2
 fi
 
-sudo tee /etc/systemd/system/vgem.service >/dev/null <<'EOF'
+cat >/etc/systemd/system/vgem.service <<'EOF'
 [Unit]
 Description=Load vgem for WSL GPU support
 After=multi-user.target
@@ -35,7 +40,7 @@ RemainAfterExit=yes
 WantedBy=multi-user.target
 EOF
 
-sudo systemctl enable vgem.service
+systemctl enable vgem.service
 
 # GALLIUM_DRIVER=d3d12 and LIBVA_DRIVER_NAME=d3d12 used to be appended to
 # /etc/environment here. That reached login shells (pam_env, .commonprofile)
@@ -44,7 +49,7 @@ sudo systemctl enable vgem.service
 # Editing this script made it run once more, and that run takes out the lines
 # an earlier one added.
 if [ -f /etc/environment ]; then
-	sudo sed -i -e '/^GALLIUM_DRIVER=d3d12$/d' -e '/^LIBVA_DRIVER_NAME=d3d12$/d' /etc/environment
+	sed -i -e '/^GALLIUM_DRIVER=d3d12$/d' -e '/^LIBVA_DRIVER_NAME=d3d12$/d' /etc/environment
 fi
 
 # The groups come with packages, not the base system: the Ubuntu image has had
@@ -52,15 +57,16 @@ fi
 # a headless image (the WSL images are built from one) leaves those out, while
 # this runs before 021 anyway. So make them first, as system groups.
 for g in render video; do
-	getent group "$g" >/dev/null || sudo groupadd --system "$g"
+	getent group "$g" >/dev/null || groupadd --system "$g"
 done
 
 # Align the render/video GIDs with vgem's device nodes; without the module
 # there are no nodes to align with (an earlier run on a vgem kernel has
 # already done it on existing distros).
 if [ "$HAS_VGEM" -eq 1 ]; then
-	sudo groupmod -g "$(stat -c '%g' /dev/dri/renderD128)" render
-	sudo groupmod -g "$(stat -c '%g' /dev/dri/card0)" video
+	groupmod -g "$(stat -c '%g' /dev/dri/renderD128)" render
+	groupmod -g "$(stat -c '%g' /dev/dri/card0)" video
 fi
-for g in render video; do sudo usermod -aG "$g" "$USER"; done
-echo "warning: re-login may be required" >&2
+# The user the apply is for, from the system preamble: this runs as root.
+for g in render video; do usermod -aG "$g" "$TARGET_USER"; done
+echo "warning: $TARGET_USER may have to log in again to be in render and video" >&2
