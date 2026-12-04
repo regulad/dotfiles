@@ -20,6 +20,7 @@ What it gets:
   - No `--working-tree`: chezmoi looks for `.chezmoiroot` in the `--source` directory itself, so the top's, which names `home/`, doesn't redirect `system/`.
   - No `--cache`: root's chezmoi made no cache directory while applying the empty instance.
   - `HOME` is root's, set through `env`, as macOS's `sudo` keeps the user's.
+  - `--force` only where no one could answer chezmoi's question about a target changed outside it: when `CI` is set (GitHub Actions sets `CI=true`), and when standard input is not a terminal, as in an image build or `wsl-package`'s chroot. Elsewhere, chezmoi asks on the user's terminal, which `sudo` hands on, as the user apply does (Parker's decision, 2026-12-04).
 - **Config and state** live in `/var/lib/dotfiles/` on Linux and `/var/db/dotfiles/` on macOS: `chezmoi.toml` and `chezmoistate.boltdb`, root's alone. A `chezmoi diff` or `verify` of the instance takes the same `--source`, `--destination`, `--config` and `--persistent-state`, under `sudo`.
 - **Its data:** `.chezmoitemplates/machine-facts.json` prints the machine facts as a JSON object, which both `home/.chezmoi.toml.tmpl` and `system/.chezmoi.toml.tmpl` read with `includeTemplate` and write under `[data]` by the same names. The system config asks nothing. What only the user apply knows comes from the 000 script, through `sudo env`:
   - the target user, home, UID and GID, as `.system.user`, `.system.home`, `.system.uid` and `.system.gid`;
