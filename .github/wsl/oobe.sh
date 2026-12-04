@@ -86,8 +86,8 @@ ensure_windows_drive() {
 # The Windows profile is found by glob rather than by asking Windows for
 # %USERPROFILE%: that would need interop, and interop is exactly what is
 # unreliable at this point in a fresh instance -- the WSLInterop binfmt
-# registration races systemd-binfmt, which is what 004-wsl-binfmt-interop.sh
-# fixes, and that has not run yet on a first boot.
+# registration races systemd-binfmt, which is what the system instance's
+# 004-wsl-binfmt-interop.sh fixes, and that has not run yet on a first boot.
 find_bwrc() {
     local candidate matches=() home
     home="$(getent passwd "$DISTRO_UID" | cut -d: -f6)"
@@ -219,7 +219,8 @@ set -u
 
 # runuser -l starts a fresh login environment, which drops WSL's own exports.
 # WSL_DISTRO_NAME has to survive: .chezmoiignore keys the WSL-only scriptlets
-# (004-wsl-binfmt-interop, 006-wsl-gpu, 007-ssh-agent-relay) off it, and the
+# (007-ssh-agent-relay, and through 000-system the system instance's
+# 004-wsl-binfmt-interop and 006-wsl-gpu) off it, and the
 # posix preamble uses it to tell a real WSL session apart from a container --
 # systemd-detect-virt reports "wsl" for both.
 export WSL_DISTRO_NAME

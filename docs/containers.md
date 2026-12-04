@@ -37,6 +37,6 @@ Docker Desktop goes from both platforms, and podman from macOS, each once and wi
 
 ## Known upstream issues (2026-10)
 
-- WSL 3.0.1: [#41739](https://github.com/microsoft/WSL/issues/41739) makes `binfmt_misc` read-only, so `systemd-binfmt` can fail in distros (compare `00-linux/004-wsl-binfmt-interop`).
+- WSL 3.0.1: [#41739](https://github.com/microsoft/WSL/issues/41739) makes `binfmt_misc` read-only, so `systemd-binfmt` can fail in distros (compare the system instance's `00-linux/004-wsl-binfmt-interop`).
 - apple/container on macOS 27: [#2275](https://github.com/apple/container/issues/2275) (every command hangs when `pfd` is unresponsive) and [#2335](https://github.com/apple/container/issues/2335) (starting a container can break host IPv4).
 - socktainer: compose re-runs with `platform:` ([#399](https://github.com/socktainer/socktainer/issues/399)) and recreate ([#385](https://github.com/socktainer/socktainer/issues/385)).

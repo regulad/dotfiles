@@ -14,3 +14,13 @@
 {{- if ne .chezmoi.os "linux" }}
 .chezmoiscripts/00-linux/*
 {{- end }}
+
+# The WSL steps, in a genuine WSL instance alone, keyed as in home/'s
+# .chezmoiignore.tmpl on WSL_DISTRO_NAME, which only WSL's own session
+# bootstrap sets (`uname -r` is the same in a container on a WSL2-backed
+# Docker host). sudo strips it; the user apply's 000-system passes it on.
+{{- if eq (env "WSL_DISTRO_NAME") "" }}
+.chezmoiscripts/00-linux/003-wsl-tmp-tmpfs.sh
+.chezmoiscripts/00-linux/004-wsl-binfmt-interop.sh
+.chezmoiscripts/00-linux/006-wsl-gpu.sh
+{{- end }}
