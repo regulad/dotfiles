@@ -1,8 +1,8 @@
 # The system instance
 
-A plan, not built yet: everything the POSIX hookscripts do as root moves into a second chezmoi instance, `system/`, applied as root to `/` on Linux and macOS. Windows keeps its hookscripts, since its system work is registry, services and scheduled tasks rather than files.
+Being built: everything the POSIX hookscripts do as root moves into a second chezmoi instance, `system/`, applied as root to `/` on Linux and macOS. Windows keeps its hookscripts, since its system work is registry, services and scheduled tasks rather than files.
 
-Parker decided it on 2026-11-27, in a Claude Code session on the Fedora machine (`adfb9c55`) that tested the mechanics below, and settled the open questions on 2026-12-04. The map of what moves was redone against `51e3e50` on 2026-12-04. The code waits on other work.
+Parker decided it on 2026-11-27, in a Claude Code session on the Fedora machine (`adfb9c55`) that tested the mechanics below, and settled the open questions on 2026-12-04. The map of what moves was redone against `51e3e50` on 2026-12-04. The first step of the [landing](#landing) was built on 2026-12-04: the instance exists, still empty, and every user apply runs it.
 
 What it gets:
 
@@ -12,28 +12,31 @@ What it gets:
 
 ## Design
 
-- **The source** is `system/`, beside `home/` at the repository's top, which `.chezmoiroot` keeps out of the user apply. It shares `home/.chezmoidata` and `home/.chezmoitemplates` through symlinks of the same names, and reads the source files it needs from `home/` with `include`: the apt and RPM keys (Adoptium's included), `dot_x509/ca` and the rsa3072 public key.
-- **`run_before_000-system`,** in `00-linux` and `00-macos` from one shared partial, applies it at the start of every user apply, unless `DOTFILES_SKIP_SYSTEM` is set:
+- **The source** is `system/`, beside `home/` at the repository's top, which `.chezmoiroot` keeps out of the user apply. It shares `home/.chezmoidata` and `home/.chezmoitemplates` through git symlinks of the same names (a Windows checkout, with `core.symlinks` off, has them as text files, which nothing there reads), and reads the source files it needs from `home/` with `include`: the apt and RPM keys (Adoptium's included), `dot_x509/ca` and the rsa3072 public key.
+- **`run_before_000-system`,** in `00-linux` and `00-macos`, both from `.chezmoitemplates/system-apply.sh`, applies it at the start of every user apply, before any of the user's files are written. It takes one `sudo`, in which `sh` makes the state directory and becomes `chezmoi apply --init` with `--source <workingTree>/system --destination /` and the instance's own `--config` and `--persistent-state`. A failed system apply stops the user apply. It steps aside:
+  - with a `debug:` line when `DOTFILES_SKIP_SYSTEM` is set to anything;
+  - with a `warning:` when the user can't `sudo`, so that such a machine still gets its user apply.
+- **Its flags,** as tested on 2026-12-04:
+  - No `--working-tree`: chezmoi looks for `.chezmoiroot` in the `--source` directory itself, so the top's, which names `home/`, doesn't redirect `system/`.
+  - No `--cache`: root's chezmoi made no cache directory while applying the empty instance.
+  - `HOME` is root's, set through `env`, as macOS's `sudo` keeps the user's.
+- **Config and state** live in `/var/lib/dotfiles/` on Linux and `/var/db/dotfiles/` on macOS: `chezmoi.toml` and `chezmoistate.boltdb`, root's alone. A `chezmoi diff` or `verify` of the instance takes the same `--source`, `--destination`, `--config` and `--persistent-state`, under `sudo`.
+- **Its data:** `.chezmoitemplates/machine-facts.json` prints the machine facts as a JSON object, which both `home/.chezmoi.toml.tmpl` and `system/.chezmoi.toml.tmpl` read with `includeTemplate` and write under `[data]` by the same names. The system config asks nothing. What only the user apply knows comes from the 000 script, through `sudo env`:
+  - the target user, home, UID and GID, as `.system.user`, `.system.home`, `.system.uid` and `.system.gid`;
+  - `useHeadless`, a prompt in the user's config, which keeps its name at the top of `[data]`, where the partials both instances share look for it;
+  - `WSL_DISTRO_NAME`, which `sudo` strips, and which forces `useHeadless` off on WSL;
+  - `.system.isImage`, which only the image builds' system layer will set.
 
-  ```sh
-  sudo env <data> "{{ .chezmoi.executable }}" apply --init \
-    --source <workingTree>/system --destination / \
-    --config <state dir>/chezmoi.toml --persistent-state <state dir>/chezmoistate.boltdb
-  ```
-
-- **Config and state** live in `/var/lib/dotfiles/` on Linux and `/var/db/dotfiles/` on macOS.
-- **Its data:** `system/.chezmoi.toml.tmpl` takes the machine facts from a partial it shares with `home/.chezmoi.toml.tmpl` (that file's machine facts, which end before its two prompts), through `includeTemplate`. Under a `[data.system]` table, it adds what only the user apply knows, passed by the 000 script through `sudo env`:
-  - the target user, home, UID and GID;
-  - `useHeadless`, which is a prompt in the user's config;
-  - `WSL_DISTRO_NAME`, which `sudo` strips, and which forces `useHeadless` off on WSL.
+  The config template names the variables and fails without them: applying the instance by hand takes the 000 script's environment.
 - **No secrets:** no system step uses Bitwarden or age.
 - **The preamble splits** into a shared core of detection (the OS floors, `IS_WSL`, `CONTAINERIZED`, `IS_ATOMIC`), the user preamble (brew, the `$HOME` paths, `can_sudo` and `require_sudo`) and a system preamble. Today's refuses to run as root.
 - **System work, in chezmoi's terms:**
   - A plain file is an ordinary entry, created as root. A `sudoers` drop-in is `private_readonly_` (0400), checked with `visudo -c`.
+  - A directory is an entry too, and chezmoi sets an existing one's mode to its own: 0755, or 0700 with `private_`. A 0750 directory became 0755 in the 2026-12-04 test. Fedora's `/etc/sudoers.d` is 0750: the directory that holds the drop-ins takes `private_`, which makes it 0700, or it opens to 0755.
   - An edit to a file the OS owns (`/etc/shells`, `pam.d`, `/etc/environment`, `/etc/fstab`, `/etc/ssl/cert.pem`) is a `modify_` script.
   - An action (packages, repositories, trust stores, `chsh`, `rpm-ostree`) is a `run_onchange_` script that hashes what it depends on.
   - A systemd mask is a `symlink_` entry pointing at `/dev/null`.
-  - An entry only images get (the `sshd` drop-ins, the host-key unit, the masks, the machine ID's symlink) is gated on `isImage` in the instance's `.chezmoiignore`.
+  - An entry only images get (the `sshd` drop-ins, the host-key unit, the masks, the machine ID's symlink) is gated on `.system.isImage` in `system/.chezmoiignore.tmpl`.
 - **Template gates apply here too:** a `system/` template never gates on whether something the user apply installs exists yet (AGENTS.md, "Template gates").
 
 What was tested on 2026-11-27:
@@ -42,6 +45,14 @@ What was tested on 2026-11-27:
 - `modify_`, `symlink_` and `run_onchange_` in the second instance.
 - `apply --init` re-rendering its config.
 - The nested apply from a `run_before` script, with separate state files, and its skip on `DOTFILES_SKIP_SYSTEM`.
+
+What was tested on 2026-12-04, with the first step built, in throwaway `fedora:45` (`sudo` 1.9.17, chezmoi 2.73.0) and `ubuntu:26.04` (`sudo-rs` 0.2.13, chezmoi 2.74.2) containers, as a user with passwordless `sudo`:
+
+- The 000 script, with and without a `.git` directory in the source, and its skip.
+- No prompt, with no TTY and standard input from `/dev/null`; the user's config and state untouched.
+- The shared data and partials from an entry in `system/`.
+- The config's refusals of a missing or malformed variable, and `WSL_DISTRO_NAME` turning `useHeadless` off.
+- The directory modes above.
 
 ## Images
 
@@ -121,7 +132,7 @@ Script names are under `.chezmoiscripts/`.
 
 One series of commits, in this order:
 
-1. `system/` and the 000 script.
+1. `system/` and the 000 script. Done.
 2. The preamble split.
 3. The script moves, one area at a time.
 4. The Dockerfile layers and the image-only entries.
