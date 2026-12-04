@@ -1,0 +1,56 @@
+{{ template "posix-preamble-system.sh" . }}
+# The login shell of the user the apply is for: zsh, or bash where /etc/shells
+# lists no zsh. The system instance's, so it runs as root, which chsh needs
+# for another account without asking for a password. oh-my-zsh is the user's,
+# in their own 00-macos/130-shell-setup.
+#
+# Only a shell /etc/shells lists, as macOS ships it: /bin/zsh, never brew's,
+# which nothing here adds there. That is root's `command -v` of it where
+# /etc/shells lists it, or a listed path to the same file, or else the first
+# one it lists.
+listed_shell() { # $1: zsh or bash
+	local found listed
+	found="$(command -v "$1" || true)"
+	if [ -n "$found" ] && grep -qx "$found" /etc/shells; then
+		echo "$found"
+		return 0
+	fi
+	for listed in $(grep -E "/$1\$" /etc/shells || true); do
+		if [ -n "$found" ] && [ "$listed" -ef "$found" ]; then
+			echo "$listed"
+			return 0
+		fi
+	done
+	if [ -n "$found" ]; then
+		echo "warning: $found not in /etc/shells, using $1 in /etc/shells if exists" >&2
+	fi
+	grep -m1 "/$1\$" /etc/shells || true
+}
+
+SHELL_PATH="$(listed_shell zsh)"
+# If no zsh in /etc/shells, fall back to bash
+if [ -z "$SHELL_PATH" ]; then
+	echo "warning: falling back to bash since zsh isn't available in /etc/shells" >&2
+	SHELL_PATH="$(listed_shell bash)"
+	if [ -z "$SHELL_PATH" ]; then
+		echo "error: no valid shell found in /etc/shells" >&2
+		exit 1
+	fi
+fi
+
+# The account's own record in Directory Services, not $SHELL: here that is
+# root's, and the user's says only what their shell was started with.
+CURRENT_SHELL="$(dscl . -read "/Users/$TARGET_USER" UserShell 2>/dev/null | awk '$1 == "UserShell:" { print $2 }')"
+
+if [ "$CURRENT_SHELL" = "$SHELL_PATH" ]; then
+	echo "debug: $TARGET_USER's login shell is $SHELL_PATH already" >&2
+	exit 0
+fi
+
+if ! command -v chsh &>/dev/null; then
+	echo "error: chsh not found, could not set $TARGET_USER's login shell" >&2
+	exit 1
+fi
+# The user is named: chsh with none changes root's shell.
+chsh -s "$SHELL_PATH" "$TARGET_USER"
+echo "notice: $TARGET_USER's login shell was changed to $SHELL_PATH (was ${CURRENT_SHELL:-unknown})" >&2

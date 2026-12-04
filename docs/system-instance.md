@@ -87,7 +87,7 @@ Script names are under `.chezmoiscripts/`.
   - `024-sudo-ws`: all of it. Its probe of the user's `sudo` runs as the user, from root (`runuser`, in a session with no terminal and no agent), where `sudo -n` passes only on a `NOPASSWD` rule rather than always. Moved.
   - `025-pam-sudo-rssh`: the agent test stays, as it needs the user's session; the probes run as the user from root, as `024`'s does. Moved.
   - `090-tailscale`: installing Tailscale and setting its operator move; the probe of its preferences stays.
-  - `130-shell-setup`: `chsh` and `usermod` move, for the target user from data; `oh-my-zsh` stays.
+  - `130-shell-setup`: `chsh` and `usermod` move, for the target user from data, after the packages that install zsh; `oh-my-zsh` stays. Moved.
   - `170-firefox-policies`: the flatpak `--user` path stays.
   - `005-homebrew`: the system pre-creates the prefix, owned by the user, and installing Homebrew stays.
   - `01-fedora/020-flatpak-packages`: its system list may move.
@@ -112,7 +112,7 @@ Script names are under `.chezmoiscripts/`.
   - `170` the Firefox policies, which become `/Library/Preferences/org.mozilla.firefox` (decided 2026-12-04). Mozilla documents that location for Macs without MDM. It needs no Firefox installed, and cask upgrades no longer wipe the policies.
 - **Splits:**
   - `005` and `006`: the prefix layout and `launchctl config` move; installing Homebrew stays.
-  - `130`: `chsh` moves, reading the target user's shell with `dscl` rather than `$SHELL`.
+  - `130`: `chsh` moves, reading the target user's shell with `dscl` rather than `$SHELL`; `oh-my-zsh` stays. Moved.
   - `018` and `019`: `podman-mac-helper`, and Docker Desktop's leftovers outside `~`.
 
 <!-- LTeX: rules#=EN_REPEATEDWORDS -->
