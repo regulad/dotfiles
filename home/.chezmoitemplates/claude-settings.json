@@ -212,11 +212,16 @@
        out: it runs Claude Code's own helpers, such as WebFetch's page reader.
        Neither key takes max. The merge puts these back on every apply, over
        a level saved with /effort; a level for one session (`s` in /effort,
-       or --effort) is unaffected. */ -}}
+       or --effort) is unaffected.
+
+       Each entry also compacts at the window Claude Code tunes for its model
+       ("auto", v2.1.288 and later), which only modelSettings takes: the
+       top-level autoCompactWindow is a token count. /autocompact saves here
+       too, and the next apply puts "auto" back. */ -}}
 {{- $effort := "xhigh" -}}
 {{- $modelSettings := dict -}}
 {{- range list "claude-fable-5-2" "claude-opus-5-5" "claude-sonnet-5-5" -}}
-{{-   $_ := set $modelSettings . (dict "effortLevel" $effort) -}}
+{{-   $_ := set $modelSettings . (dict "effortLevel" $effort "autoCompactWindow" "auto") -}}
 {{- end }}
   "effortLevel": {{ $effort | toJson }},
   "modelSettings": {{ $modelSettings | toJson }},
