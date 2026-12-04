@@ -56,3 +56,30 @@ LTeX+ parses MDX as Markdown (its "Basic" support, since 18.3.0): Markdown's mar
 - **ESM.** Each `import` or `export` paragraph reaches LanguageTool as a sentence. `ltex.toml`'s `hiddenFalsePositives` hides the rules that fire on such code, in sentences that start with `import` or `export`. A full stop inside a string, as in `description: 'How to set things up.'`, ends LanguageTool's sentence there, and what follows it in the same paragraph is checked as prose again; a blank line after that statement puts the next one in a sentence of its own.
 - **Components.** A JSX element written over several lines with no blank line inside is one HTML block to the parser, and the prose inside it is not checked.
 - **Magic comments.** `<!-- LTeX: … -->` is a syntax error in MDX, and LTeX+ does not read `{/* LTeX: … */}`. Markdown's other form, `[comment]: <> "LTeX: enabled=false"` (a link reference definition), works in MDX: LTeX+ honors it, and MDX 3.1.1 compiles it to nothing.
+
+## Codebook
+
+[Codebook](https://github.com/blopker/codebook) checks the spelling of the names code defines: the functions, types, parameters, fields, variables, constants, and modules a program declares, split at `camelCase` and `snake_case`, where they're defined rather than where they're used. It parses code with tree-sitter, and spells with Hunspell's `en_us` dictionary. It replaced Code Spell Checker, which checked everything in a file by regular expression, in VS Code alone.
+
+The `codebook-lsp` package brings both the language server, `codebook-lsp serve`, and a check from the command line, `codebook-lsp lint`. Homebrew installs it from homebrew-core on Linux, and on macOS except the brew eras whose taps predate it (Catalina through Ventura: it arrived on 2025-09-13); scoop installs it on Windows from the regulad bucket (`200-scoop-install`).
+
+### Configuration
+
+`.chezmoitemplates/codebook.toml` is its global configuration, which Codebook reads from `%APPDATA%\codebook\codebook.toml` on Windows and `~/.config/codebook/codebook.toml` elsewhere.
+
+- **Identifiers only** (`include_tags = ["identifier"]`): comments and strings aren't checked. Prose is LTeX+'s, and comments in code aren't checked by any tool.
+- **The shared dictionary:** its `words` are `ltex.toml`'s `dictionary`, so a word added there reaches both. Codebook splits a name before it looks the parts up, so an entry such as `ConPTY` never matches whole; its parts have to be words.
+- **A project's own words** can't be shared with LTeX+ yet. Codebook takes words only from a `codebook.toml`, and its "Add to dictionary" writes one in the project. Reading a word list such as `.vscode/ltex.dictionary.en-US.txt` is [`blopker/codebook#85`](https://github.com/blopker/codebook/issues/85).
+
+### Clients
+
+| Client | Where | How |
+|---|---|---|
+| Neovim | `dot_config/nvim/init.lua` | `codebook`, from `nvim-lspconfig` |
+| Vim (coc) | `.chezmoitemplates/coc-settings.json` | `languageserver.codebook`, on Vim's names for the programming languages Codebook supports |
+| VS Code | none | Codebook's extension isn't in the Marketplace yet |
+| Claude Code | `dot_local/share/claude-plugins/codebook/dot_lsp.json` | A plugin in the `dotfiles` marketplace, on those languages' file extensions |
+| Codex | none | No language servers |
+| pre-commit | [`regulad/pre-commit-hooks`](https://github.com/regulad/pre-commit-hooks)' `codebook` hook | `codebook-lsp lint` on the same extensions |
+
+Claude Code runs one language server per file extension, the first one registered, and logs `extension .rs already handled by "plugin:rust-analyzer-lsp:rust-analyzer"; "plugin:codebook:codebook" will not be used for .rs files` (2026-12-03). So Codebook covers in Claude Code only the languages no other plugin serves there: on Windows, not C and C++, C#, Go, Java, Python, or Rust. The pre-commit hook checks every language at each commit. Kotlin, PowerShell, and Groovy aren't languages Codebook supports.

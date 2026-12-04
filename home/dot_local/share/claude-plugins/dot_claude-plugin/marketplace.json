@@ -9,6 +9,11 @@
       "name": "ltex-plus",
       "source": "./ltex-plus",
       "description": "LTeX+ (LanguageTool) as a language server for prose in markup, with dotfiles' settings and the project's .vscode/ltex.dictionary.en-US.txt"
+    },
+    {
+      "name": "codebook",
+      "source": "./codebook",
+      "description": "Codebook as a language server that spell-checks the names code defines, with dotfiles' global codebook.toml: identifiers only, and LTeX+'s shared dictionary as its words"
     }
   ]
 }

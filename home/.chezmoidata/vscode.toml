@@ -55,7 +55,9 @@ extensions = [
     "oxc.oxc-vscode",
     "platformio.platformio-ide",
     "redhat.vscode-yaml",
-    "streetsidesoftware.code-spell-checker",
+    # No streetsidesoftware.code-spell-checker: Codebook checks the names code
+    # defines and LTeX+ prose (docs/language-servers.md). Codebook's own VS
+    # Code extension isn't in the Marketplace yet.
     "stylelint.vscode-stylelint",
     "unifiedjs.vscode-mdx",
     "vscjava.vscode-java-pack",

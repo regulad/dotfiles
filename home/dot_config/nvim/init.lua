@@ -77,6 +77,12 @@ else
     })
     vim.lsp.enable('ltex_plus')
 
+    -- Codebook on the names code defines, with the global codebook.toml
+    -- dotfiles writes (.chezmoitemplates/codebook.toml): identifiers only,
+    -- LTeX+'s shared dictionary as its words. nvim-lspconfig's filetypes
+    -- include markup, where there are no identifiers to check.
+    vim.lsp.enable('codebook')
+
     -- statuscol bug; will not update statuscol on each cursor move
     vim.api.nvim_create_autocmd({"CursorMoved", "CursorMovedI"}, {
         -- double underscore on the redraw method because it is "experimental" (even after being included in 2 major releases without regressions)

@@ -147,8 +147,9 @@ MARKETPLACES=(
 	"android-skills|android/skills"
 	# dotfiles' own, rendered into ~/.local/share/claude-plugins from its
 	# data: ltex-plus, LTeX+'s language server with the settings every LTeX+
-	# client takes (docs/language-servers.md). A local marketplace's plugins
-	# load in place, so each apply reaches them without an update.
+	# client takes, and codebook, Codebook's on the names code defines
+	# (docs/language-servers.md). A local marketplace's plugins load in place,
+	# so each apply reaches them without an update.
 	"dotfiles|$HOME/.local/share/claude-plugins"
 )
 PLUGINS=(
@@ -191,6 +192,7 @@ PLUGINS=(
 	"typescript-lsp|claude-plugins-official"
 	"ruby-lsp|claude-plugins-official"
 	"ltex-plus|dotfiles"
+	"codebook|dotfiles"
 )
 
 for entry in "${MARKETPLACES[@]}"; do

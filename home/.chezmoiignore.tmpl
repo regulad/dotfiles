@@ -222,6 +222,9 @@ repositories
 .zshenv
 # The fragments .zshrc sources; there is no zsh here.
 .config/zsh/
+# Codebook reads its global config from %APPDATA% here, which
+# AppData/Roaming/codebook writes (.chezmoitemplates/codebook.toml).
+.config/codebook
 # The shell vencord-discord; Windows gets vencord-discord.ps1.
 .local/bin/vencord-discord
 # Cargo's and Gradle's homes exist only on the D: Dev Drive on Windows, named by

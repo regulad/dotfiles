@@ -76,6 +76,8 @@ call :install_plugin jdtls-lsp claude-plugins-official
 REM LTeX+ from dotfiles' own marketplace. Its .lsp.json runs Java directly,
 REM since Claude Code can't spawn ltex-ls-plus.bat either.
 call :install_plugin ltex-plus dotfiles
+REM Codebook from dotfiles' own marketplace, scoop's codebook-lsp.exe shim.
+call :install_plugin codebook dotfiles
 
 endlocal
 exit /b 0

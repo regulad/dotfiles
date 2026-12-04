@@ -1,0 +1,7 @@
+{
+  "name": "codebook",
+  "description": "Codebook as a language server that spell-checks the names code defines, with dotfiles' global codebook.toml: identifiers only, and LTeX+'s shared dictionary as its words",
+  "author": {
+    "name": "regulad"
+  }
+}

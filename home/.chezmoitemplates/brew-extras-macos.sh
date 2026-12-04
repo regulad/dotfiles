@@ -42,6 +42,12 @@ SECONDARY_BINARY_DEPENDENCIES=(
 	# eras that predate ltex-ls-plus in homebrew-core (2025).
 	"regulad/tap/ltex-ls-plus@19.0.1-pr233.pr234.pr237.pr238"
 {{- end }}
+{{- if not $pre2026 }}
+	# codebook-lsp: Codebook, spell checking for the names code defines, as
+	# LTeX+ is for prose (docs/language-servers.md). Not on the eras whose
+	# homebrew-core predates it (2025-09-13, a day after ventura's checkout).
+	"codebook-lsp"
+{{- end }}
 	"cloudflared"
 	"wakatime-cli"
 	"tokei"

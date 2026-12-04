@@ -1,0 +1,19 @@
+{{- /*
+  Codebook's global configuration (docs/language-servers.md). Codebook reads
+  it from %APPDATA%\codebook on Windows and ~/.config/codebook elsewhere
+  (codebook-config's global config lookup, which takes $XDG_CONFIG_HOME
+  first), so AppData/Roaming/codebook/codebook.toml.tmpl and
+  dot_config/codebook/codebook.toml.tmpl both write it, and
+  .chezmoiignore.tmpl keeps each to its own systems.
+
+  Codebook checks only the names code defines (include_tags): prose,
+  comments included, is LTeX+'s, and comments in code aren't checked at all.
+  Its words are LTeX+'s shared dictionary, .chezmoidata/ltex.toml's, so one
+  list serves both. Codebook's own "Add to dictionary" writes a project's
+  codebook.toml, and its `add --global` this file, which the next apply
+  overwrites: a word every project needs goes in ltex.toml.
+*/ -}}
+# Written by regulad/dotfiles (.chezmoitemplates/codebook.toml): edit it there.
+dictionaries = ["en_us"]
+include_tags = ["identifier"]
+words = {{ index .ltex.dictionary "en-US" | toPrettyJson }}

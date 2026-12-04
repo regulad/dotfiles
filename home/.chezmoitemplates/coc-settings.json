@@ -10,12 +10,23 @@
   setting files itself (initialization-options.json), so the project's
   .vscode/ltex.dictionary.en-US.txt is read, against the root rootPatterns
   find. On Windows, ltex-ls-plus is scoop's ltex-ls-plus.cmd shim.
+
+  languageserver.codebook: Codebook on the names code defines, with the global
+  codebook.toml dotfiles writes (.chezmoitemplates/codebook.toml). Its
+  filetypes are Vim's names for the programming languages Codebook supports
+  (its README), without markup, which is LTeX+'s.
 */ -}}
 {{- $ltex := includeTemplate "ltex-settings.json" (dict "ltex" .ltex "serverManaged" true) | mustFromJson -}}
 {{- $initialization := include "dot_config/ltex-plus/initialization-options.json" | mustFromJson -}}
-{{- dict "languageserver" (dict "ltex-plus" (dict
-      "command" "ltex-ls-plus"
-      "filetypes" .ltex.enabled
-      "rootPatterns" (list ".git")
-      "initializationOptions" $initialization
-      "settings" (dict "ltex" $ltex))) | toPrettyJson }}
+{{- dict "languageserver" (dict
+      "ltex-plus" (dict
+        "command" "ltex-ls-plus"
+        "filetypes" .ltex.enabled
+        "rootPatterns" (list ".git")
+        "initializationOptions" $initialization
+        "settings" (dict "ltex" $ltex))
+      "codebook" (dict
+        "command" "codebook-lsp"
+        "args" (list "serve")
+        "filetypes" (list "astro" "bash" "c" "cpp" "cs" "dart" "elixir" "erlang" "go" "haskell" "hcl" "java" "javascript" "javascriptreact" "lua" "nix" "ocaml" "odin" "php" "python" "r" "ruby" "rust" "sh" "svelte" "swift" "terraform" "typescript" "typescriptreact" "vhdl" "vue" "zig")
+        "rootPatterns" (list ".git" "codebook.toml" ".codebook.toml"))) | toPrettyJson }}

@@ -144,14 +144,6 @@
 	"javascript.updateImportsOnFileMove.enabled": "always",
 	"typescript.updateImportsOnFileMove.enabled": "always",
 	"debug.javascript.debugByLinkOptions": "on",
-	"cSpell.userWords": [
-		"animatronic",
-		"animatronics",
-		"Chica",
-		"followees",
-		"Webzone",
-		"xkcd"
-	],
 	"mypy-type-checker.importStrategy": "fromEnvironment",
 	"mypy-type-checker.preferDaemon": true,
 	"mypy-type-checker.reportingScope": "workspace",
