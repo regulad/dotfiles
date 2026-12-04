@@ -1,0 +1,269 @@
+{{ template "posix-preamble-system.sh" . }}
+# sudo over ssh on Linux, authenticated by the forwarded agent's key through
+# pam_rssh (https://github.com/z4yx/pam_rssh): the agent forwarded from the
+# client signs pam_rssh's challenge after asking there (Bitwarden's approval
+# prompt). The Linux counterpart of 00-macos/025-pam-sudo-touchid's pam_rssh.
+# The system instance's, so it runs as root, for the user the apply is for;
+# the user's own 00-linux/025-pam-sudo-rssh keeps the one check that needs
+# their session, whether sudo passes through its agent.
+#
+# The module comes as a package, pam-rssh, from regulad/jobs' mirror of
+# upstream's release packages in Nexus: .chezmoidata/fedora-packages.toml has
+# dnf install it on package-mode Fedora (020-dnf-packages, earlier in this
+# apply) and rpm-ostree layer it on an atomic one
+# (02-bluefin/020-rpm-ostree-packages), and 021-apt-packages installs it on
+# Ubuntu, from .chezmoidata/apt-sources.toml. Not pam_ssh_agent_auth, which
+# Debian and Ubuntu do package: it verifies RSA signatures only as SHA-1
+# ssh-rsa, which Bitwarden's agent never makes, so it would refuse id_rsa3072
+# every time.
+#
+# Root's each, and outside anything the user can write, as on macOS:
+# - /etc/security/pam_rssh/<user>.keys, the one key it accepts, id_rsa3072,
+#   the key ~/.ssh/authorized_keys holds, from this repo
+#   (dot_ssh/private_readonly_id_rsa3072.pub). pam_rssh's default key file,
+#   ~/.ssh/authorized_keys, would let anything running as the user add a key
+#   and so take root, as its README's Security Notice says.
+# - /etc/sudoers.d/pam_rssh: SSH_AUTH_SOCK kept for the module, and
+#   noninteractive_auth, so `sudo -n` over ssh asks the agent too, where sudo
+#   has it.
+# - One line first in /etc/pam.d/sudo's auth stack, `sufficient`, so without
+#   an agent (at the machine, or ssh without ForwardAgent) sudo asks for the
+#   password as before; and in /etc/pam.d/sudo-i's, where `sudo -i` has a
+#   stack of its own (Ubuntu's; Fedora's includes sudo's).
+#
+# The PAM files are the distribution's, which a sudo package upgrade may
+# replace, so they are edited here, run_after_ and every apply, rather than
+# managed as modify_ entries: the line goes back in at the next apply, chezmoi
+# keeps no state of files it does not own to ask about when they change, and
+# the line is added only once the module is on disk, which 020/021 install
+# earlier in this same apply.
+#
+# Ubuntu's sudo is sudo-rs (since 25.10), which has PAM and env_keep but no
+# noninteractive_auth: there `sudo -n` still refuses over ssh before PAM runs,
+# and plain `sudo` is the one that goes through the agent. Before 26.10,
+# 01-ubuntu/024-sudo-ws switches it to sudo.ws, ahead of this script in the
+# same apply (a run_before_), so that is 26.10 and later.
+#
+# NOPASSWD, where there is no pam_rssh to be had: a release upstream builds no
+# package for (Fedora 45 and Ubuntu 26.10, as of 2026-11-21), which
+# 020-dnf-packages, 02-bluefin/020-rpm-ostree-packages and 021-apt-packages
+# then go without, or a distro this repo installs no pam-rssh on. There sudo
+# needs no password at all, from /etc/sudoers.d/90-<user>-nopasswd, as on a
+# Mac before Sonoma (00-macos/025-pam-sudo-touchid). Once the module is on
+# disk and its line is first in /etc/pam.d/sudo, the same file is removed.
+#
+# Never a broken sudo: a sudoers file goes in only once visudo has accepted
+# it, under a name sudo skips until it is whole, and comes out again if the
+# whole configuration no longer parses with it; a PAM file is written whole
+# beside its original and renamed over it, and names only a module that is on
+# disk. A password keeps working throughout: pam_rssh is `sufficient`, ahead
+# of the stack that asks for it.
+#
+# Skipped, saying why: WSL and containers, which nobody sshes into to sudo; an
+# atomic host whose next deployment layers pam-rssh, until the next boot; and
+# a host whose sudo already needs no password at all for the user -- a
+# NOPASSWD rule this repo doesn't own.
+#
+# Runs every apply, idempotently: each file is compared with what it should
+# be, and written only when it differs.
+
+if [ "$IS_WSL" -eq 1 ] || [ "$CONTAINERIZED" -eq 1 ]; then
+	echo "debug: no sudo over ssh in WSL or a container; skipping pam_rssh" >&2
+	exit 0
+fi
+
+PAM_RSSH_MODULE=""
+for dir in /usr/lib64/security /usr/lib/security "/usr/lib/$(uname -m)-linux-gnu/security" "/lib/$(uname -m)-linux-gnu/security"; do
+	if [ -f "$dir/libpam_rssh.so" ]; then
+		PAM_RSSH_MODULE="$dir/libpam_rssh.so"
+		break
+	fi
+done
+# Dots in the user's name become underscores in the file's: sudo skips any
+# file in /etc/sudoers.d whose name has a dot (regulad.linux's would be).
+NOPASSWD="/etc/sudoers.d/90-$(printf '%s' "$TARGET_USER" | tr . _)-nopasswd"
+# The user's own sudo, asked as the user: as root, `sudo -n` always passes. In
+# a session of its own, with no terminal, no agent and so no cached timestamp,
+# it passes only on a NOPASSWD rule: $NOPASSWD, or one this repo doesn't own.
+user_sudo_needs_no_password() {
+	setsid -w runuser -u "$TARGET_USER" -- env -u SSH_AUTH_SOCK sudo -n true </dev/null >/dev/null 2>&1
+}
+
+# A sudoers drop-in, $1, from standard input: refused unless visudo accepts
+# it, put in place under a name sudo skips (one with a dot) and renamed, so
+# sudo never reads half a file, and taken back out, the earlier version put
+# back, if the whole configuration parsed before it and no longer does.
+#
+# Every step says when it fails: called as `... | install_sudoers ... || exit
+# 1`, the function runs with set -e ignored, as bash does left of a ||.
+install_sudoers() {
+	local target=$1 dir tmp previous="" whole_ok=0
+	dir="$(mktemp -d)" || return 1
+	tmp="$dir/new"
+	if ! cat >"$tmp"; then
+		rm -rf "$dir"
+		echo "error: could not stage the lines for $target" >&2
+		return 1
+	fi
+	# (sudo-rs's visudo says "parsed OK" despite -q.)
+	if ! visudo -cqf "$tmp" >/dev/null; then
+		rm -rf "$dir"
+		echo "error: visudo rejected the lines for $target; not installing them" >&2
+		return 1
+	fi
+	if visudo -cq >/dev/null 2>&1; then
+		whole_ok=1
+	fi
+	if [ -e "$target" ]; then
+		previous="$dir/previous"
+		if ! cp -p "$target" "$previous"; then
+			rm -rf "$dir"
+			echo "error: could not keep a copy of $target; not replacing it" >&2
+			return 1
+		fi
+	fi
+	if ! install -o root -g root -m 440 "$tmp" "$target.new" || ! mv -f "$target.new" "$target"; then
+		rm -f "$target.new"
+		rm -rf "$dir"
+		echo "error: could not put $target in place" >&2
+		return 1
+	fi
+	# SELinux: it takes its path's default label, whatever the copy had.
+	if command -v restorecon >/dev/null 2>&1; then
+		restorecon "$target" || echo "warning: restorecon failed on $target" >&2
+	fi
+	if [ "$whole_ok" -eq 1 ] && ! visudo -cq >/dev/null 2>&1; then
+		if [ -n "$previous" ]; then
+			mv -f "$previous" "$target"
+		else
+			rm -f "$target"
+		fi
+		rm -rf "$dir"
+		echo "error: the sudoers configuration did not parse with the new $target, so it was taken back out" >&2
+		return 1
+	fi
+	rm -rf "$dir"
+}
+
+if [ -z "$PAM_RSSH_MODULE" ]; then
+	if [ "$IS_ATOMIC" -eq 1 ] &&
+		rpm-ostree status --json 2>/dev/null | jq -r '.deployments[0]["requested-packages"][]?' | grep -qxF pam-rssh; then
+		echo "notice: pam_rssh is not in this deployment yet (02-bluefin/020-rpm-ostree-packages layered it); sudo over ssh gets it at the first apply after the next boot" >&2
+		exit 0
+	fi
+	if user_sudo_needs_no_password; then
+		echo "debug: there is no pam_rssh here, and sudo needs no password for $TARGET_USER already" >&2
+		exit 0
+	fi
+	printf '%s ALL=(ALL) NOPASSWD: ALL\n' "$TARGET_USER" | install_sudoers "$NOPASSWD" || exit 1
+	if user_sudo_needs_no_password; then
+		echo "notice: there is no pam_rssh package for this release, so sudo needs no password for $TARGET_USER here instead: wrote $NOPASSWD, which goes at the first apply that finds pam_rssh installed" >&2
+	else
+		echo "warning: wrote $NOPASSWD, but sudo still wants a password from $TARGET_USER; does /etc/sudoers include /etc/sudoers.d?" >&2
+	fi
+	exit 0
+fi
+
+if user_sudo_needs_no_password; then
+	if [ -e "$NOPASSWD" ]; then
+		echo "debug: $NOPASSWD, from when there was no pam_rssh here, goes once pam_rssh is first in sudo's auth stack" >&2
+	else
+		echo "debug: sudo here needs no password at all for $TARGET_USER (a NOPASSWD rule this repo doesn't own), so pam_rssh is not added" >&2
+		exit 0
+	fi
+fi
+
+PAM_RSSH_DIR=/etc/security/pam_rssh
+PAM_RSSH_KEYS="$PAM_RSSH_DIR/$TARGET_USER.keys"
+PAM_RSSH_SUDOERS=/etc/sudoers.d/pam_rssh
+PAM_RSSH_WANTED_KEYS={{ include (joinPath .chezmoi.sourceDir ".." "home" "dot_ssh" "private_readonly_id_rsa3072.pub") | trim | quote }}
+# sudo resets the environment before PAM runs; this keeps the agent's socket
+# for the module, as pam_rssh's README says.
+PAM_RSSH_WANTED_SUDOERS='Defaults env_keep += "SSH_AUTH_SOCK"'
+# `sudo -n` refuses before PAM runs at all, unless noninteractive_auth (sudo
+# 1.9.10 on) lets it authenticate through modules that need no typing, as
+# pam_rssh does. An older sudo's visudo would reject the line, and so would
+# sudo-rs's (`sudo-rs 0.2.14` on Ubuntu 26.10, which the version check below
+# never passes), so it is left out there. sudo-rs itself ignores the line, so
+# one left from sudo.ws does no harm until this script takes it out.
+if sudo -V 2>/dev/null | awk 'NR == 1 { split($3, v, "[.p]"); ok = $1 == "Sudo" && (v[1] > 1 || (v[1] == 1 && (v[2] > 9 || (v[2] == 9 && v[3] >= 10)))) } END { exit !ok }'; then
+	PAM_RSSH_WANTED_SUDOERS="$PAM_RSSH_WANTED_SUDOERS
+Defaults noninteractive_auth"
+fi
+# ${user} is pam_rssh's own variable, PAM_USER: for sudo, whoever runs it.
+PAM_RSSH_LINE='auth       sufficient   libpam_rssh.so auth_key_file=/etc/security/pam_rssh/${user}.keys'
+PAM_SUDO=/etc/pam.d/sudo
+
+# The key file and the sudoers lines, root's each.
+if [ "$(cat "$PAM_RSSH_KEYS" 2>/dev/null)" = "$PAM_RSSH_WANTED_KEYS" ]; then
+	echo "debug: $PAM_RSSH_KEYS is up to date" >&2
+else
+	install -d -o root -g root -m 755 "$PAM_RSSH_DIR"
+	tmp="$(mktemp)"
+	printf '%s\n' "$PAM_RSSH_WANTED_KEYS" >"$tmp"
+	install -o root -g root -m 444 "$tmp" "$PAM_RSSH_KEYS"
+	rm -f "$tmp"
+	if command -v restorecon >/dev/null 2>&1; then
+		restorecon -R "$PAM_RSSH_DIR"
+	fi
+	echo "notice: installed pam_rssh's key file for $TARGET_USER ($PAM_RSSH_KEYS, trusting id_rsa3072)" >&2
+fi
+if [ "$(cat "$PAM_RSSH_SUDOERS" 2>/dev/null)" = "$PAM_RSSH_WANTED_SUDOERS" ]; then
+	echo "debug: $PAM_RSSH_SUDOERS is up to date" >&2
+else
+	printf '%s\n' "$PAM_RSSH_WANTED_SUDOERS" | install_sudoers "$PAM_RSSH_SUDOERS" || exit 1
+	echo "notice: installed $PAM_RSSH_SUDOERS" >&2
+fi
+# A world-readable copy of the sudoers lines, which the user-side script
+# compared against while it ran unprivileged and /etc/sudoers.d was root's
+# alone to read on Fedora; root reads the file itself.
+if [ -e "$PAM_RSSH_DIR/sudoers" ]; then
+	rm -f "$PAM_RSSH_DIR/sudoers"
+	echo "debug: removed $PAM_RSSH_DIR/sudoers, a copy only the user-side script needed" >&2
+fi
+
+# The PAM line, first in the auth stack: before the first auth line, or
+# Debian's `@include common-auth`. Any earlier pam_rssh line goes, so a
+# changed one is replaced rather than added to. sudo's file, then sudo-i's,
+# unless that takes its auth stack from sudo's (Fedora's `auth include sudo`),
+# where a second line would ask the agent twice.
+if [ ! -f "$PAM_SUDO" ]; then
+	echo "error: there is no $PAM_SUDO to put pam_rssh into" >&2
+	exit 1
+fi
+for pam_file in "$PAM_SUDO" "$PAM_SUDO-i"; do
+	[ -f "$pam_file" ] || continue
+	if [ "$pam_file" != "$PAM_SUDO" ] &&
+		awk '$1 == "auth" && ($2 == "include" || $2 == "substack") && $3 == "sudo" { found = 1 } END { exit !found }' "$pam_file"; then
+		echo "debug: $pam_file takes sudo's auth stack, pam_rssh with it" >&2
+		continue
+	fi
+	current="$(cat "$pam_file")"
+	wanted="$(printf '%s\n' "$current" | awk -v line="$PAM_RSSH_LINE" '
+		/libpam_rssh\.so/ { next }
+		!done && ($1 == "auth" || ($1 == "@include" && $2 == "common-auth")) { print line; done = 1 }
+		{ print }
+		END { if (!done) print line }')"
+	if [ "$wanted" = "$current" ]; then
+		echo "debug: $pam_file already asks pam_rssh first" >&2
+		continue
+	fi
+	# Written whole beside it and renamed over it, never in place: a
+	# half-written PAM file would lock sudo out. There is no visudo for PAM;
+	# the module's existence, checked above, is the guard.
+	tmp="$(mktemp)"
+	printf '%s\n' "$wanted" >"$tmp"
+	install -o root -g root -m 644 "$tmp" "$pam_file.chezmoi-new"
+	mv -f "$pam_file.chezmoi-new" "$pam_file"
+	rm -f "$tmp"
+	if command -v restorecon >/dev/null 2>&1; then
+		restorecon "$pam_file"
+	fi
+	echo "notice: put pam_rssh first in $pam_file's auth stack" >&2
+done
+
+# The fallback goes, as on a Mac once pam_rssh is in sudo_local.
+if grep -qF libpam_rssh.so "$PAM_SUDO" && [ -e "$NOPASSWD" ]; then
+	rm -f "$NOPASSWD"
+	echo "notice: removed $NOPASSWD: with pam_rssh in $PAM_SUDO, sudo over ssh asks the forwarded agent instead, and wants the password without it" >&2
+fi

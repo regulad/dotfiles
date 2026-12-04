@@ -1,4 +1,4 @@
-{{ template "posix-preamble.sh" . }}
+{{ template "posix-preamble-system.sh" . }}
 # sudo.ws, the original sudo (https://www.sudo.ws), as /usr/bin/sudo on Ubuntu
 # releases before 26.10, for the noninteractive_auth that sudo-rs lacks: with
 # it, 00-linux/025-pam-sudo-rssh has `sudo -n` over ssh ask the forwarded agent
@@ -16,16 +16,17 @@
 # none for it): 021-apt-packages installs no pam-rssh there, and 025 gives
 # sudo no password instead, so sudo is left as it is.
 #
-# A run_before_ script, unlike the rest of this repo's: chezmoi runs scripts in
-# the order of their paths, so a run_after_ one here would come after all of
-# 00-linux, and 025 would write its sudoers lines for sudo-rs, without
-# noninteractive_auth, an apply before it found sudo.ws. From here the switch is
-# made before 025 asks `sudo -V`. sudo.ws keeps timestamps of its own, so the
-# first sudo after the switch asks again, once.
+# A run_before_ script: chezmoi runs scripts in the order of their paths, so a
+# run_after_ one here would come after all of 00-linux, and 025 would write
+# its sudoers lines for sudo-rs, without noninteractive_auth, an apply before
+# it found sudo.ws. From here the switch is made before 025 asks `sudo -V`.
+# The whole system instance runs before the user apply (its 000-system), so
+# every sudo the user apply runs after this one is sudo.ws, which keeps
+# timestamps of its own: the first of them asks again, once.
 #
 # WSL and containers are left alone, as 021 installs no pam-rssh and 025 adds
-# no pam_rssh there. So is a host whose sudo needs no password at all: 025
-# adds no pam_rssh to it either.
+# no pam_rssh there. So is a host whose sudo needs no password at all for the
+# user the apply is for: 025 adds no pam_rssh to it either.
 
 if [ "$IS_WSL" -eq 1 ] || [ "$CONTAINERIZED" -eq 1 ]; then
 	echo "debug: no sudo over ssh in WSL or a container; leaving sudo as it is" >&2
@@ -41,11 +42,11 @@ case "$PAM_RSSH_SUITES" in
 		;;
 esac
 
-# As 025 tells: with no agent to ask and no cached timestamp, sudo -n passes
-# only on a NOPASSWD rule, and then there is no pam_rssh to serve.
-sudo -k
-if env -u SSH_AUTH_SOCK sudo -n true 2>/dev/null; then
-	echo "debug: sudo here needs no password at all (a NOPASSWD rule this repo doesn't own); leaving sudo as it is" >&2
+# The user's own sudo, asked as the user: as root, `sudo -n` always passes. In
+# a session of its own, with no terminal, no agent and so no cached timestamp,
+# it passes only on a NOPASSWD rule, and then there is no pam_rssh to serve.
+if setsid -w runuser -u "$TARGET_USER" -- env -u SSH_AUTH_SOCK sudo -n true </dev/null >/dev/null 2>&1; then
+	echo "debug: sudo needs no password at all for $TARGET_USER (a NOPASSWD rule this repo doesn't own); leaving sudo as it is" >&2
 	exit 0
 fi
 
@@ -67,17 +68,16 @@ if [ "$SUDO_NOW" = /usr/bin/sudo.ws ]; then
 	echo "debug: sudo is already sudo.ws" >&2
 	exit 0
 fi
-require_sudo "01-ubuntu/024-sudo-ws"
 # ubuntu-minimal pulls in the sudo package next to sudo-rs; this is a host
 # where it was taken out.
 if [ ! -x /usr/bin/sudo.ws ]; then
 	echo "debug: installing the sudo package, for sudo.ws" >&2
-	sudo apt-get update -qq
-	sudo apt-get install -qq -y sudo >/dev/null
+	apt-get update -qq
+	apt-get install -qq -y sudo >/dev/null
 fi
 # What it says only if it fails: on a minimized image, one without man pages,
 # it warns about each sudo.ws page it has none to link to.
-if ! out="$(sudo update-alternatives --set sudo /usr/bin/sudo.ws 2>&1 >/dev/null)"; then
+if ! out="$(update-alternatives --set sudo /usr/bin/sudo.ws 2>&1 >/dev/null)"; then
 	printf '%s\n' "$out" | sed 's/^/error: /' >&2
 	exit 1
 fi
