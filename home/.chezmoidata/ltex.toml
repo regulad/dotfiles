@@ -114,6 +114,10 @@ en-US = [
   "timecode",    # broadcast video, SMPTE ST 12: a per-frame HH:MM:SS:FF label
   "timecodes",   # plural of timecode
   "VUI",         # H.264/H.265, video usability information: an optional part of the SPS that describes timing and display
+  # Linux and containers (2026-12-04, from docs/system-instance.md):
+  "systemd",     # Linux's init system and service manager
+  "Dockerfiles", # plural of Dockerfile, the build recipe of a container image
+  "Tailscale",   # the WireGuard-based VPN service, and its client
 ]
 
 # LanguageTool's picky rules, its highest level. Its Level enum also has
