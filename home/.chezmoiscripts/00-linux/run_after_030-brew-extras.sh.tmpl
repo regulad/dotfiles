@@ -22,8 +22,11 @@ SECONDARY_BINARY_DEPENDENCIES=(
 	# brew-pr-builds.sh below, and brew-extras-macos.sh's list.
 	"regulad/tap/ltex-ls-plus@19.0.1-pr233.pr234.pr237.pr238"
 	# codebook-lsp: Codebook, spell checking for the names code defines, as
-	# LTeX+ is for prose (docs/language-servers.md); brew-extras-macos.sh too.
-	"codebook-lsp"
+	# LTeX+ is for prose (docs/language-servers.md). regulad/tap's build with
+	# our changes to it, in place of homebrew-core's codebook-lsp until
+	# upstream releases them: see brew-pr-builds.sh below, and
+	# brew-extras-macos.sh's list.
+	"regulad/tap/codebook-lsp@0.4.1-pr154.project-relative"
 	"cloudflared"
 	"wakatime-cli"
 	"tokei"

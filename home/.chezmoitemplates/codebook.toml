@@ -12,8 +12,22 @@
   list serves both. Codebook's own "Add to dictionary" writes a project's
   codebook.toml, and its `add --global` this file, which the next apply
   overwrites: a word every project needs goes in ltex.toml.
+
+  A project's own words are its LTeX+ dictionary too, the
+  .vscode/ltex.dictionary.en-US.txt it keeps (regulad/skills' rules), which
+  project-words reads from whichever project is checked. Its "Add to
+  'project-words' dictionary" appends to that file, once the project has
+  one. custom_dictionaries_definitions and relative_to are regulad's
+  unreleased changes to Codebook, which the codebook-lsp packages carry
+  (docs/language-servers.md).
 */ -}}
 # Written by regulad/dotfiles (.chezmoitemplates/codebook.toml): edit it there.
-dictionaries = ["en_us"]
+dictionaries = ["en_us", "project-words"]
 include_tags = ["identifier"]
 words = {{ index .ltex.dictionary "en-US" | toPrettyJson }}
+
+[[custom_dictionaries_definitions]]
+name = "project-words"
+path = ".vscode/ltex.dictionary.en-US.txt"
+relative_to = "project"
+allow_add_words = true

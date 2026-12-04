@@ -44,9 +44,13 @@ SECONDARY_BINARY_DEPENDENCIES=(
 {{- end }}
 {{- if not $pre2026 }}
 	# codebook-lsp: Codebook, spell checking for the names code defines, as
-	# LTeX+ is for prose (docs/language-servers.md). Not on the eras whose
-	# homebrew-core predates it (2025-09-13, a day after ventura's checkout).
-	"codebook-lsp"
+	# LTeX+ is for prose (docs/language-servers.md). regulad/tap's build with
+	# our changes to it, in place of homebrew-core's codebook-lsp until
+	# upstream releases them: see brew-pr-builds.sh below, and
+	# 00-linux/030-brew-extras's list. Not on the eras whose homebrew-core
+	# predates codebook-lsp (2025-09-13, a day after ventura's checkout): the
+	# tap's formula follows homebrew-core's, and is built only on current brew.
+	"regulad/tap/codebook-lsp@0.4.1-pr154.project-relative"
 {{- end }}
 	"cloudflared"
 	"wakatime-cli"

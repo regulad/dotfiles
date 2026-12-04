@@ -132,9 +132,10 @@ REM any other bucket (:check_install_user). They run on the JDK 25 that
 REM JAVA_HOME names (100-winget, 107-java-home), and on the Java 21 bundled with
 REM them only where it is unset.
 REM
-REM codebook-lsp is the regulad bucket's: Codebook, spell checking for the
-REM names code defines (docs/language-servers.md), which brew installs on
-REM macOS and Linux from homebrew-core and no scoop bucket of scoop's carries.
+REM codebook-lsp is Codebook, spell checking for the names code defines, which
+REM brew installs on macOS and Linux: regulad_patched's build with our changes
+REM to it (docs/language-servers.md), in place of the regulad bucket's release
+REM zips until upstream releases them, as with ltex-ls-plus above.
 REM
 REM telnet is not in the list: it is Windows' own Telnet Client, enabled by
 REM 040-telnet-client. scoop's telnet was GNU inetutils 1.7 from 2009 on
@@ -245,7 +246,7 @@ imagemagick ^
 autohotkey ^
 {{- end }}
 regulad_patched/ltex-ls-plus ^
-codebook-lsp ^
+regulad_patched/codebook-lsp ^
 languagetool-java ^
 nssm
 

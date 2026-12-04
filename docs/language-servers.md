@@ -61,7 +61,12 @@ LTeX+ parses MDX as Markdown (its "Basic" support, since 18.3.0): Markdown's mar
 
 [Codebook](https://github.com/blopker/codebook) checks the spelling of the names code defines: the functions, types, parameters, fields, variables, constants, and modules a program declares, split at `camelCase` and `snake_case`, where they're defined rather than where they're used. It parses code with tree-sitter, and spells with Hunspell's `en_us` dictionary. It replaced Code Spell Checker, which checked everything in a file by regular expression, in VS Code alone.
 
-The `codebook-lsp` package brings both the language server, `codebook-lsp serve`, and a check from the command line, `codebook-lsp lint`. Homebrew installs it from homebrew-core on Linux, and on macOS except the brew eras whose taps predate it (Catalina through Ventura: it arrived on 2025-09-13); scoop installs it on Windows from the regulad bucket (`200-scoop-install`).
+The `codebook-lsp` package brings both the language server, `codebook-lsp serve`, and a check from the command line, `codebook-lsp lint`. It's regulad's build, with two changes upstream hasn't released: [`blopker/codebook#154`](https://github.com/blopker/codebook/pull/154), word lists from local files as dictionaries, ported onto Codebook's `main`, and on top of it `relative_to = "project"` for them, which reads a word list from whichever project is checked. [`regulad/codebook`](https://github.com/regulad/codebook)'s `ci` branch builds and releases `combo/154-project-relative`.
+
+- **On Linux and macOS,** Homebrew builds that commit from source with regulad/tap's `codebook-lsp@0.4.1-pr154.project-relative`, except on the brew eras whose taps predate homebrew-core's `codebook-lsp` (Catalina through Ventura: it arrived on 2025-09-13). `brew-pr-builds.sh` uninstalls homebrew-core's and links the tap's.
+- **On Windows,** scoop installs the release from `regulad_patched` (`200-scoop-install`), in place of the regulad bucket's `codebook-lsp`.
+
+Once Codebook releases both changes, the two go back to the upstream packages.
 
 ### Configuration
 
@@ -69,7 +74,7 @@ The `codebook-lsp` package brings both the language server, `codebook-lsp serve`
 
 - **Identifiers only** (`include_tags = ["identifier"]`): comments and strings aren't checked. Prose is LTeX+'s, and comments in code aren't checked by any tool.
 - **The shared dictionary:** its `words` are `ltex.toml`'s `dictionary`, so a word added there reaches both. Codebook splits a name before it looks the parts up, so an entry such as `ConPTY` never matches whole; its parts have to be words.
-- **A project's own words** can't be shared with LTeX+ yet. Codebook takes words only from a `codebook.toml`, and its "Add to dictionary" writes one in the project. Reading a word list such as `.vscode/ltex.dictionary.en-US.txt` is [`blopker/codebook#85`](https://github.com/blopker/codebook/issues/85).
+- **A project's own words** are its LTeX+ dictionary, `.vscode/ltex.dictionary.en-US.txt`, as well. The `project-words` dictionary reads it from the project being checked (`relative_to = "project"`): the workspace root in an editor, the current directory for `codebook-lsp lint`. A project without one is checked without it, and the language server logs that at `info`. Codebook's "Add to 'project-words' dictionary" appends to the file once it exists. Its plain "Add to dictionary" still writes the project's `codebook.toml`. Upstream, this is [`blopker/codebook#85`](https://github.com/blopker/codebook/issues/85).
 
 ### Clients
 
