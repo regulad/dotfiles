@@ -1,0 +1,10 @@
+# ci.regulad.xyz's Jenkins, run by regulad/homelab, as Claude Code and Codex
+# reach it through its MCP server (the mcp-server plugin, at /mcp-server/mcp).
+[jenkins]
+url = "https://ci.regulad.xyz"
+# The account the MCP clients sign in as, svc-dotfiles, with an API token,
+# which Jenkins takes only as HTTP Basic. homelab's exports step writes it
+# here, age-encrypted, as JSON {"username": ..., "token": ...}, and rewrites
+# it when the token rotates (docs/homelab-exports.md): don't edit it here.
+# Templates read it with `include ... | decrypt`.
+secret = ".chezmoitemplates/secrets/jenkins-svc-dotfiles.json.age"

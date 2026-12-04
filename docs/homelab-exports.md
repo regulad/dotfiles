@@ -2,7 +2,9 @@
 
 regulad/homelab generates the SSH client configuration and the host keys for
 the homelab hosts reached by SSH directly: its `exported` inventory groups.
-This repository deploys them and doesn't define those hosts itself.
+This repository deploys them and doesn't define those hosts itself. It also
+exports the credentials of accounts it makes for this repository's tools
+(Credentials, below).
 
 ## How they get here
 
@@ -33,6 +35,21 @@ of this repository. github.com's keys come from the managed
 
 To pick up a new export on a machine: `git pull` the source, then
 `chezmoi apply ~/.ssh/config.d/98-homelab ~/.ssh/known_hosts.d/homelab`.
+
+## Credentials
+
+homelab exports the credentials of the accounts it makes for this
+repository's tools the same way: age-encrypted, and committed by regubot as
+`[no ci]`.
+
+- `.chezmoitemplates/secrets/jenkins-svc-dotfiles.json.age`: the Jenkins
+  account `svc-dotfiles` on ci.regulad.xyz, as JSON with `username` and
+  `token`. `.chezmoidata/jenkins.toml` names it, and the Jenkins MCP server's
+  entries read it ([MCP servers](mcp-servers.md)).
+
+homelab rewrites the file whenever the token rotates, so it is never edited
+here. To pick up a new token on a machine: `git pull` the source, then
+`chezmoi apply ~/.claude.json ~/.codex/config.toml`.
 
 ## What stays here
 

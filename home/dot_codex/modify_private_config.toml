@@ -106,5 +106,11 @@
 {{- $config = $config | setValueAtPath "mcp_servers.memory" (dict
       "url" "https://memory.regulad.xyz/mcp"
       "http_headers" (dict "Authorization" (printf "Bearer %s" $memory.token.value))) -}}
+{{- /* Jenkins on ci.regulad.xyz, as svc-dotfiles over HTTP Basic; see its
+       Claude Code entry. */ -}}
+{{- $jenkins := include .jenkins.secret | decrypt | fromJson -}}
+{{- $config = $config | setValueAtPath "mcp_servers.jenkins" (dict
+      "url" (printf "%s/mcp-server/mcp" .jenkins.url)
+      "http_headers" (dict "Authorization" (printf "%s:%s" $jenkins.username $jenkins.token | b64enc | printf "Basic %s"))) -}}
 {{- end -}}
 {{- $config | toToml -}}

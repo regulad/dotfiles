@@ -148,6 +148,22 @@
         "GOOGLE_APPLICATION_CREDENTIALS": {{ joinPath .chezmoi.homeDir ".secrets" "google-analytics-mcp.json" | toJson }}
       }
     },
+{{- /* Jenkins on ci.regulad.xyz, through its mcp-server plugin: builds,
+       their logs and test results, and starting or canceling a build. It
+       signs in as svc-dotfiles, whose API token homelab writes here
+       age-encrypted (.chezmoidata/jenkins.toml), and Jenkins takes it only
+       as HTTP Basic. The account's Jenkins permissions are the limit: the
+       server lists createPipeline and replayBuild, which declare no
+       permission, and Jenkins refuses both for it. Codex's entry is in
+       dot_codex/modify_private_config.toml. */}}
+{{- $jenkins := include .jenkins.secret | decrypt | fromJson }}
+    "jenkins": {
+      "type": "http",
+      "url": {{ printf "%s/mcp-server/mcp" .jenkins.url | toJson }},
+      "headers": {
+        "Authorization": {{ printf "%s:%s" $jenkins.username $jenkins.token | b64enc | printf "Basic %s" | toJson }}
+      }
+    },
 {{- /* The shared memory server: basic-memory behind regulad/homelab's
        memory.regulad.xyz, with the static client token that homelab's
        ingress checks. claude.ai's custom connector of the same URL reaches

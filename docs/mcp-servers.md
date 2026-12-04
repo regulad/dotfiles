@@ -5,8 +5,8 @@ Claude Code and Codex get their MCP servers from three places:
 - Configured directly: `.chezmoitemplates/claude-code-config.json`, the
   `mcpServers` slice of `~/.claude.json`, and `dot_codex/modify_private_config.toml`,
   the `[mcp_servers]` of `~/.codex/config.toml`. Credentials come from
-  Bitwarden, and the entries that need one are left out without
-  `populateCredentials`.
+  Bitwarden, or age-encrypted in the source state, and the entries that need
+  one are left out without `populateCredentials`.
 - Plugins: `.chezmoitemplates/claude-plugins.sh` and `codex-plugins.sh`.
 - claude.ai connectors, which this repository does not manage.
 
@@ -25,6 +25,7 @@ OneSignal's, Figma's and Linktree's are.
 | GitHub | configured directly: read-only, and only the actions and github_support_docs_search toolsets | configured directly, likewise | the `github.com` item's `dotfiles` token, as `Authorization: Bearer` |
 | Google Developer Knowledge | configured directly | configured directly | the `developers.google.com` item's `token`, as `X-Goog-Api-Key`: an API key that homelab's tofu/gcp makes in project `regulad`, restricted to the Developer Knowledge API |
 | Google Analytics (local, uvx) | configured directly | configured directly | a key file for the service account `analytics-mcp@regulad` from homelab's tofu/gcp, age-encrypted in the source state rather than kept in Bitwarden, written to `~/.secrets/google-analytics-mcp.json` for Application Default Credentials; it expires 2027-11-27 with its certificate; read-only, and it sees only the properties that grant the account Viewer |
+| Jenkins (ci.regulad.xyz) | configured directly | configured directly | the `svc-dotfiles` account's API token, as `Authorization: Basic`, which homelab writes age-encrypted into the source state ([Homelab exports](homelab-exports.md)); that account's Jenkins permissions are the limit, so Jenkins refuses `createPipeline` and `replayBuild`, which the server lists anyway |
 | Cloudflare | cloudflare plugin | cloudflare plugin | OAuth |
 | Vercel | vercel plugin | OpenAI's curated vercel plugin | OAuth; Vercel's server takes no token |
 | OneSignal | onesignal plugin, from OneSignal's marketplace | onesignal plugin, from the same marketplace; `codex mcp login` fails against the server, so it stays signed out | OAuth; OneSignal's [documentation](https://documentation.onesignal.com/docs/en/model-context-protocol) says there is no API key to configure |
