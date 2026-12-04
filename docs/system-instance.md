@@ -88,7 +88,7 @@ Script names are under `.chezmoiscripts/`.
   - `025-pam-sudo-rssh`: the agent test stays, as it needs the user's session; the probes run as the user from root, as `024`'s does. Moved.
   - `090-tailscale`: installing Tailscale and setting its operator move. Nothing stays: root reads the operator from `tailscaled`'s preferences itself, where the user-side probe inferred it from being allowed to read them. Moved.
   - `130-shell-setup`: `chsh` and `usermod` move, for the target user from data, after the packages that install zsh; `oh-my-zsh` stays. Moved.
-  - `170-firefox-policies`: the flatpak `--user` path stays.
+  - `170-firefox-policies`: `/etc/firefox/policies` and the system flatpak's path move; the flatpak `--user` path stays. Moved.
   - `005-homebrew`: the system pre-creates the prefix, owned by the user, and installing Homebrew stays.
   - `01-fedora/020-flatpak-packages`: its system list may move.
 
@@ -109,7 +109,7 @@ Script names are under `.chezmoiscripts/`.
   - `004` `cert.pem` and `sitecustomize.py`.
   - `016` and `017`, MacPorts.
   - `171` Xcode's MCP server.
-  - `170` the Firefox policies, which become `/Library/Preferences/org.mozilla.firefox` (decided 2026-12-04). Mozilla documents that location for Macs without MDM. It needs no Firefox installed, and cask upgrades no longer wipe the policies.
+  - `170` the Firefox policies, which become `/Library/Preferences/org.mozilla.firefox` (decided 2026-12-04). Mozilla documents that location for Macs without MDM. It needs no Firefox installed, and cask upgrades no longer wipe the policies. The property list is a file in `system/`, rendered from the same policy document as the JSON; a change to it restarts `cfprefsd`, which caches preference domains, and `170-firefox-bundle-policies` takes the old `policies.json` out of the app bundle. Moved.
 - **Splits:**
   - `005` and `006`: the prefix layout and `launchctl config` move; installing Homebrew stays.
   - `130`: `chsh` moves, reading the target user's shell with `dscl` rather than `$SHELL`; `oh-my-zsh` stays. Moved.

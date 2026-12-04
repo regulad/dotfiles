@@ -1,0 +1,50 @@
+{{- /* One value as Apple's XML property list writes it
+       (https://www.apple.com/DTDs/PropertyList-1.0.dtd), on a line of its
+       own at .indent, with what it holds indented below it: called as
+       `includeTemplate "plist-value.xml" (dict "value" $v "indent" "")`, and by
+       itself for what a dict or an array holds: through includeTemplate, not
+       template, so that it renders inside an includeTemplate too, which
+       knows no other partial by name.
+
+       Data from JSON (fromJson) maps one to one: an object to a dict, its
+       keys sorted, as plutil writes them; an array to an array; a string to
+       a string; true and false to themselves; a whole number to an integer,
+       any other number to a real. A string is escaped with html, whose
+       &lt;, &gt;, &amp;, &#34; and &#39; XML reads too. null has no plist
+       form, and fails. */ -}}
+{{- $v := .value }}
+{{- $i := .indent }}
+{{- if kindIs "map" $v }}
+{{-   if $v }}
+{{ $i }}<dict>
+{{-     range $k := keys $v | sortAlpha }}
+{{ $i }}	<key>{{ html $k }}</key>
+{{-       includeTemplate "plist-value.xml" (dict "value" (index $v $k) "indent" (printf "%s\t" $i)) }}
+{{-     end }}
+{{ $i }}</dict>
+{{-   else }}
+{{ $i }}<dict/>
+{{-   end }}
+{{- else if kindIs "slice" $v }}
+{{-   if $v }}
+{{ $i }}<array>
+{{-     range $v }}
+{{-       includeTemplate "plist-value.xml" (dict "value" . "indent" (printf "%s\t" $i)) }}
+{{-     end }}
+{{ $i }}</array>
+{{-   else }}
+{{ $i }}<array/>
+{{-   end }}
+{{- else if kindIs "bool" $v }}
+{{ $i }}{{ if $v }}<true/>{{ else }}<false/>{{ end }}
+{{- else if kindIs "string" $v }}
+{{ $i }}<string>{{ html $v }}</string>
+{{- else if or (kindIs "float64" $v) (kindIs "int" $v) (kindIs "int64" $v) }}
+{{-   if eq (float64 $v) (floor (float64 $v)) }}
+{{ $i }}<integer>{{ int64 $v }}</integer>
+{{-   else }}
+{{ $i }}<real>{{ $v }}</real>
+{{-   end }}
+{{- else }}
+{{-   fail (printf "plist-value.xml: %v (%s) has no property list form" $v (kindOf $v)) }}
+{{- end -}}

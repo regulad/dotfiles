@@ -1,0 +1,18 @@
+{{- /* Firefox's policies for macOS, from the same document as
+       firefox-policies.json, as the preference domain org.mozilla.firefox
+       holds them: each policy a key at the top of the plist, with
+       EnterprisePoliciesEnabled true beside them. That is the layout of
+       mozilla/policy-templates' mac/org.mozilla.firefox.plist, and of the
+       macOS examples on each policy's reference page
+       (https://firefox-admin-docs.mozilla.org/guides/policies-configuration/,
+       whose own commands write the same domain:
+       `defaults write /Library/Preferences/org.mozilla.firefox
+       EnterprisePoliciesEnabled -bool TRUE`). The system instance deploys it
+       as /Library/Preferences/org.mozilla.firefox.plist. */ -}}
+{{- $policies := (includeTemplate "firefox-policies.json" . | mustFromJson).policies -}}
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Written by chezmoi from .chezmoitemplates/firefox-policies.json; edits here are lost. -->
+<plist version="1.0">
+{{- includeTemplate "plist-value.xml" (dict "value" (merge (dict "EnterprisePoliciesEnabled" true) $policies) "indent" "") }}
+</plist>

@@ -1,0 +1,36 @@
+{{ template "posix-preamble-system.sh" . }}
+# The policies.json that earlier applies put inside Firefox's app bundle,
+# taken out: the policies are /Library/Preferences/org.mozilla.firefox.plist
+# now (this instance's 170-firefox-policies), and Firefox reads both when both
+# are there, the bundle's copy after the plist, so a stale copy would disagree
+# with it. Changing the bundle breaks its code signature, too, which Mozilla's
+# guide warns of (https://firefox-admin-docs.mozilla.org/guides/policies-configuration/).
+# A cask upgrade or Firefox's own updater replaces the bundle, and the copy
+# with it, so most Macs lose it on their own.
+#
+# run_after_, every apply, while the copy is there: taking it out takes App
+# Management (Ventura on), root or not, and macOS asks for that only on the
+# Mac's screen. A session that cannot show the prompt, over SSH or on a CI
+# runner, is refused with "Operation not permitted": that is a warning, and
+# the next apply from the Mac's own session takes it out.
+FIREFOX_APP="/Applications/Firefox.app"
+OLD_POLICIES="$FIREFOX_APP/Contents/Resources/distribution/policies.json"
+
+if [ ! -e "$OLD_POLICIES" ]; then
+	echo "debug: no policies.json in $FIREFOX_APP" >&2
+	exit 0
+fi
+
+remove_status=0
+remove_output="$(rm -f "$OLD_POLICIES" 2>&1)" || remove_status=$?
+if [ "$remove_status" -eq 0 ]; then
+	# The directory too, if that copy was all it held.
+	rmdir "${OLD_POLICIES%/*}" 2>/dev/null || true
+	echo "notice: removed $OLD_POLICIES; the policies are /Library/Preferences/org.mozilla.firefox.plist now" >&2
+elif [[ "$remove_output" == *"Operation not permitted"* ]]; then
+	echo "warning: macOS kept this session out of $FIREFOX_APP (App Management), so the old $OLD_POLICIES stays until an apply from a Terminal on the Mac's screen; allowing full disk access for remote users under Remote Login in System Settings lets an SSH session do it" >&2
+else
+	printf '%s\n' "$remove_output" >&2
+	echo "error: could not remove $OLD_POLICIES" >&2
+	exit 1
+fi

@@ -60,3 +60,17 @@
 {{- if ne .chezmoi.os "darwin" }}
 .chezmoiscripts/00-macos/*
 {{- end }}
+
+# Firefox's policies stay off a headless host, where no platform installs
+# Firefox, as home/'s Head block keeps the user's half: the system-wide
+# policies.json on Linux, and the preference domain on macOS, with the
+# scripts that go with it. macOS's /Library is no other system's.
+{{- if .useHeadless }}
+.chezmoiscripts/00-linux/170-firefox-policies.sh
+.chezmoiscripts/00-macos/170-firefox-policies.sh
+.chezmoiscripts/00-macos/170-firefox-bundle-policies.sh
+Library/Preferences/org.mozilla.firefox.plist
+{{- end }}
+{{- if ne .chezmoi.os "darwin" }}
+Library
+{{- end }}

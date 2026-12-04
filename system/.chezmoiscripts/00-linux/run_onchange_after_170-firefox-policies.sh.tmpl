@@ -1,0 +1,66 @@
+{{ template "posix-preamble-system.sh" . }}
+# Firefox's policies, from .chezmoitemplates/firefox-policies.json, wherever a
+# system-wide Firefox reads them: /etc/firefox/policies for a native build,
+# and the system flatpak's extension directory. The system instance's, so it
+# writes them as root; a --user flatpak's directory is under the user's home,
+# and the user's own 00-linux/170-firefox-policies writes that one.
+#
+# run_onchange_: chezmoi re-runs a script whose *rendered* contents differ from
+# what this filename last ran successfully. The policy document is written
+# inline below rather than deployed as its own file, so the trigger is the
+# policy itself -- edit .chezmoitemplates/firefox-policies.json and this
+# re-runs; an otherwise unchanged apply skips it.
+#
+# run_once_ would not do: it keys on the content digest alone with no filename,
+# so any block it has *ever* run successfully never runs again. Reverting a
+# policy edit reproduces an already-seen block and would silently deploy
+# nothing.
+POLICY_JSON="$(mktemp)"
+trap 'rm -f "$POLICY_JSON"' EXIT
+cat >"$POLICY_JSON" <<'FIREFOX_POLICIES_JSON'
+{{ template "firefox-policies.json" . }}
+FIREFOX_POLICIES_JSON
+
+# Native builds (rpm/deb/tarball) read /etc/firefox/policies/policies.json
+# whatever their install prefix -- Firefox checks that path in addition to
+# <installdir>/distribution on Linux specifically, so there is no per-distro
+# casing to do. Claimed only when a native build actually exists: on a
+# Flatpak-only host writing it would create a policy directory for a browser
+# that isn't installed.
+POLICY_PATHS=()
+if command -v firefox &>/dev/null; then
+	POLICY_PATHS+=(/etc/firefox/policies/policies.json)
+fi
+
+# The Flatpak build is sandboxed away from /etc and reads /app/etc/firefox
+# instead, which the host fills via an extension named
+# org.mozilla.firefox.systemconfig. Nothing has to be `flatpak install`ed for
+# this -- the directory is created by hand and mounted in if present -- but its
+# path is keyed by the arch and branch of the installed build, so ask flatpak
+# rather than assuming x86_64/stable. The system installation's only: root's
+# own --user one is nobody's browser.
+if command -v flatpak &>/dev/null; then
+	while IFS=$'\t' read -r arch branch; do
+		POLICY_PATHS+=("/var/lib/flatpak/extension/org.mozilla.firefox.systemconfig/$arch/$branch/policies/policies.json")
+	done < <(flatpak list --system --app --columns=application,arch,branch 2>/dev/null |
+		awk -F'\t' '$1 == "org.mozilla.firefox" { print $2 "\t" $3 }')
+fi
+
+if [ "${#POLICY_PATHS[@]}" -eq 0 ]; then
+	echo "notice: no system-wide firefox installation found, skipping policy deployment" >&2
+	exit 0
+fi
+
+for POLICY_PATH in "${POLICY_PATHS[@]}"; do
+	if cmp -s "$POLICY_JSON" "$POLICY_PATH"; then
+		echo "debug: firefox policies in $POLICY_PATH already up to date" >&2
+		continue
+	fi
+	# chmod is not optional: mktemp creates at 0600 and cp takes its mode from
+	# the source, which would leave a policies.json only root can read -- and
+	# Firefox reads it as the browsing user.
+	mkdir -p "$(dirname "$POLICY_PATH")"
+	cp "$POLICY_JSON" "$POLICY_PATH"
+	chmod 0644 "$POLICY_PATH"
+	echo "notice: deployed firefox policies to $POLICY_PATH" >&2
+done

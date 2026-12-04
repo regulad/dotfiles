@@ -1,0 +1,22 @@
+{{ template "posix-preamble-system.sh" . }}
+# Firefox's policies on macOS are the preference domain org.mozilla.firefox,
+# which this instance writes as /Library/Preferences/org.mozilla.firefox.plist
+# (from .chezmoitemplates/firefox-policies.plist), the domain Mozilla's own
+# commands write for a Mac without MDM
+# (https://firefox-admin-docs.mozilla.org/guides/policies-configuration/). No
+# Firefox has to be installed for it, and neither a cask upgrade nor Firefox's
+# own updater, which replace the app bundle, touch it.
+#
+# cfprefsd serves preference domains to the apps that read them, Firefox
+# among them, and caches what it has read: a file changed under it can be
+# served stale until it lets the domain go. So when the plist changes, which
+# is what re-runs this run_onchange_ script, cfprefsd is restarted (launchd
+# starts it again on demand) and reads the new one.
+#
+# The plist, which is what makes this script's contents change:
+#   sha256 {{ includeTemplate "firefox-policies.plist" . | sha256sum }}
+if killall cfprefsd 2>/dev/null; then
+	echo "notice: restarted cfprefsd, so Firefox reads the new policies in /Library/Preferences/org.mozilla.firefox.plist" >&2
+else
+	echo "debug: no cfprefsd was running to restart" >&2
+fi
