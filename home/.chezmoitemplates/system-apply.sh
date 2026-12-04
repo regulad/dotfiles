@@ -28,6 +28,19 @@ source={{ joinPath .chezmoi.workingTree "system" | quote }}
 # macOS's sudo keeps the user's HOME (env_keep in its default sudoers), and
 # root's chezmoi would take that for its own home.
 root_home=~root
+# A target changed outside chezmoi makes chezmoi ask what to do with it, as
+# the user apply does, on the terminal this apply runs in, which sudo hands
+# on. Only where no one could answer does it overwrite instead (--force,
+# Parker's decision of 2026-12-04): in CI/CD, which sets CI (GitHub Actions
+# sets CI=true), and when standard input is not a terminal.
+force=
+if [ -n "${CI:-}" ]; then
+	force=--force
+	echo "debug: CI is set, so the system instance's apply overwrites what changed outside chezmoi" >&2
+elif [ ! -t 0 ]; then
+	force=--force
+	echo "debug: standard input is not a terminal, so the system instance's apply overwrites what changed outside chezmoi" >&2
+fi
 
 echo "debug: applying the system instance from $source as root, with its state in $state" >&2
 # One sudo for all of it: sh makes the state directory and becomes chezmoi.
@@ -42,7 +55,7 @@ if ! sudo env \
 	DOTFILES_SYSTEM_HEADLESS={{ .useHeadless }} \
 	WSL_DISTRO_NAME="${WSL_DISTRO_NAME:-}" \
 	/bin/sh -c 'mkdir -p "$1" && shift && exec "$@"' sh "$state" \
-	{{ .chezmoi.executable | quote }} apply --init \
+	{{ .chezmoi.executable | quote }} apply --init $force \
 		--source "$source" \
 		--destination / \
 		--config "$state/chezmoi.toml" \
