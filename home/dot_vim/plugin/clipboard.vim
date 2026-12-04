@@ -30,10 +30,16 @@ let g:loaded_clipboard_provider = 1
 let s:save_cpo = &cpoptions
 set cpoptions&vim
 
+" WSL by its own variable as well as has('wsl'): Fedora's Vim 9.2 reports
+" has('wsl') as 0 in WSL (regulad-fedora, kernel 6.18.58.1-microsoft-
+" standard-WSL2, 2026-12-04), and WSLg sets WAYLAND_DISPLAY, so copies fell
+" through to wl-copy below.  .chezmoi.toml.tmpl tests WSL_DISTRO_NAME too.
+let s:wsl = has('wsl') || !empty($WSL_DISTRO_NAME)
+
 function! s:CopyCmd() abort
     if has('mac')
         return ['pbcopy']
-    elseif has('wsl')
+    elseif s:wsl
         return ['clip.exe']
     elseif has('win32')
         return executable('win32yank') ? ['win32yank', '-i', '--crlf'] : []
@@ -41,7 +47,11 @@ function! s:CopyCmd() abort
         " PREFIX is set by Termux
         return ['termux-clipboard-set']
     elseif !empty($WAYLAND_DISPLAY)
-        return executable('wl-copy') ? ['wl-copy', '--type', 'text/plain'] : []
+        " wl-copy forks a copy of itself that keeps serving the clipboard
+        " until another client takes it, and that copy inherits its stdout.
+        " system() reads that until it closes, so Vim hung at every copy
+        " (2026-12-04).  Its output goes to /dev/null, through the shell.
+        return executable('wl-copy') ? 'wl-copy --type text/plain >/dev/null 2>&1' : []
     elseif !empty($DISPLAY)
         if executable('xclip')
             return ['xclip', '-selection', 'clipboard', '-i']
@@ -55,7 +65,7 @@ endfunction
 function! s:PasteCmd() abort
     if has('mac')
         return ['pbpaste']
-    elseif has('wsl')
+    elseif s:wsl
         return ['/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe',
               \ '-NoLogo', '-NoProfile', '-c',
               \ '[Console]::Out.Write($(Get-Clipboard -Raw).tostring().replace("`r", ""))']
