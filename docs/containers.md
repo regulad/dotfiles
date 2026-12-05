@@ -46,6 +46,8 @@ Docker Desktop goes from both platforms, and podman from macOS, each once and wi
   - `/var/lib/sshd`, the host keys. `sshd-hostkeys.service` makes any that are missing at boot, so each container has its own; the image carries none.
   - `/var/lib/machine-id`, the machine ID. `/etc/machine-id` is a symlink to the empty file there, through which systemd writes the ID at the container's first boot. A bind mount works only once that empty file exists.
 - **SSH** is on port 22, with public keys only, from the `~/.ssh/authorized_keys` the user apply deploys, and only for the image's user (`regulad.linux`).
+- **The user's services** are enabled in the image as on any Linux host, with no container gate: the sockets of tmux, Podman and `gpg-agent`, and Syncthing (`150-user-services`), and LanguageTool (`030-brew-extras`). No systemd `--user` manager runs during the build, so they are enabled offline, and start with the manager, which `systemd-logind` starts at the first SSH login.
+- **SSH's `known_hosts`** is `~/.local/state/ssh/known_hosts` (`dot_ssh/config.tmpl`): `~/.ssh` is read-only in a read-only container, `~/.local/state` is not, and OpenSSH has no XDG mode of its own. A `user-tmpfiles.d` rule makes the directory where a mount hides the image's.
 - **Read-only:** with `--read-only`, Podman also mounts tmpfs on `/var/tmp`. systemd also wants `/var/lib/systemd` writable, a tmpfs (tested on 2026-11-27, with a minimal image built on the same entries).
 - **The WSL tarballs** are made from the same image, without its `sshd` and without the entries only an image gets (`wsl-package.yml`).
 

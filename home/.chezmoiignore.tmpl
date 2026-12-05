@@ -8,11 +8,13 @@
 # into this public repository through add or re-add.
 .claude/CLAUDE.md
 
-# ~/.ssh/known_hosts is each machine's state: the keys ssh has accepted
-# there, which it writes to the first UserKnownHostsFile (dot_ssh/config.tmpl).
+# ~/.local/state/ssh/known_hosts is each machine's state: the keys ssh has
+# accepted there, which it writes to the first UserKnownHostsFile
+# (dot_ssh/config.tmpl); ~/.ssh/known_hosts holds the ones accepted before.
 # homelab's hosts come from known_hosts.d/homelab instead
-# (docs/homelab-exports.md). Ignored, chezmoi neither writes it nor takes it
-# back into this public repository through add or re-add.
+# (docs/homelab-exports.md). Ignored, chezmoi neither writes them nor takes
+# them back into this public repository through add or re-add.
+.local/state/ssh/known_hosts
 .ssh/known_hosts
 
 # Credentialfiles
@@ -297,6 +299,7 @@ Library
 .chezmoiscripts/01-fedora/*
 .chezmoiscripts/02-bluefin/*
 .config/systemd/
+.config/user-tmpfiles.d/
 # systemd's environment.d, the desktop portal's backend choice and GTK's
 # themes, all for WSL's desktop session; the linux branch below keeps them to
 # WSL.

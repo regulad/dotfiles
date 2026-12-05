@@ -23,12 +23,8 @@ fi
 {{-   end }}
 {{- end }}
 
-# Syncthing runs on Linux, WSL included, and on macOS, but not in a
-# container, where 150-user-services does not start it.
-if [ "${CONTAINERIZED:-0}" -eq 1 ]; then
-	echo "debug: no Syncthing runs in a container; skipping" >&2
-	exit 0
-fi
+# Syncthing runs on Linux, WSL and containers included, and on macOS. Where it
+# isn't running yet, as in an image build, the check below says so.
 
 # PATH's syncthing (the distro package, or brew's formula), else the
 # syncthing-app cask's own copy.

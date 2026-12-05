@@ -22,12 +22,20 @@ Host *
     # whose user isn't regulad, as root on most of 98-homelab's, need no Tag
     # line of their own.
     Tag rsa3072
-    # ~/.ssh/known_hosts is this machine's state, unmanaged, and ssh writes
-    # the keys accepted here to it, the first file. The known_hosts.d files
-    # are managed and only read: homelab's host keys, under each host's
-    # inventory name, which 98-homelab sets as its HostKeyAlias; and
-    # github.com's. Listed by name: UserKnownHostsFile takes no globs.
-    UserKnownHostsFile ~/.ssh/known_hosts ~/.ssh/known_hosts.d/homelab ~/.ssh/known_hosts.d/github
+    # ~/.local/state/ssh/known_hosts is this machine's state, unmanaged, and
+    # ssh writes the keys accepted here to it, the first file. It is in the
+    # XDG state directory, which OpenSSH itself won't use (bugzilla.mindrot.org
+    # 2050, WONTFIX), because ~/.local/state is writable where ~/.ssh is not:
+    # in the dotfiles image run read-only, which mounts a volume there
+    # (docs/containers.md). The directory is managed (dot_local/state/
+    # private_ssh, and user-tmpfiles.d/ssh.conf where a volume hides it).
+    # ~/.ssh/known_hosts, where the keys accepted before went, is still read.
+    # The known_hosts.d files are managed and only read: homelab's host keys,
+    # under each host's inventory name, which 98-homelab sets as its
+    # HostKeyAlias; and github.com's. Listed by name: UserKnownHostsFile takes
+    # no globs. ssh-keygen -R reads none of this: it takes -f
+    # ~/.local/state/ssh/known_hosts.
+    UserKnownHostsFile ~/.local/state/ssh/known_hosts ~/.ssh/known_hosts ~/.ssh/known_hosts.d/homelab ~/.ssh/known_hosts.d/github
     PreferredAuthentications publickey
     EnableEscapeCommandline yes
     # Bitwarden's SSH agent signs RSA keys with SHA-512 no matter which
