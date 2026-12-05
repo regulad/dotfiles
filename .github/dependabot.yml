@@ -1,5 +1,6 @@
-# Dependabot keeps the GitHub Actions the workflows use current. That is its only ecosystem here, by Parker's decision
-# of 2026-11-24.
+# Dependabot keeps the GitHub Actions the workflows use current, and the digests the Dockerfiles pin their base images
+# to. GitHub Actions was its only ecosystem, by Parker's decision of 2026-11-24; he added the base images' digests on
+# 2026-12-05.
 #
 # Minor and patch updates come in one PR a week, and major updates as PRs of their own. Each waits for Parker to merge
 # it, once the required check passes: a merge to master starts the hour-plus Docker, macOS and Windows pipelines, as any
@@ -21,3 +22,22 @@ updates:
     groups:
       actions:
         update-types: ["minor", "patch"]
+
+  # The base images: each Dockerfile has one FROM per release it builds on, `FROM <image>:<release>@sha256:<digest> AS
+  # base-<release>`, and docker-publish.yml picks the release. Only the digests move, in one PR a week: which release an
+  # image is built on is docker-publish.yml's, so every version update is ignored and the tags stay as they are.
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "05:00"
+      timezone: "America/New_York"
+    cooldown:
+      default-days: 14
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
+    groups:
+      base-images:
+        patterns: ["*"]

@@ -63,10 +63,10 @@ What was tested on 2026-12-04, with the first step built, in throwaway `fedora:4
 
 Built on 2026-12-04, for the image run as a systemd container reached over SSH ([containers.md](containers.md#the-dotfiles-image)):
 
-- **The Dockerfiles have a system layer,** a `RUN` as root before the user layer's. It installs the bootstrap packages and chezmoi, then applies the system instance with `--force`, `DOTFILES_SYSTEM_IMAGE=true` and the other `DOTFILES_SYSTEM_*` variables, for the image's user from the `USERNAME`, `UID` and `GID` build arguments. It needs none of the user's config. Its `005-homebrew-prefix` makes brew's prefix the user's.
-  - The layer gets chezmoi as README.md's install steps do: `dnf` on Fedora, and `get.chezmoi.io/lb` with `-t v2.74.2` on Ubuntu 26.04, which doesn't package it.
-  - The image's `sshd` (`openssh-server`) is in the layer's package list, which no `.chezmoidata` list has.
-- **The user layer** installs brew without `sudo` (`HOMEBREW_NO_SUDO=1`) into that prefix, then brew's chezmoi, then runs `chezmoi init` and `apply` with `DOTFILES_SKIP_SYSTEM=1`.
+- **The Dockerfiles had a system layer,** a `RUN` as root before the user layer's. It installed the bootstrap packages and chezmoi, then applied the system instance with `--force`, `DOTFILES_SYSTEM_IMAGE=true` and the other `DOTFILES_SYSTEM_*` variables, for the image's user from the `USERNAME`, `UID` and `GID` build arguments. It needs none of the user's config. Its `005-homebrew-prefix` makes brew's prefix the user's. Since the layered build ([containers.md](containers.md#the-layered-build), 2026-12-05), the bootstrap is a stage of its own, the system instance's package scripts run in the `system` stage, and the image's last layer applies the whole instance the same way, those scripts included.
+  - The bootstrap gets chezmoi as README.md's install steps do: `dnf` on Fedora, and `get.chezmoi.io/lb` with `-t v2.74.2` on Ubuntu 26.04, which doesn't package it.
+  - The image's `sshd` (`openssh-server`) is in the bootstrap's package list, which no `.chezmoidata` list has.
+- **The user layer** installed brew without `sudo` (`HOMEBREW_NO_SUDO=1`) into that prefix, then brew's chezmoi, then ran `chezmoi init` and `apply` with `DOTFILES_SKIP_SYSTEM=1`. The layered build installs brew in the `brew` stage and runs the user apply in the last layer, as before.
 - **The image-only entries,** under `isImage` in `system/.chezmoiignore.tmpl`, which says why each is there:
   - a drop-in for `sshd`, with the host keys in `/var/lib/sshd`, a volume, and only the image's user allowed in;
   - `sshd-hostkeys.service`, which makes the keys at boot. The image carries none: `.chezmoiremove` takes the package's out of `/etc/ssh`;

@@ -22,6 +22,27 @@ concurrency:
   queue: single
 
 jobs:
+  # The week the build cache belongs to: the date of the latest Tuesday, UTC,
+  # which every build passes as the Dockerfiles' CACHE_EPOCH. The bootstrap
+  # stage declares it before its first RUN, so the first build of a new week,
+  # normally Tuesday's scheduled one, matches nothing cached and rebuilds
+  # every stage, refreshing what a cached layer would freeze (date-versioned
+  # tools, AGENTS.md, stay on their newest release; the distributions'
+  # updates; brew itself). It still exports its cache, and the builds after it
+  # that week reuse it. docker/github-builder v1.20.0 has no no-cache input
+  # (its cache inputs are cache, cache-scope and cache-mode), and a build
+  # argument is the smallest thing that does the same.
+  cache-epoch:
+    runs-on: ubuntu-24.04
+    permissions: {}
+    outputs:
+      epoch: ${{ steps.epoch.outputs.epoch }}
+    steps:
+      - id: epoch
+        # %u is 1 for Monday to 7 for Sunday, so (%u + 5) % 7 is the number
+        # of days since the latest Tuesday.
+        run: echo "epoch=$(date -u -d "$(( ($(date -u +%u) + 5) % 7 )) days ago" +%F)" >> "$GITHUB_OUTPUT"
+
   # docker/github-builder handles checkout (via BuildKit git-context), buildx,
   # registry login, metadata, native per-platform builds (dispatching arm64 to
   # GitHub's real arm64 runners -- no QEMU), manifest-list merging, and signing
@@ -88,9 +109,12 @@ jobs:
   # tarballs) depending on it, so a release that fails holds back no other
   # release's tags. It still marks the run failed: a reusable-workflow job
   # cannot take continue-on-error. A new release is a new job like these, with its
-  # version in the build-args, cache-scope and suffixes; the newest one also
-  # becomes the Dockerfile's default and takes over the unversioned suffix.
+  # version in the build-args, cache-scope and suffixes, and a base-<release>
+  # stage in its Dockerfile, pinned to the digest the registry gives its tag
+  # (Dependabot keeps it current); the newest one also becomes the
+  # Dockerfile's default and takes over the unversioned suffix.
   build-ubuntu-26-04:
+    needs: cache-epoch
     permissions:
       contents: read
       packages: write
@@ -125,6 +149,7 @@ jobs:
         GROUPNAME=regulad.linux
         GID=1000
         RUNNER_ENVIRONMENT=github-hosted
+        CACHE_EPOCH=${{ needs.cache-epoch.outputs.epoch }}
       meta-images: ghcr.io/${{ github.repository }}
       meta-flavor: |
         latest=false
@@ -146,6 +171,7 @@ jobs:
 
   # The newest Ubuntu release, an interim one while it is newer than the LTS.
   build-ubuntu-26-10:
+    needs: cache-epoch
     permissions:
       contents: read
       packages: write
@@ -169,6 +195,7 @@ jobs:
         GROUPNAME=regulad.linux
         GID=1000
         RUNNER_ENVIRONMENT=github-hosted
+        CACHE_EPOCH=${{ needs.cache-epoch.outputs.epoch }}
       meta-images: ghcr.io/${{ github.repository }}
       meta-flavor: |
         latest=false
@@ -187,6 +214,7 @@ jobs:
 
   # The newest Fedora release.
   build-fedora-45:
+    needs: cache-epoch
     permissions:
       contents: read
       packages: write
@@ -211,6 +239,7 @@ jobs:
         GROUPNAME=regulad.linux
         GID=1000
         RUNNER_ENVIRONMENT=github-hosted
+        CACHE_EPOCH=${{ needs.cache-epoch.outputs.epoch }}
       meta-images: ghcr.io/${{ github.repository }}
       meta-flavor: |
         latest=false
@@ -229,6 +258,7 @@ jobs:
 
   # The Fedora release before, for hosts that have not moved up yet.
   build-fedora-44:
+    needs: cache-epoch
     permissions:
       contents: read
       packages: write
@@ -252,6 +282,7 @@ jobs:
         GROUPNAME=regulad.linux
         GID=1000
         RUNNER_ENVIRONMENT=github-hosted
+        CACHE_EPOCH=${{ needs.cache-epoch.outputs.epoch }}
       meta-images: ghcr.io/${{ github.repository }}
       meta-flavor: |
         latest=false

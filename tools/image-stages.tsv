@@ -1,0 +1,48 @@
+# The install stages of the layered image build (Dockerfile.fedora,
+# Dockerfile.ubuntu; docs/containers.md, "The layered build"): the hookscripts
+# each runs, in this order, rendered by tools/image-stage.sh. The Dockerfiles
+# name the stages and what each is built from; this names what they run. A
+# script chezmoi doesn't run on a distribution (021-apt-packages on Fedora,
+# say) is left out there. The final stage's applies run every one of them
+# again, which finds what they installed and installs nothing more: an image
+# build upgrades nothing (DOTFILES_IMAGE_BUILD, docs/hookscripts.md).
+#
+# Tab-separated, a stage's rows together: stage, instance (system or home),
+# the script's target under .chezmoiscripts/. Or, as home-file, a dotfile the
+# stage's tools read, by its path under the home: an apply writes it before
+# its scripts run, so the stage puts it in place first (cargo's crate mirror
+# is in ~/.cargo).
+#
+# The system stage takes the trust store's two scripts too, which the system
+# instance's apply ran before any of the user's installs: the user's stages
+# download through repo.regulad.xyz's mirrors as the apply would.
+system	system	00-linux/004-emudhra-distrust.sh
+system	system	00-linux/005-homebrew-prefix.sh
+system	system	00-linux/010-fedora.sh
+system	system	00-linux/020-dnf-packages.sh
+system	system	00-linux/021-apt-packages.sh
+system	system	00-linux/090-tailscale.sh
+system	system	00-linux/140-ca-certs.sh
+#
+# Theos, whose installer installs distribution packages outside ~/theos, in
+# the stages built one on another, right after system, so that its large
+# layer rarely changes.
+theos	home	00-linux/125-theos.sh
+#
+# Everything that installs into brew's prefix, one directory, in the stages
+# built one on another after it: brew's own scripts, then the JS and Python
+# ones, whose tools are partly brew formulae.
+brew	home	00-linux/005-homebrew.sh
+brew	home	00-linux/030-brew-extras.sh
+brew	home	00-linux/050-linux-casks.sh
+js	home	00-linux/070-js-tooling.sh
+python	home	00-linux/100-python-tooling.sh
+#
+# The stages the image copies their directories from: each writes nothing
+# else the image needs (the Dockerfiles name the directories).
+rust	home-file	.cargo/config.toml
+rust	home-file	.cargo/credentials.toml
+rust	home	00-linux/021-rustup.sh
+rust	home	00-linux/110-rust-tooling.sh
+go	home	00-linux/120-go-tooling.sh
+ansible	home	00-linux/105-ansible-collections.sh

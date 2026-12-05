@@ -1,7 +1,10 @@
 # syntax=docker/dockerfile:1
 # Fedora with the dotfiles applied, booted by systemd and reached over SSH
-# (docs/containers.md). The system instance (system/) is applied as root in
-# one layer, and the user's apply (home/) runs in the next.
+# (docs/containers.md). Built in layers (docs/containers.md, "The layered
+# build"): each heavy hookscript is rendered in a cheap stage and run in a
+# stage of its own, whose cache key is that script's text, not the whole
+# repository's, and the final stage runs the system instance's apply and the
+# user's apply over the result.
 #
 # Author: Parker Wahle (regulad)
 # Assisted by: Claude Sonnet 4.5
@@ -10,7 +13,6 @@
 # The Fedora release to build on. docker-publish.yml passes it for every
 # release it builds (build-fedora-*); the default is the newest of them.
 ARG FEDORA_VERSION=45
-FROM fedora:${FEDORA_VERSION}
 
 # Build arguments
 # dot linux suffix is lima-style (https://github.com/lima-vm/lima/discussions/2622#discussioncomment-108517600)
@@ -19,11 +21,32 @@ ARG UID="1000"
 ARG GROUPNAME="regulad.linux"
 ARG GID="1000"
 # "github-hosted" when docker-publish.yml builds on a GitHub-hosted runner,
-# whose environment BuildKit does not pass to RUN. The apply below hands it to
-# the hookscripts, whose bottle-mirror check (.chezmoitemplates/
+# whose environment BuildKit does not pass to RUN. The stages hand it to the
+# hookscripts, whose bottle-mirror check (.chezmoitemplates/
 # brew-mirror-env.sh) then leaves brew on ghcr.io. It is not baked into the
 # image: a container run from it, or a local build, uses the mirror.
 ARG RUNNER_ENVIRONMENT
+
+# The base images, a stage per release docker-publish.yml builds, each pinned
+# to the digest of its tag's OCI index on Docker Hub (registry-1.docker.io,
+# library/fedora/manifests/<release>, read on 2026-12-05). Dependabot moves
+# the digests (.github/dependabot.yml); FEDORA_VERSION picks the stage.
+FROM fedora:45@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c AS base-45
+FROM fedora:44@sha256:15da97ed9aa94dd3d92c3925eb89520f6c80e07ea7ee24cba848d1f8b6912b3e AS base-44
+
+# --- bootstrap: the distribution, the image's user and what the build needs ---
+# Everything in it comes from this file, so no commit to the dotfiles
+# invalidates it; a new base digest or CACHE_EPOCH does.
+FROM base-${FEDORA_VERSION} AS bootstrap
+ARG USERNAME
+ARG UID
+ARG GROUPNAME
+ARG GID
+# The week the build cache was made in (docker-publish.yml): the first build
+# of a new one finds nothing cached from here on and rebuilds every stage,
+# date-versioned tools included, and the builds after it in that week reuse
+# what it made.
+ARG CACHE_EPOCH
 
 ENV TZ="America/New_York"
 # tells systemd and RPM %post scriptlets (dconf, glib-networking, etc.) they're in a
@@ -41,8 +64,6 @@ ENV container=docker
 #   https://github.com/containers/image_build/blob/b1a7ba6e286523d710017fa638a5129bf912e1db/podman/Containerfile#L39-L44
 # .github/workflows/wsl-package.yml fails the WSL tarball if any are missing.
 RUN rpm --setcaps shadow-utils
-
-# repository configuration isn't neccesary for Fedora since the apply script will auto-enable RPM fusion if it is not already active
 
 # Create user with UID 1000 and add to sudoers
 # sudo doesn't take filenames that have periods in them, so we have to change it to _
@@ -62,12 +83,23 @@ ENV UV_CACHE_DIR=/var/cache/buildkit/uv \
     npm_config_cache=/var/cache/buildkit/npm \
     HOMEBREW_CACHE=/var/cache/buildkit/brew
 
+# The user's build caches under ~/.cache, which the stages mount as caches too,
+# made here so that they, and ~/.cache, are the user's: Go's build cache,
+# pnpm's metadata, and the bottle source the hookscripts pick
+# (brew-mirror-env.sh), which a container should pick again for itself. What
+# else lands in ~/.cache stays in the image, as tools need it at runtime:
+# Puppeteer's browser for mermaid-cli, above all.
 RUN mkdir -p \
         /var/cache/buildkit/uv \
         /var/cache/buildkit/pip \
         /var/cache/buildkit/npm \
         /var/cache/buildkit/brew && \
     chown -R ${UID}:${GID} /var/cache/buildkit && \
+    install -d -m 0755 -o ${UID} -g ${GID} \
+        /home/${USERNAME}/.cache \
+        /home/${USERNAME}/.cache/go-build \
+        /home/${USERNAME}/.cache/pnpm \
+        /home/${USERNAME}/.cache/dotfiles && \
     printf '%s\n' \
         'UV_CACHE_DIR=/var/cache/buildkit/uv' \
         'PIP_CACHE_DIR=/var/cache/buildkit/pip' \
@@ -78,33 +110,12 @@ RUN mkdir -p \
 # BuildKit enabled caching for system packages
 RUN echo 'keepcache=True' >> /etc/dnf/dnf.conf
 
-# RPMFusion
-# NOTE: the cache mount target must be /var/cache/libdnf5, NOT /var/cache/dnf.
-# Fedora 41+ ships dnf5, whose compiled-in cachedir is /var/cache/libdnf5; there
-# is no cachedir override in /etc/dnf. Pointing the mount at the dnf4 path is a
-# silent no-op that gives no build-time caching AND lets keepcache=True bake
-# every downloaded RPM into the image layer (measured: 1.58 GB / 1129 rpms).
-RUN --mount=type=cache,target=/var/cache/libdnf5,sharing=locked \
-    dnf install -y \
-    "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm" \
-    "https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm"
-
-# Copy dotfiles repository to chezmoi source directory
-COPY --chown=${USERNAME}:${USERNAME} . /home/${USERNAME}/.local/share/chezmoi/
-
-## NOTE: the docker buildx GHA action doesn't support squashing, so each of the two layers below does all of its
-##       installs in a single RUN.
-# The system layer, as root: the bootstrap packages, chezmoi, then the system
-# instance (system/, docs/system-instance.md) applied to / as an image, with
-# its own config and state in /var/lib/dotfiles, for the image's user. It
-# needs nothing of the user's config: the DOTFILES_SYSTEM_* variables are
-# what the user apply's 000-system would pass, and DOTFILES_SYSTEM_IMAGE adds
-# the entries only images get (system/.chezmoiignore.tmpl): sshd and its
-# host-key unit, the masks a systemd container needs, and the machine ID's
-# symlink. Its 005-homebrew-prefix makes brew's prefix the user's, for the
-# user layer's install. --force, as nothing can answer chezmoi here.
-# chezmoi: Fedora's package (README.md's install steps); the user layer
-# installs brew's for the user's applies.
+## NOTE: the docker buildx GHA action doesn't support squashing, so each stage
+##       below does its installs in as few RUNs as it can.
+# The bootstrap packages, as root: what rendering and running the hookscripts
+# takes before any of them has run.
+# chezmoi: Fedora's package (README.md's install steps), the system
+# instance's; the brew stage installs brew's for the user's applies.
 # openssh-server: the image's sshd, which only the image runs; no package
 # list has it, and wsl-package.yml takes it out of the WSL tarballs.
 # util-linux: su, for the su -l steps below, and runuser, for the apply
@@ -112,6 +123,11 @@ COPY --chown=${USERNAME}:${USERNAME} . /home/${USERNAME}/.local/share/chezmoi/
 # ships both only in util-linux, not util-linux-core; on 44 something in this
 # install pulled it in, on 45 nothing does and the build died at the first su.
 # pnpm goes in globally as root; the user's apply expects it.
+# NOTE: the cache mount target must be /var/cache/libdnf5, NOT /var/cache/dnf.
+# Fedora 41+ ships dnf5, whose compiled-in cachedir is /var/cache/libdnf5; there
+# is no cachedir override in /etc/dnf. Pointing the mount at the dnf4 path is a
+# silent no-op that gives no build-time caching AND lets keepcache=True bake
+# every downloaded RPM into the image layer (measured: 1.58 GB / 1129 rpms).
 RUN --mount=type=cache,target=/var/cache/libdnf5,sharing=locked \
     --mount=type=cache,target=/var/cache/buildkit/npm,uid=${UID},gid=${GID} \
     --mount=type=tmpfs,target=/tmp \
@@ -150,7 +166,249 @@ RUN --mount=type=cache,target=/var/cache/libdnf5,sharing=locked \
   && dnf -y group install "development-tools" \
   && localedef -i en_US -f UTF-8 en_US.UTF-8 \
   && echo "LANG=en_US.UTF-8" > /etc/locale.conf \
-  \
+  && npm install -g pnpm
+
+# --- render: the hookscripts the install stages run ---------------------------
+# The repository, and every script tools/image-stages.tsv names, rendered with
+# the image's data. This stage runs on every commit and takes seconds; an
+# install stage below mounts only its own scripts from it, which BuildKit
+# keys by their content, so a commit that leaves a stage's scripts as they
+# were leaves the stage cached.
+FROM bootstrap AS render
+ARG USERNAME
+ARG UID
+ARG GID
+ARG RUNNER_ENVIRONMENT
+COPY --chown=${UID}:${GID} . /home/${USERNAME}/.local/share/chezmoi/
+RUN --mount=type=bind,source=tools/image-stage.sh,target=/run/dotfiles/image-stage.sh \
+    --mount=type=tmpfs,target=/tmp \
+  TARGET_USER=${USERNAME} TARGET_HOME=/home/${USERNAME} TARGET_UID=${UID} TARGET_GID=${GID} \
+    bash /run/dotfiles/image-stage.sh render /render
+
+# --- system: the system instance's packages, as root ---------------------------
+# Its package lists, repositories, Tailscale, brew's prefix and the trust
+# store (tools/image-stages.tsv), so a change to one of them rebuilds this
+# and every stage after it.
+# DOTFILES_IMAGE_BUILD, in every RUN but the system and brew stages' that
+# runs a hookscript or an apply: an image build installs what is missing and
+# upgrades nothing (docs/hookscripts.md), so that no later stage, and not the
+# final apply, makes a second copy of what a layer below holds. Those two
+# install the distribution's packages and brew's, and upgrade them as an
+# apply does, within their own layer; the weekly build that matches nothing
+# cached (CACHE_EPOCH) is where the image takes new releases.
+FROM bootstrap AS system
+ARG USERNAME
+ARG UID
+ARG GID
+ARG RUNNER_ENVIRONMENT
+RUN --mount=type=bind,from=render,source=/render/system,target=/run/dotfiles/stage \
+    --mount=type=bind,source=tools/image-stage.sh,target=/run/dotfiles/image-stage.sh \
+    --mount=type=cache,target=/var/cache/libdnf5,sharing=locked \
+    --mount=type=tmpfs,target=/tmp \
+  TARGET_USER=${USERNAME} TARGET_HOME=/home/${USERNAME} TARGET_UID=${UID} TARGET_GID=${GID} \
+    bash /run/dotfiles/image-stage.sh run /run/dotfiles/stage
+
+# --- theos: Theos, as the user, in the chain after system ----------------------
+# Its installer installs distribution packages through sudo and sets
+# fakeroot's alternative, outside ~/theos, so the stage is a link of the chain
+# rather than one the image copies a directory from. It comes right after the
+# system stage, so that its layer, several GB of toolchain and SDKs, is
+# rebuilt only when that stage or its own script changes, not with brew's
+# stages; a change to it, which is rare, rebuilds those after it. Nothing it
+# installs is on brew's path: its toolchain is in ~/theos.
+FROM system AS theos
+ARG USERNAME
+ARG UID
+ARG GID
+ARG RUNNER_ENVIRONMENT
+RUN --mount=type=bind,from=render,source=/render/theos,target=/run/dotfiles/stage \
+    --mount=type=bind,source=tools/image-stage.sh,target=/run/dotfiles/image-stage.sh \
+    --mount=type=cache,target=/var/cache/libdnf5,sharing=locked \
+    --mount=type=cache,target=/home/${USERNAME}/.cache/dotfiles,uid=${UID},gid=${GID} \
+    --mount=type=tmpfs,target=/tmp \
+    --mount=type=secret,id=GIT_AUTH_TOKEN,env=DOTFILES_GITHUB_TOKEN \
+  DOTFILES_IMAGE_BUILD=1 \
+  TARGET_USER=${USERNAME} TARGET_HOME=/home/${USERNAME} TARGET_UID=${UID} TARGET_GID=${GID} \
+    bash /run/dotfiles/image-stage.sh run /run/dotfiles/stage
+
+# --- brew, js, python: everything that goes into brew's prefix, as the user ----
+# Homebrew, without sudo, into the prefix the system stage made
+# (HOMEBREW_NO_SUDO; .chezmoitemplates/homebrew-install.sh says why it needs
+# none there), and brew's chezmoi, for the user's applies, then brew's own
+# scripts; then the JS and the Python scripts, whose tools are partly brew
+# formulae (tools/image-stages.tsv). The prefix is one directory, so what goes
+# into it stays in this chain, each stage built on the one before.
+# GIT_AUTH_TOKEN: the runner's own short-lived GITHUB_TOKEN, which
+# docker/github-builder passes to every build as a BuildKit secret (it fetches
+# the git context with it). It reaches the hookscripts as
+# DOTFILES_GITHUB_TOKEN, a name only this repo reads: 00-linux/125-theos, for
+# Theos's api.github.com request, and the bottle-source picker
+# (.chezmoitemplates/brew-mirror-env.sh), which authenticates brew's ghcr.io
+# pulls with it, as the two bootstrap brew commands below also do. A secret
+# mount never lands in a layer, and without the secret (a local build) the
+# variable is simply unset.
+# Every user stage mounts the package manager's cache, for anything a
+# hookscript installs through sudo (125-theos's installer), and the build
+# caches it fills, under /var/cache/buildkit and ~/.cache (bootstrap), which
+# would otherwise land in its layer.
+FROM theos AS brew
+ARG USERNAME
+ARG UID
+ARG GID
+ARG RUNNER_ENVIRONMENT
+RUN --mount=type=cache,target=/var/cache/buildkit/brew,uid=${UID},gid=${GID} \
+    --mount=type=tmpfs,target=/tmp \
+    --mount=type=secret,id=GIT_AUTH_TOKEN,env=DOTFILES_GITHUB_TOKEN \
+  su -l -w DOTFILES_GITHUB_TOKEN ${USERNAME} -c '[ -n "${DOTFILES_GITHUB_TOKEN:-}" ] && export HOMEBREW_DOCKER_REGISTRY_TOKEN="$(printf %s "$DOTFILES_GITHUB_TOKEN" | base64 | tr -d "\n")"; HOMEBREW_NO_SUDO=1 NONINTERACTIVE=1 CI=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"' \
+  && su -l -w DOTFILES_GITHUB_TOKEN ${USERNAME} -c '[ -n "${DOTFILES_GITHUB_TOKEN:-}" ] && export HOMEBREW_DOCKER_REGISTRY_TOKEN="$(printf %s "$DOTFILES_GITHUB_TOKEN" | base64 | tr -d "\n")"; eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"; brew install chezmoi'
+RUN --mount=type=bind,from=render,source=/render/brew,target=/run/dotfiles/stage \
+    --mount=type=bind,source=tools/image-stage.sh,target=/run/dotfiles/image-stage.sh \
+    --mount=type=cache,target=/var/cache/libdnf5,sharing=locked \
+    --mount=type=cache,target=/var/cache/buildkit/uv,uid=${UID},gid=${GID} \
+    --mount=type=cache,target=/var/cache/buildkit/pip,uid=${UID},gid=${GID} \
+    --mount=type=cache,target=/var/cache/buildkit/npm,uid=${UID},gid=${GID} \
+    --mount=type=cache,target=/var/cache/buildkit/brew,uid=${UID},gid=${GID} \
+    --mount=type=cache,target=/home/${USERNAME}/.cache/dotfiles,uid=${UID},gid=${GID} \
+    --mount=type=tmpfs,target=/tmp \
+    --mount=type=secret,id=GIT_AUTH_TOKEN,env=DOTFILES_GITHUB_TOKEN \
+  TARGET_USER=${USERNAME} TARGET_HOME=/home/${USERNAME} TARGET_UID=${UID} TARGET_GID=${GID} \
+    bash /run/dotfiles/image-stage.sh run /run/dotfiles/stage
+
+FROM brew AS js
+ARG USERNAME
+ARG UID
+ARG GID
+ARG RUNNER_ENVIRONMENT
+RUN --mount=type=bind,from=render,source=/render/js,target=/run/dotfiles/stage \
+    --mount=type=bind,source=tools/image-stage.sh,target=/run/dotfiles/image-stage.sh \
+    --mount=type=cache,target=/var/cache/libdnf5,sharing=locked \
+    --mount=type=cache,target=/var/cache/buildkit/npm,uid=${UID},gid=${GID} \
+    --mount=type=cache,target=/var/cache/buildkit/brew,uid=${UID},gid=${GID} \
+    --mount=type=cache,target=/home/${USERNAME}/.cache/pnpm,uid=${UID},gid=${GID} \
+    --mount=type=cache,target=/home/${USERNAME}/.cache/dotfiles,uid=${UID},gid=${GID} \
+    --mount=type=tmpfs,target=/tmp \
+    --mount=type=secret,id=GIT_AUTH_TOKEN,env=DOTFILES_GITHUB_TOKEN \
+  DOTFILES_IMAGE_BUILD=1 \
+  TARGET_USER=${USERNAME} TARGET_HOME=/home/${USERNAME} TARGET_UID=${UID} TARGET_GID=${GID} \
+    bash /run/dotfiles/image-stage.sh run /run/dotfiles/stage
+
+FROM js AS python
+ARG USERNAME
+ARG UID
+ARG GID
+ARG RUNNER_ENVIRONMENT
+RUN --mount=type=bind,from=render,source=/render/python,target=/run/dotfiles/stage \
+    --mount=type=bind,source=tools/image-stage.sh,target=/run/dotfiles/image-stage.sh \
+    --mount=type=cache,target=/var/cache/libdnf5,sharing=locked \
+    --mount=type=cache,target=/var/cache/buildkit/uv,uid=${UID},gid=${GID} \
+    --mount=type=cache,target=/var/cache/buildkit/pip,uid=${UID},gid=${GID} \
+    --mount=type=cache,target=/var/cache/buildkit/brew,uid=${UID},gid=${GID} \
+    --mount=type=cache,target=/home/${USERNAME}/.cache/dotfiles,uid=${UID},gid=${GID} \
+    --mount=type=tmpfs,target=/tmp \
+    --mount=type=secret,id=GIT_AUTH_TOKEN,env=DOTFILES_GITHUB_TOKEN \
+  DOTFILES_IMAGE_BUILD=1 \
+  TARGET_USER=${USERNAME} TARGET_HOME=/home/${USERNAME} TARGET_UID=${UID} TARGET_GID=${GID} \
+    bash /run/dotfiles/image-stage.sh run /run/dotfiles/stage
+
+# --- rust, go, ansible: the stages the image copies a directory of each from ---
+# Each runs its hookscripts (tools/image-stages.tsv) on top of brew, but for
+# the Ansible collections, which need the Ansible that the Python stage
+# installs. Each writes its own directories alone, and the image takes them
+# with COPY --link, so a change to one rebuilds and uploads its layer alone:
+# rust ~/.cargo (and ~/.rustup, on Ubuntu), go ~/go, ansible ~/.ansible. None
+# of them installs into brew's prefix or through sudo, writes a link into
+# ~/.local/bin, or edits an rc file: 021-rustup finds ~/.cargo, as an apply
+# makes it, and leaves rustup-init alone. Their build caches are mounts. Go
+# also counts its telemetry in ~/.config/go, which the image needs not, and
+# makes again.
+FROM brew AS rust
+ARG USERNAME
+ARG UID
+ARG GID
+ARG RUNNER_ENVIRONMENT
+RUN --mount=type=bind,from=render,source=/render/rust,target=/run/dotfiles/stage \
+    --mount=type=bind,source=tools/image-stage.sh,target=/run/dotfiles/image-stage.sh \
+    --mount=type=cache,target=/var/cache/libdnf5,sharing=locked \
+    --mount=type=cache,target=/home/${USERNAME}/.cache/dotfiles,uid=${UID},gid=${GID} \
+    --mount=type=tmpfs,target=/tmp \
+    --mount=type=secret,id=GIT_AUTH_TOKEN,env=DOTFILES_GITHUB_TOKEN \
+  DOTFILES_IMAGE_BUILD=1 \
+  TARGET_USER=${USERNAME} TARGET_HOME=/home/${USERNAME} TARGET_UID=${UID} TARGET_GID=${GID} \
+    bash /run/dotfiles/image-stage.sh run /run/dotfiles/stage
+
+FROM brew AS go
+ARG USERNAME
+ARG UID
+ARG GID
+ARG RUNNER_ENVIRONMENT
+RUN --mount=type=bind,from=render,source=/render/go,target=/run/dotfiles/stage \
+    --mount=type=bind,source=tools/image-stage.sh,target=/run/dotfiles/image-stage.sh \
+    --mount=type=cache,target=/var/cache/libdnf5,sharing=locked \
+    --mount=type=cache,target=/home/${USERNAME}/.cache/go-build,uid=${UID},gid=${GID} \
+    --mount=type=cache,target=/home/${USERNAME}/.cache/dotfiles,uid=${UID},gid=${GID} \
+    --mount=type=tmpfs,target=/tmp \
+    --mount=type=secret,id=GIT_AUTH_TOKEN,env=DOTFILES_GITHUB_TOKEN \
+  DOTFILES_IMAGE_BUILD=1 \
+  TARGET_USER=${USERNAME} TARGET_HOME=/home/${USERNAME} TARGET_UID=${UID} TARGET_GID=${GID} \
+    bash /run/dotfiles/image-stage.sh run /run/dotfiles/stage
+
+FROM python AS ansible
+ARG USERNAME
+ARG UID
+ARG GID
+ARG RUNNER_ENVIRONMENT
+RUN --mount=type=bind,from=render,source=/render/ansible,target=/run/dotfiles/stage \
+    --mount=type=bind,source=tools/image-stage.sh,target=/run/dotfiles/image-stage.sh \
+    --mount=type=cache,target=/var/cache/libdnf5,sharing=locked \
+    --mount=type=cache,target=/home/${USERNAME}/.cache/dotfiles,uid=${UID},gid=${GID} \
+    --mount=type=tmpfs,target=/tmp \
+    --mount=type=secret,id=GIT_AUTH_TOKEN,env=DOTFILES_GITHUB_TOKEN \
+  DOTFILES_IMAGE_BUILD=1 \
+  TARGET_USER=${USERNAME} TARGET_HOME=/home/${USERNAME} TARGET_UID=${UID} TARGET_GID=${GID} \
+    bash /run/dotfiles/image-stage.sh run /run/dotfiles/stage
+
+# --- the image -------------------------------------------------------------------
+# The python stage, the end of the chain, with the other stages' directories
+# linked on top, then the repository, and the two applies: the system
+# instance's (system/, docs/system-instance.md), as root, to / as an image,
+# with its own config and state in /var/lib/dotfiles, for the image's user,
+# and the user's. They write
+# every file and run every hookscript, the stages' too, which find what those
+# installed and, as an image build upgrades nothing (DOTFILES_IMAGE_BUILD),
+# leave it as it is.
+# The system instance's apply needs nothing of the user's config: the
+# DOTFILES_SYSTEM_* variables are what the user apply's 000-system would
+# pass, and DOTFILES_SYSTEM_IMAGE adds the entries only images get
+# (system/.chezmoiignore.tmpl): sshd and its host-key unit, the masks a
+# systemd container needs, and the machine ID's symlink. --force, as nothing
+# can answer chezmoi here. DOTFILES_SKIP_SYSTEM keeps the user's apply's
+# 000-system from applying the system instance again, without isImage.
+# COPY --link makes the parent directories of what it copies root's, mode
+# 0755, in its own layer (docker/buildx#1855), and that layer's word on them
+# is the last before this one's: so the RUN gives the home back to the user,
+# with the mode useradd gave it (HOME_MODE in /etc/login.defs).
+FROM python
+ARG USERNAME
+ARG UID
+ARG GID
+ARG RUNNER_ENVIRONMENT
+COPY --link --from=rust /home/${USERNAME}/.cargo /home/${USERNAME}/.cargo
+COPY --link --from=go /home/${USERNAME}/go /home/${USERNAME}/go
+COPY --link --from=ansible /home/${USERNAME}/.ansible /home/${USERNAME}/.ansible
+COPY --chown=${USERNAME}:${USERNAME} . /home/${USERNAME}/.local/share/chezmoi/
+RUN --mount=type=cache,target=/var/cache/libdnf5,sharing=locked \
+    --mount=type=cache,target=/var/cache/buildkit/uv,uid=${UID},gid=${GID} \
+    --mount=type=cache,target=/var/cache/buildkit/pip,uid=${UID},gid=${GID} \
+    --mount=type=cache,target=/var/cache/buildkit/npm,uid=${UID},gid=${GID} \
+    --mount=type=cache,target=/var/cache/buildkit/brew,uid=${UID},gid=${GID} \
+    --mount=type=cache,target=/home/${USERNAME}/.cache/go-build,uid=${UID},gid=${GID} \
+    --mount=type=cache,target=/home/${USERNAME}/.cache/pnpm,uid=${UID},gid=${GID} \
+    --mount=type=cache,target=/home/${USERNAME}/.cache/dotfiles,uid=${UID},gid=${GID} \
+    --mount=type=tmpfs,target=/tmp \
+    --mount=type=secret,id=GIT_AUTH_TOKEN,env=DOTFILES_GITHUB_TOKEN \
+  export DOTFILES_IMAGE_BUILD=1 \
+  && chown ${UID}:${GID} /home/${USERNAME} \
+  && chmod "$(awk '$1 == "HOME_MODE" { print $2 }' /etc/login.defs)" /home/${USERNAME} \
   && mkdir -p /var/lib/dotfiles \
   && env DOTFILES_SYSTEM_IMAGE=true \
          DOTFILES_SYSTEM_USER=${USERNAME} \
@@ -163,37 +421,8 @@ RUN --mount=type=cache,target=/var/cache/libdnf5,sharing=locked \
          --destination / \
          --config /var/lib/dotfiles/chezmoi.toml \
          --persistent-state /var/lib/dotfiles/chezmoistate.boltdb \
-  && npm install -g pnpm \
-  \
-  && visudo -c && for f in /etc/sudoers.d/*; do visudo -c -f "$f"; done
-
-# The user layer, as the image's user: Homebrew, without sudo, into the
-# prefix the system layer made (HOMEBREW_NO_SUDO; .chezmoitemplates/
-# homebrew-install.sh says why it needs none there), brew's chezmoi, then the
-# user's apply. DOTFILES_SKIP_SYSTEM keeps that apply's 000-system from
-# applying the system instance again, without isImage.
-# GIT_AUTH_TOKEN: the runner's own short-lived GITHUB_TOKEN, which
-# docker/github-builder passes to every build as a BuildKit secret (it fetches
-# the git context with it). It reaches the apply as DOTFILES_GITHUB_TOKEN, a
-# name only this repo reads: 00-linux/125-theos, for Theos's api.github.com
-# request, and the bottle-source picker (.chezmoitemplates/brew-mirror-env.sh),
-# which authenticates brew's ghcr.io pulls with it, as the two bootstrap brew
-# commands below also do. A secret mount never lands in a layer, and without
-# the secret (a local build) the variable is simply unset.
-# The dnf cache is mounted here too, for anything the apply installs through
-# sudo (125-theos's installer), which would otherwise land in this layer.
-RUN --mount=type=cache,target=/var/cache/libdnf5,sharing=locked \
-    --mount=type=cache,target=/var/cache/buildkit/uv,uid=${UID},gid=${GID} \
-    --mount=type=cache,target=/var/cache/buildkit/pip,uid=${UID},gid=${GID} \
-    --mount=type=cache,target=/var/cache/buildkit/npm,uid=${UID},gid=${GID} \
-    --mount=type=cache,target=/var/cache/buildkit/brew,uid=${UID},gid=${GID} \
-    --mount=type=tmpfs,target=/tmp \
-    --mount=type=secret,id=GIT_AUTH_TOKEN,env=DOTFILES_GITHUB_TOKEN \
-  su -l -w DOTFILES_GITHUB_TOKEN ${USERNAME} -c '[ -n "${DOTFILES_GITHUB_TOKEN:-}" ] && export HOMEBREW_DOCKER_REGISTRY_TOKEN="$(printf %s "$DOTFILES_GITHUB_TOKEN" | base64 | tr -d "\n")"; HOMEBREW_NO_SUDO=1 NONINTERACTIVE=1 CI=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"' \
-  && su -l -w DOTFILES_GITHUB_TOKEN ${USERNAME} -c '[ -n "${DOTFILES_GITHUB_TOKEN:-}" ] && export HOMEBREW_DOCKER_REGISTRY_TOKEN="$(printf %s "$DOTFILES_GITHUB_TOKEN" | base64 | tr -d "\n")"; eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"; brew install chezmoi' \
-  && su -l -w RUNNER_ENVIRONMENT,DOTFILES_GITHUB_TOKEN ${USERNAME} -c 'eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"; export DOTFILES_SKIP_SYSTEM=1; chezmoi init --promptBool "Populate credentials=false,Headless=true"; chezmoi apply --exclude encrypted' \
-  \
-  && rm -rf /home/${USERNAME}/.cache/*
+  && visudo -c && for f in /etc/sudoers.d/*; do visudo -c -f "$f"; done \
+  && su -l -w RUNNER_ENVIRONMENT,DOTFILES_GITHUB_TOKEN,DOTFILES_IMAGE_BUILD ${USERNAME} -c 'eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"; export DOTFILES_SKIP_SYSTEM=1; chezmoi init --promptBool "Populate credentials=false,Headless=true"; chezmoi apply --exclude encrypted'
 
 # systemd is the container's init, and every container made from the image is
 # a booted host, with sshd and whatever else the applies enabled. Arguments

@@ -240,10 +240,10 @@ jobs:
           # blobs mid-stream over HTTP/2 with "stream error: stream ID 1;
           # PROTOCOL_ERROR received from peer" -- google/go-containerregistry#2084,
           # open, with no crane flag for it. These images are close to the worst
-          # case: the Dockerfiles put their installs in two layers, the system
-          # one and the user one (buildx in GHA cannot squash), so the rootfs
-          # is two multi-GB blobs, each in one stream. Run 31428570880 lost all
-          # four legs to this ~5 minutes in, when it was one layer.
+          # case: their brew layer alone is a multi-GB blob in one stream, and
+          # until the layered build (docs/containers.md) all of the user's
+          # installs were one. Run 31428570880 lost all four legs to this ~5
+          # minutes in, when the whole image was one layer.
           GODEBUG: http2client=0
         run: |
           set -euo pipefail
