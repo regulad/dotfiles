@@ -89,7 +89,7 @@ Script names are under `.chezmoiscripts/`.
   - `090-tailscale`: installing Tailscale and setting its operator move. Nothing stays: root reads the operator from `tailscaled`'s preferences itself, where the user-side probe inferred it from being allowed to read them. Moved.
   - `130-shell-setup`: `chsh` and `usermod` move, for the target user from data, after the packages that install zsh; `oh-my-zsh` stays. Moved.
   - `170-firefox-policies`: `/etc/firefox/policies` and the system flatpak's path move; the flatpak `--user` path stays. Moved.
-  - `005-homebrew`: the system pre-creates the prefix, owned by the user, and installing Homebrew stays.
+  - `005-homebrew`: the system pre-creates the prefix, owned by the user (`005-homebrew-prefix`), and installing Homebrew stays, with no `sudo`: Homebrew's installer, told `HOMEBREW_NO_SUDO=1`, tries each change without `sudo` first, and requires none in a prefix the user owns (read at Homebrew/install `1ab2a262`). Moved.
   - `01-fedora/020-flatpak-packages`: its system list may move.
 
 **Bluefin** (`02-bluefin`, besides the Linux scripts above that it runs)
@@ -111,7 +111,7 @@ Script names are under `.chezmoiscripts/`.
   - `171` Xcode's MCP server.
   - `170` the Firefox policies, which become `/Library/Preferences/org.mozilla.firefox` (decided 2026-12-04). Mozilla documents that location for Macs without MDM. It needs no Firefox installed, and cask upgrades no longer wipe the policies. The property list is a file in `system/`, rendered from the same policy document as the JSON; a change to it restarts `cfprefsd`, which caches preference domains, and `170-firefox-bundle-policies` takes the old `policies.json` out of the app bundle. Moved.
 - **Splits:**
-  - `005` and `006`: the prefix layout and `launchctl config` move; installing Homebrew stays.
+  - `005` and `006`: the prefix layout, `/etc/paths.d/homebrew` and `launchctl config` move; installing Homebrew stays, with no `sudo`, mainline or era-pinned. Moved.
   - `130`: `chsh` moves, reading the target user's shell with `dscl` rather than `$SHELL`; `oh-my-zsh` stays. Moved.
   - `018` and `019`: `podman-mac-helper`, and Docker Desktop's leftovers outside `~`.
 
