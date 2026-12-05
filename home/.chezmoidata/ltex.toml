@@ -118,6 +118,13 @@ en-US = [
   "systemd",     # Linux's init system and service manager
   "Dockerfiles", # plural of Dockerfile, the build recipe of a container image
   "Tailscale",   # the WireGuard-based VPN service, and its client
+  # Names in the hookscripts' identifiers that Codebook flagged (IS_WSL,
+  # HOMEBREW_PREFIX, CHEZMOI_*; 2026-12-04). LanguageTool knows all three
+  # already; Codebook takes this list as its own (.chezmoitemplates/
+  # codebook.toml) and matches it in any case, as `codebook-lsp lint` showed.
+  "WSL",         # the Windows Subsystem for Linux
+  "Homebrew",    # the package manager whose command is brew
+  "chezmoi",     # the dotfiles manager this repository is for
 ]
 
 # LanguageTool's picky rules, its highest level. Its Level enum also has
