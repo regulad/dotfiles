@@ -1,0 +1,18 @@
+# From the system instance (docs/containers.md); images alone get it.
+[Unit]
+Description=OpenSSH host keys in /var/lib/sshd
+Documentation=https://github.com/regulad/dotfiles/blob/master/docs/containers.md
+Before=sshd.service ssh.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# /var/lib/sshd is meant to be a volume. On a read-only root file system
+# without one, systemd cannot make it, so this fails and sshd with it, rather
+# than serving keys that change every time the container is recreated.
+StateDirectory=sshd
+StateDirectoryMode=0700
+ExecStart=/usr/local/libexec/dotfiles/sshd-hostkeys
+
+[Install]
+WantedBy=multi-user.target

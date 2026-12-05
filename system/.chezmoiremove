@@ -1,0 +1,11 @@
+{{- /* What the system instance removes, as root, relative to /. chezmoi
+       reads this file as a template, with or without a .tmpl suffix.
+
+       The host keys openssh-server's package makes in /etc/ssh at install
+       (Ubuntu's; Fedora's sshd-keygen@ makes them at boot, which the image
+       masks), in an image alone: a key baked into the image would be every
+       container's. The image's sshd uses keys of its own, made at first boot
+       in /var/lib/sshd (etc/ssh/private_sshd_config.d). */ -}}
+{{- if .system.isImage }}
+etc/ssh/ssh_host_*
+{{- end }}

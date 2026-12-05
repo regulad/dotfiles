@@ -1,0 +1,21 @@
+# The image's sshd (docs/containers.md), from the system instance; images
+# alone get it (.chezmoiignore.tmpl). Both distributions' sshd_config includes
+# this directory before its own settings, and sshd keeps the first value it
+# reads, so these win.
+
+# The host keys live in /var/lib/sshd, where sshd-hostkeys.service makes any
+# that are missing at boot: a directory meant for a volume, so that a
+# container keeps its keys when it is recreated, and writable when the root
+# file system is not. The image itself carries none (.chezmoiremove), so
+# every container made from it has keys of its own. Naming any HostKey turns
+# off sshd's default list, so /etc/ssh is never read for keys.
+HostKey /var/lib/sshd/ssh_host_ed25519_key
+HostKey /var/lib/sshd/ssh_host_ecdsa_key
+HostKey /var/lib/sshd/ssh_host_rsa_key
+
+# Public keys only, against the ~/.ssh/authorized_keys the user apply
+# deploys, and only for the image's one user.
+AllowUsers {{ .system.user }}
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no

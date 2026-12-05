@@ -2,12 +2,51 @@
 # home/'s .chezmoiignore.tmpl, a script is matched by its target name: the
 # run_*_ prefix and the .tmpl suffix stripped.
 #
-# Entries only images get go in the block below: the sshd drop-ins, the
-# host-key unit, the systemd masks and the machine ID's symlink. isImage is
-# true only in the image builds' system layer, which sets
-# DOTFILES_SYSTEM_IMAGE; a machine's own apply, through the user apply's
-# 000-system, leaves it false.
+# Entries only images get go in the block below, for the image run as a
+# systemd container and reached over SSH (docs/containers.md). isImage is true
+# only in the image builds' system layer, which sets DOTFILES_SYSTEM_IMAGE; a
+# machine's own apply, through the user apply's 000-system, leaves it false,
+# and so does a WSL instance's, whose tarball wsl-package.yml takes these out
+# of. Whole directories where nothing else of the instance's lives, so that
+# chezmoi doesn't make them, or change an existing one's mode, elsewhere:
+#  - sshd: its drop-in, with the host keys in /var/lib/sshd, and the unit and
+#    script that make the keys at boot (.chezmoiremove takes the package's out
+#    of /etc/ssh);
+#  - the masks: systemd-resolved, as the container manager writes
+#    /etc/resolv.conf; systemd-oomd, as the host's OOM handling governs the
+#    container; systemd-homed, unused; rtkit-daemon, which PipeWire brings
+#    and which fails without CAP_SYS_NICE, a capability neither podman nor
+#    Docker grants a container by default; and the distributions' own
+#    host-key generators (Fedora's sshd-keygen@ and ssh-host-keys-migration,
+#    Ubuntu's sshd-keygen), which write to /etc/ssh, read-only in the
+#    container. A mask for a unit a distribution doesn't have is inert;
+#  - the machine ID: /etc/machine-id a symlink to an empty
+#    /var/lib/machine-id/machine-id, meant for a named volume, through which
+#    systemd writes the container's ID at its first boot and finds it again
+#    when the container is recreated; and 00-linux/999-dbus-machine-id, which
+#    makes /var/lib/dbus/machine-id, where Ubuntu's dbus package writes an ID
+#    systemd would copy into every container, a symlink to /etc/machine-id.
+#    The image carries no ID.
 {{- if not .system.isImage }}
+.chezmoiscripts/00-linux/999-dbus-machine-id.sh
+etc/machine-id
+etc/ssh
+etc/systemd/system/multi-user.target.wants
+etc/systemd/system/rtkit-daemon.service
+etc/systemd/system/ssh.service.d
+etc/systemd/system/sshd.service.d
+etc/systemd/system/sshd-hostkeys.service
+etc/systemd/system/ssh-host-keys-migration.service
+etc/systemd/system/sshd-keygen.service
+etc/systemd/system/sshd-keygen@.service
+etc/systemd/system/systemd-homed.service
+etc/systemd/system/systemd-oomd.service
+etc/systemd/system/systemd-oomd.socket
+etc/systemd/system/systemd-resolved.service
+etc/systemd/system/systemd-resolved-monitor.socket
+etc/systemd/system/systemd-resolved-varlink.socket
+usr
+var
 {{- end }}
 
 # Linux's scripts, on Linux alone.
@@ -87,10 +126,11 @@ private/etc/paths.d/homebrew
 
 # Bluefin's: the 02-bluefin layer, and the systemd-networkd masks its
 # 014-networkd-off makes as entries, on Bluefin alone (Universal Blue's image
-# says ID=bluefin). Elsewhere all of etc/systemd goes, as they are its only
-# entries: chezmoi keeps a directory whose entries are all ignored, and would
-# make an empty /etc/systemd/system where there is no systemd, as in a
-# container. macOS's /etc is /private/etc, a symlink chezmoi must not manage.
+# says ID=bluefin). Elsewhere, outside an image, all of etc/systemd goes, as
+# they are then its only entries: chezmoi keeps a directory whose entries are
+# all ignored, and would make an empty /etc/systemd/system where there is no
+# systemd, as in a container. macOS's /etc is /private/etc, a symlink chezmoi
+# must not manage.
 {{- if ne .chezmoi.os "linux" }}
 .chezmoiscripts/02-bluefin/*
 {{-   if eq .chezmoi.os "darwin" }}
@@ -98,7 +138,11 @@ etc
 {{-   end }}
 {{- else if ne .chezmoi.osRelease.id "bluefin" }}
 .chezmoiscripts/02-bluefin/*
+{{-   if .system.isImage }}
+etc/systemd/system/systemd-networkd*
+{{-   else }}
 etc/systemd
+{{-   end }}
 {{- end }}
 
 # Xcode's MCP server serves the Xcode a person uses; a headless host, the CI
