@@ -250,7 +250,7 @@ def main():
                 text = render(".chezmoiscripts/00-macos/run_once_after_160-install-vscode-ext.sh.tmpl", data)
                 assert 'VS Code extensions are not installed' not in text
                 scripts.append(text)
-                macports = render(".chezmoiscripts/00-macos/run_after_017-macports-packages.sh.tmpl", data)
+                macports = render(".chezmoiscripts/00-macos/run_after_017-macports-packages.sh.tmpl", data, SYSTEM)
                 scripts.append(macports)
                 # nvim's config needs 0.11; brew has it from the Ventura snapshot on.
                 old_nvim = era in ("catalina", "bigsur", "monterey")
@@ -275,7 +275,7 @@ def main():
         assert '.chezmoiscripts/00-macos/080-vencord.sh' in ignored
         assert '.chezmoiscripts/00-macos/160-install-vscode-ext.sh' in ignored
         assert '.chezmoiscripts/00-macos/055-projectm-presets.sh' in ignored
-        assert '.chezmoiscripts/00-macos/170-firefox-policies.sh' in ignored
+        assert '.chezmoiscripts/00-macos/170-firefox-policies.sh' in render(".chezmoiignore.tmpl", data, SYSTEM)
         package = render(".chezmoitemplates/brew-packages-macos.sh", data)
         assert 'pinentry-mac' not in package and '\tmpv\n' not in package
         agent = render("private_dot_gnupg/private_gpg-agent.conf.tmpl", data)
