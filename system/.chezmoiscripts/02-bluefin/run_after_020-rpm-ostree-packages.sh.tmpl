@@ -1,12 +1,13 @@
-{{ template "posix-preamble.sh" . }}
+{{ template "posix-preamble-system.sh" . }}
 {{ template "fedora-packages.sh" . }}
 
 # Layers onto Bluefin with rpm-ostree every entry of
 # .chezmoidata/fedora-packages.toml that says `layer = true`
 # (FEDORA_LAYERED_PACKAGES): what has to be part of the OS, or has no brew
 # formula. The same entries give package-mode Fedora its dnf packages
-# (00-linux/020-dnf-packages) and an atomic host its brew formulas
-# (00-linux/022-brew-packages); GUI apps come from flatpak (01-fedora/020).
+# (00-linux/020-dnf-packages) and an atomic host its brew formulas (the user's
+# 00-linux/022-brew-packages); GUI apps come from flatpak (01-fedora/020).
+# The system instance's, as root.
 #
 # A layered package lands in a new deployment, so it takes effect at the next
 # boot. Image updates keep coming: uupd asks bootc, bootc reports a deployment
@@ -50,7 +51,6 @@ if [ "${#missing[@]}" -eq 0 ]; then
 	exit 0
 fi
 
-require_sudo "layering packages with rpm-ostree"
 enable_fedora_sources "${missing[@]}"
 # Less what an optional source has published nothing for on this release
 # (pam-rssh's, where 00-linux/025-pam-sudo-rssh gives sudo no password
@@ -69,5 +69,5 @@ echo "debug: layering ${missing[*]}" >&2
 # --allow-inactive: a name the image already provides under another package
 # is recorded instead of refused. --idempotent: one this deployment already
 # asks for is not an error.
-sudo rpm-ostree install --idempotent --allow-inactive "${missing[@]}"
+rpm-ostree install --idempotent --allow-inactive "${missing[@]}"
 echo "notice: layered ${missing[*]} into a new deployment; reboot to use them" >&2

@@ -1,4 +1,4 @@
-{{ template "posix-preamble.sh" . }}
+{{ template "posix-preamble-system.sh" . }}
 # Installs the udev rule that kicks off the VeraCrypt-container autounlock
 # system for USB drives following the <LABEL>.hc-at-root convention (see
 # dot_local/bin/executable_veracrypt-hc-mount for the convention and the full
@@ -9,11 +9,14 @@
 # would key on this script ever having succeeded before and never look at the
 # rule content again.
 #
-# Scoped to /etc/udev/rules.d/*.rules, a root-only path chezmoi itself cannot
-# manage (it only ever writes under $HOME) -- sudo tee + reload is the same
-# shape every other root file in this repo goes through, e.g.
-# 025-pam-sudo-touchid.sh on macOS.
-require_sudo "installing the veracrypt-hc udev rule"
+# The system instance's, as root: the rule is /etc/udev/rules.d's, then a
+# reload and a trigger.
+#
+# On a fresh machine the trigger comes before anything it would start exists:
+# this instance's 011 installs the bridge unit after it, and the user apply
+# writes the user unit, veracrypt-hc@.service, after this whole instance. A
+# drive attached then is picked up when it is plugged in again, or at the next
+# time this rule changes and this script triggers again.
 
 RULE_PATH="/etc/udev/rules.d/99-veracrypt-hc.rules"
 
@@ -33,15 +36,15 @@ RULE_PATH="/etc/udev/rules.d/99-veracrypt-hc.rules"
 # actual fix was enabling udisks2's native TCRYPT support instead -- see
 # 013-veracrypt-hc-tcrypt-conf.sh -- which removed the need for
 # veracrypt-hc-mount to touch cryptsetup, pkexec, or hints at all.
-sudo tee "$RULE_PATH" >/dev/null <<'EOF'
+cat >"$RULE_PATH" <<'EOF'
 ACTION=="add", SUBSYSTEM=="block", ENV{ID_BUS}=="usb", ENV{ID_FS_USAGE}=="filesystem", ENV{ID_FS_LABEL}!="", TAG+="systemd", ENV{SYSTEMD_WANTS}+="veracrypt-hc-bridge@%k.service"
 EOF
-sudo chmod 644 "$RULE_PATH"
-sudo chown root:root "$RULE_PATH"
+chmod 644 "$RULE_PATH"
+chown root:root "$RULE_PATH"
 
-sudo udevadm control --reload-rules
+udevadm control --reload-rules
 # Re-fires ACTION=="add" for every already-attached block device so a drive
 # plugged in before this apply (e.g. AIRGAP, mid-setup) is picked up without
 # a physical replug. Safe to re-run: veracrypt-hc-mount's own
 # `losetup -j "$HC_FILE"` check makes an already-looped container a no-op.
-sudo udevadm trigger --subsystem-match=block --action=add
+udevadm trigger --subsystem-match=block --action=add

@@ -1,4 +1,4 @@
-{{ template "posix-preamble.sh" . }}
+{{ template "posix-preamble-system.sh" . }}
 # Enables udisks2's native VeraCrypt/TrueCrypt (TCRYPT) support, which exists
 # in this installed udisks2 (2.11.1, with libblockdev-crypto's TCRYPT plugin
 # confirmed present) but ships disabled by default -- it's gated behind the
@@ -23,14 +23,14 @@
 # veracrypt-hc-mount's only remaining job is the loop-setup call; see it for
 # what still needs udev/systemd wiring (finding the .hc file when a labeled
 # USB drive appears) versus what GNOME now handles on its own.
-require_sudo "enabling udisks2 TCRYPT support"
+# The system instance's, as root.
 
 CONF_PATH="/etc/udisks2/tcrypt.conf"
 
-sudo mkdir -p "$(dirname "$CONF_PATH")"
-sudo tee "$CONF_PATH" >/dev/null <<'EOF'
+mkdir -p "$(dirname "$CONF_PATH")"
+cat >"$CONF_PATH" <<'EOF'
 EOF
-sudo chmod 644 "$CONF_PATH"
-sudo chown root:root "$CONF_PATH"
+chmod 644 "$CONF_PATH"
+chown root:root "$CONF_PATH"
 
-sudo systemctl restart udisks2.service
+systemctl restart udisks2.service

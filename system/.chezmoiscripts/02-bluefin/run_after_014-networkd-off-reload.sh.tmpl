@@ -1,0 +1,17 @@
+{{ template "posix-preamble-system.sh" . }}
+# The second half of 02-bluefin/014-networkd-off: the masks the file phase
+# made (system/etc/systemd/system/symlink_<unit>) take effect once systemd
+# reloads, which `systemctl mask` would have done itself. run_after_, every
+# apply: one `systemctl show` per unit, and a reload only when one is masked
+# on disk but not yet in the running manager.
+
+UNITS="systemd-networkd.service systemd-networkd.socket systemd-networkd-varlink.socket systemd-networkd-resolve-hook.socket systemd-networkd-wait-online.service"
+
+for unit in $UNITS; do
+	if [ "$(systemctl show -p LoadState --value "$unit" 2>/dev/null)" != masked ]; then
+		systemctl daemon-reload
+		echo "notice: reloaded systemd, which now has systemd-networkd masked" >&2
+		exit 0
+	fi
+done
+echo "debug: systemd has systemd-networkd masked" >&2
