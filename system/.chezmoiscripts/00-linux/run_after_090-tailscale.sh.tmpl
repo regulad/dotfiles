@@ -52,10 +52,21 @@ fi
 # No daemon, nothing to delegate. This is the normal path during a container
 # build, where there is no PID 1 to talk to; the first apply inside a running
 # instance picks it up.
-if ! systemctl is-active --quiet tailscaled.service 2>/dev/null; then
+#
+# The state systemctl prints, not its exit status. In a chroot, as
+# wsl-package.yml's WSL apply runs in, root's systemctl skips is-active,
+# like every verb that needs the manager ("Running in chroot, ignoring
+# command"), and exits 0 having printed nothing. The user-side script never
+# met that: systemd tells a chroot by /proc/1/root, which only root can read,
+# so a user's systemctl asked the bus there and failed. The states are those
+# is-active exits 0 for.
+case "$(systemctl is-active tailscaled.service 2>/dev/null)" in
+active | reloading | refreshing) ;;
+*)
 	echo "warning: tailscaled is not running; skipping operator setup" >&2
 	exit 0
-fi
+	;;
+esac
 
 # is-active can go true a moment before the socket is usable.
 for _ in $(seq 1 30); do
