@@ -105,15 +105,15 @@ Script names are under `.chezmoiscripts/`.
 <!-- LTeX: rules-=EN_REPEATEDWORDS -->
 
 - **Moves whole:**
-  - `003` the Command Line Tools, Xcode and Rosetta.
-  - `004` `cert.pem` and `sitecustomize.py`.
-  - `016` and `017`, MacPorts.
-  - `171` Xcode's MCP server.
+  - `003` the Command Line Tools, Xcode and Rosetta. Moved.
+  - `004` `cert.pem` and `sitecustomize.py`. Moved.
+  - `016` and `017`, MacPorts. Moved.
+  - `171` Xcode's MCP server. Moved.
   - `170` the Firefox policies, which become `/Library/Preferences/org.mozilla.firefox` (decided 2026-12-04). Mozilla documents that location for Macs without MDM. It needs no Firefox installed, and cask upgrades no longer wipe the policies. The property list is a file in `system/`, rendered from the same policy document as the JSON; a change to it restarts `cfprefsd`, which caches preference domains, and `170-firefox-bundle-policies` takes the old `policies.json` out of the app bundle. Moved.
 - **Splits:**
   - `005` and `006`: the prefix layout, `/etc/paths.d/homebrew` and `launchctl config` move; installing Homebrew stays, with no `sudo`, mainline or era-pinned. Moved.
   - `130`: `chsh` moves, reading the target user's shell with `dscl` rather than `$SHELL`; `oh-my-zsh` stays. Moved.
-  - `018` and `019`: `podman-mac-helper`, and Docker Desktop's leftovers outside `~`.
+  - `018` and `019`: `podman-mac-helper` (`018-podman-mac-helper-remove`), and Docker Desktop's dangling links in `/usr/local/bin` and `/var/run` (`019-docker-desktop-leftovers`). Moved.
 
 <!-- LTeX: rules#=EN_REPEATEDWORDS -->
 
@@ -121,7 +121,7 @@ Script names are under `.chezmoiscripts/`.
 
 - **Homebrew's `.pkg` casks:** `tailscale-app`, `parsec`, `temurin@8`, and `temurin@11`. Homebrew refuses to run as root and calls `sudo` itself.
 - **Probes of the user's own environment:** the agent test in `025`, which needs the session's `SSH_AUTH_SOCK`.
-- **Linux `125-theos`,** whose installer runs its own package transaction.
+- **`125-theos`:** on Linux its installer runs its own package transaction, and on macOS it makes Xcode.app the active developer directory (`xcode-select --switch`), an app installed by hand, so after the system apply on a fresh Mac; not moved in this step.
 - **macOS `pam_rssh` (`025`) and the JDK links into `/Library/Java/JavaVirtualMachines` (decided 2026-12-04).**
   - Both need what the user apply builds or installs: brew's `pam_reattach.so`, the module cargo compiles, and the JDK kegs.
   - The system apply runs first. `025` exits 1 without `pam_reattach.so`, which would stop a fresh Mac's first apply.
@@ -130,7 +130,7 @@ Script names are under `.chezmoiscripts/`.
 ## Open questions
 
 - **Bluefin `010`'s `udevadm trigger`:** on a fresh machine it runs before the bridge unit (`011`) and the user unit it feeds exist. A drive already attached is picked up only by a later trigger or by plugging it in again. The user's `012` cannot trigger udev, and starting the user unit for attached drives from there would copy the rule's match into shell, so it does neither.
-- **MacPorts' `postinstall` script** adds PATH lines to the installing user's shell profiles. As root, which home does it write to?
+- **MacPorts' `postinstall` script** adds PATH lines to the profile of `$USER`'s login shell in `$HOME` (`postflight.in` at `v2.12.7`). `016` runs the installer with `USER=root`, whose shell is `/bin/sh`, which it leaves alone, and a throwaway `HOME`: nothing lands in the user's profiles, where `.commonprofile` has the PATH entry already (settled 2026-12-04).
 - **Xcode's MCP server status probe:** does it read the same state as root?
 
 ## Landing

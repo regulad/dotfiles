@@ -1,4 +1,4 @@
-{{ template "posix-preamble.sh" . }}
+{{ template "posix-preamble-system.sh" . }}
 # The Apple-shipped prerequisites, before anything that needs a compiler or
 # git: 005-homebrew (its git checkout, and on Intel every bottle install needs
 # the developer tools), 016-macports, and the source builds further down.
@@ -34,8 +34,10 @@
 # prerequisite that comes through softwareupdate, needed before any Intel-only
 # cask or binary is run.
 #
-# Idempotent and sudo-free once all of it is in place. Runs every apply so a
-# macOS upgrade or an Xcode update is caught on the next one.
+# The system instance's, as root, so the first of all that runs in an apply:
+# before brew's prefix (005-homebrew-prefix) and MacPorts (016) here, and the
+# whole user apply. Idempotent once all of it is in place. Runs every apply so
+# a macOS upgrade or an Xcode update is caught on the next one.
 
 CLT_DIR=/Library/Developer/CommandLineTools
 
@@ -68,7 +70,6 @@ clt_ok() {
 if clt_ok; then
 	echo "debug: Command Line Tools $(clt_version) present" >&2
 else
-	require_sudo "003-macos-prereqs"
 	installed="$(clt_version)"
 	if [ -n "$installed" ]; then
 		echo "notice: Command Line Tools $installed are older than the $clt_minimum brew requires on macOS $VERSION_ID; updating them via softwareupdate" >&2
@@ -76,9 +77,8 @@ else
 		echo "debug: installing the Xcode Command Line Tools via softwareupdate" >&2
 	fi
 
-	# softwareupdate only checks that the placeholder exists, so it is the
-	# user's: removing it then needs no sudo, which may have timed out by the
-	# time a half-gigabyte install finishes. One left by someone else is left.
+	# softwareupdate only checks that the placeholder exists. One left by
+	# someone else is left.
 	placeholder=/tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress
 	if [ ! -e "$placeholder" ]; then
 		touch "$placeholder"
@@ -99,7 +99,7 @@ else
 		exit 1
 	fi
 	echo "debug: softwareupdate installing $label" >&2
-	sudo softwareupdate -i "$label"
+	softwareupdate -i "$label"
 
 	if ! clt_ok; then
 		echo "error: Command Line Tools are at ${installed:-nothing} after installing $label, still older than the $clt_minimum brew requires on macOS $VERSION_ID" >&2
@@ -110,7 +110,7 @@ else
 	# An Xcode.app that is already active stays so (125-theos needs it); a
 	# missing or vanished developer directory becomes the CLT.
 	if [ ! -d "$(xcode-select -p 2>/dev/null)" ]; then
-		sudo xcode-select --switch "$CLT_DIR"
+		xcode-select --switch "$CLT_DIR"
 	fi
 fi
 
@@ -125,9 +125,8 @@ if [ -x "$xcodebuild" ]; then
 	if "$xcodebuild" -license check &>/dev/null; then
 		echo "debug: Xcode license accepted for ${xcode_dev%/Contents/Developer}" >&2
 	else
-		require_sudo "003-macos-prereqs"
 		echo "notice: accepting the Xcode license for ${xcode_dev%/Contents/Developer}" >&2
-		sudo "$xcodebuild" -license accept
+		"$xcodebuild" -license accept
 		if ! "$xcodebuild" -license check &>/dev/null; then
 			echo "error: the Xcode license for ${xcode_dev%/Contents/Developer} is still not accepted; run: sudo $xcodebuild -license" >&2
 			exit 1
@@ -145,14 +144,10 @@ if [ -x "$xcodebuild" ]; then
 			echo "debug: Xcode first-launch packages installed for ${xcode_dev%/Contents/Developer}" >&2
 			;;
 		69)
-			if ! can_sudo; then
-				echo "warning: Xcode's first-launch packages are not installed and sudo isn't available; run: sudo $xcodebuild -runFirstLaunch" >&2
-			else
-				echo "notice: installing Xcode's first-launch packages for ${xcode_dev%/Contents/Developer}" >&2
-				sudo "$xcodebuild" -runFirstLaunch
-				if ! "$xcodebuild" -checkFirstLaunchStatus &>/dev/null; then
-					echo "warning: Xcode's first-launch packages are still not installed; run: sudo $xcodebuild -runFirstLaunch" >&2
-				fi
+			echo "notice: installing Xcode's first-launch packages for ${xcode_dev%/Contents/Developer}" >&2
+			"$xcodebuild" -runFirstLaunch
+			if ! "$xcodebuild" -checkFirstLaunchStatus &>/dev/null; then
+				echo "warning: Xcode's first-launch packages are still not installed; run: sudo $xcodebuild -runFirstLaunch" >&2
 			fi
 			;;
 		*)
@@ -165,7 +160,6 @@ if [ "$(uname -m)" = "arm64" ]; then
 	if arch -x86_64 /usr/bin/true 2>/dev/null; then
 		echo "debug: Rosetta 2 present" >&2
 	else
-		# despite being an sbin, this is usable by non-root users. til
 		echo "debug: installing Rosetta 2" >&2
 		/usr/sbin/softwareupdate --install-rosetta --agree-to-license
 	fi

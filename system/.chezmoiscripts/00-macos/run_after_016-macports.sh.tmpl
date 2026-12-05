@@ -1,4 +1,4 @@
-{{ template "posix-preamble.sh" . }}
+{{ template "posix-preamble-system.sh" . }}
 # MacPorts: the `port` CLI only, from the official installer package. No
 # ports are installed here -- brew stays the package manager on macOS; this
 # is for the odd thing only MacPorts carries (and, on Intel, for the day brew
@@ -6,13 +6,18 @@
 #
 # The package is per macOS release, named MacPorts-<ver>-<series>-<Name>.pkg
 # under the GitHub release (one for every release back to Leopard, so every
-# era this repo supports has one). It installs to /opt/local, needs sudo, and
-# its postinstall syncs the ports tree itself; if `port` ever complains that
-# the tree is missing, `sudo port selfupdate` fixes it. The installer also
-# appends PATH lines to ~/.zprofile and ~/.bash_profile if they exist; both
-# are chezmoi-managed here, so the next apply puts them back, and the PATH
-# entry lives in .commonprofile instead (ahead of brew's: an installed port
-# wins the collision).
+# era this repo supports has one). It installs to /opt/local, as root, which
+# this instance is, and its postinstall syncs the ports tree itself; if `port`
+# ever complains that the tree is missing, `sudo port selfupdate` fixes it.
+#
+# The postinstall also adds PATH (and MANPATH) lines to a shell profile: the
+# one of "${USER}"'s login shell in "${HOME}" (macports-base v2.12.7,
+# portmgr/dmg/postflight.in, write_setting). Run as root, it would pick root's
+# shell, /bin/sh, which it leaves alone ("Unknown shell"), or with another
+# shell write into root's home; the installer runs here with USER=root and
+# HOME a throwaway directory, so nothing lands anywhere that outlives it, and
+# never in the user's own profiles. The PATH entry lives in .commonprofile
+# instead (ahead of brew's: an installed port wins the collision).
 #
 # Needs the Xcode Command Line Tools for anything beyond `port` itself, which
 # 003-macos-prereqs installs. Idempotent: an existing /opt/local/bin/port is
@@ -22,8 +27,6 @@ if [ -x /opt/local/bin/port ]; then
 	echo "debug: MacPorts already installed ($(/opt/local/bin/port version 2>/dev/null | tr -d '\n'))" >&2
 	exit 0
 fi
-
-require_sudo "016-macports"
 
 # The preamble's VERSION_ID is the release as Homebrew and MacPorts name it:
 # "10.15", "11".."27". Map it to the package's codename.
@@ -69,7 +72,8 @@ MACPORTS_URL="https://github.com/macports/macports-base/releases/download/$MACPO
 tmp="$(mktemp -d)"
 echo "debug: installing MacPorts $MACPORTS_VERSION for macOS $VERSION_ID ($MACPORTS_OS_NAME)" >&2
 curl -fsSL --retry 3 -o "$tmp/$MACPORTS_PKG" "$MACPORTS_URL"
-sudo installer -pkg "$tmp/$MACPORTS_PKG" -target /
+mkdir "$tmp/home"
+env USER=root HOME="$tmp/home" installer -pkg "$tmp/$MACPORTS_PKG" -target /
 rm -rf "$tmp"
 
 if [ -x /opt/local/bin/port ]; then

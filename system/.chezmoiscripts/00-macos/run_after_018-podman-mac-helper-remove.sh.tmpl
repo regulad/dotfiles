@@ -1,0 +1,33 @@
+{{ template "posix-preamble-system.sh" . }}
+# podman-mac-helper, if it was ever installed (`sudo podman-mac-helper
+# install`): a root LaunchDaemon that serves /var/run/docker.sock from a
+# podman machine. The user apply's 00-macos/018-podman-remove takes podman
+# itself off a Mac that still has it (docs/containers.md); this is its root
+# half, which runs first, while brew's podman is still there.
+#
+# Its uninstall unloads the daemon and removes its plist, the
+# /var/run/docker.sock link and its copy in /Library/PrivilegedHelperTools.
+# It is run from brew's podman, or from that copy once brew's is gone, so a Mac
+# whose podman went without it still loses the helper.
+#
+# run_after_, every apply: one stat while there is nothing to remove.
+
+HELPER_PLIST="/Library/LaunchDaemons/com.github.containers.podman.helper-$TARGET_USER.plist"
+if [ ! -e "$HELPER_PLIST" ]; then
+	echo "debug: no podman-mac-helper for $TARGET_USER" >&2
+	exit 0
+fi
+
+helper=""
+for candidate in {{ printf "%s/opt/podman/bin/podman-mac-helper" .homebrewPrefix | quote }} /Library/PrivilegedHelperTools/podman-mac-helper; do
+	if [ -x "$candidate" ]; then
+		helper="$candidate"
+		break
+	fi
+done
+# It finds the plist by SUDO_USER, the user it was installed for.
+if [ -n "$helper" ] && SUDO_USER="$TARGET_USER" "$helper" uninstall && [ ! -e "$HELPER_PLIST" ]; then
+	echo "notice: uninstalled podman-mac-helper" >&2
+else
+	echo "warning: could not uninstall podman-mac-helper; remove $HELPER_PLIST by hand (sudo launchctl bootout system $HELPER_PLIST, then delete it)" >&2
+fi

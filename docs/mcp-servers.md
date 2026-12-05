@@ -36,7 +36,7 @@ OneSignal's, Figma's and Linktree's are.
 | Docker docs | docker-skills plugin, from Docker's marketplace | docker-skills plugin, likewise | nothing |
 | Chrome DevTools (local, npx) | chrome-devtools-mcp plugin, from the DevTools team's marketplace | configured directly: the plugin's launch line only works in Claude Code | nothing |
 | Firefox (local, `npx`) | `firefox-mcp` plugin, from Mozilla's marketplace | configured directly, with the plugin's launch line: Mozilla has no Codex marketplace | nothing; it runs Firefox 153 or later in a profile of its own under `~/.firefox-mcp` (`--auto-profile`), never the everyday one |
-| Xcode (macOS 26 on, local) | xcode plugin, built from the installed Xcode 27 by `claude-plugin-update.sh` | configured directly, `xcrun mcpbridge` | nothing; Xcode's MCP server in headless mode (`171-xcode-mcp-server`), and Xcode asks about each agent once |
+| Xcode (macOS 26 on, local) | xcode plugin, built from the installed Xcode 27 by `claude-plugin-update.sh` | configured directly, `xcrun mcpbridge` | nothing; Xcode's MCP server in headless mode (the system instance's `171-xcode-mcp-server`), and Xcode asks about each agent once |
 | DuckDuckGo search | configured directly | none | nothing |
 | Ghidra (x64 Windows) | configured directly, local | none | nothing |
 

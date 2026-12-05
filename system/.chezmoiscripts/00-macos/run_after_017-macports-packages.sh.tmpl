@@ -1,4 +1,4 @@
-{{ template "posix-preamble.sh" . }}
+{{ template "posix-preamble-system.sh" . }}
 {{- /* Ports that stand in for formulae the era's homebrew-core checkout
        cannot supply (see 020-brew-packages, 030-brew-extras and the shared
        python-tooling.sh template). MacPorts supplies modern runtimes for
@@ -41,6 +41,5 @@ if [ ! -x /opt/local/bin/port ]; then
 	exit 1
 fi
 
-require_sudo "017-macports-packages"
-# -N: non-interactive. Already-installed ports are a no-op.
-sudo /opt/local/bin/port -q -N install "${MACPORTS_PACKAGES[@]}"
+# The system instance's, as root. -N: non-interactive. Already-installed ports are a no-op.
+/opt/local/bin/port -q -N install "${MACPORTS_PACKAGES[@]}"

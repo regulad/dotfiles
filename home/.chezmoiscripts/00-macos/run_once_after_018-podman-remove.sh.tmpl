@@ -39,17 +39,9 @@ if brew list --formula podman &>/dev/null; then
 		fi
 	fi
 
-	# podman-mac-helper, if it was ever installed (`sudo podman-mac-helper
-	# install`): a root LaunchDaemon that serves /var/run/docker.sock from the
-	# machine. Its uninstall needs the binary, so it goes before the formula.
-	HELPER_PLIST="/Library/LaunchDaemons/com.github.containers.podman.helper-$(id -un).plist"
-	if [ -e "$HELPER_PLIST" ]; then
-		if can_sudo && sudo "$HOMEBREW_PREFIX/opt/podman/bin/podman-mac-helper" uninstall && [ ! -e "$HELPER_PLIST" ]; then
-			echo "notice: uninstalled podman-mac-helper" >&2
-		else
-			echo "warning: could not uninstall podman-mac-helper; run \`sudo podman-mac-helper uninstall\` before podman is gone, or remove $HELPER_PLIST by hand" >&2
-		fi
-	fi
+	# podman-mac-helper, the root LaunchDaemon a `sudo podman-mac-helper
+	# install` adds, is the system instance's
+	# 00-macos/018-podman-mac-helper-remove, which runs before this.
 fi
 
 # 2. The formulae. podman-compose first: it depends on podman. podman itself

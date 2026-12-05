@@ -64,7 +64,7 @@ The remaining 3.14 tools receive `$(brew --prefix python@3.14)/bin/python3.14`
 where that formula exists. This prevents uv from choosing Rosetta's Python on
 Apple Silicon or Fedora's interpreter without development headers.
 
-On snapshots before 3.14, `017-macports-packages` supplies `python314` and the
+On snapshots before 3.14, the system instance's `017-macports-packages` supplies `python314` and the
 tooling script selects `/opt/local/bin/python3.14`. It also supplies `python313`
 through Monterey and `python312` through Big Sur for the existing RenderCV and
 Frida runtime requirements. MacPorts uv is used through Monterey: it is absent

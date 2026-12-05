@@ -100,3 +100,9 @@ etc
 .chezmoiscripts/02-bluefin/*
 etc/systemd
 {{- end }}
+
+# Xcode's MCP server serves the Xcode a person uses; a headless host, the CI
+# runners among them, has no one to approve its agents.
+{{- if .useHeadless }}
+.chezmoiscripts/00-macos/171-xcode-mcp-server.sh
+{{- end }}
