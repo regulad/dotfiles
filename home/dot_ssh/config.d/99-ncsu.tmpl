@@ -43,9 +43,10 @@ Host kraken
     PubkeyAuthentication no
     PreferredAuthentications password
 
+# The public half's line stays without credentials, as in ../config.
 Match User pewahle  # ncsu
-{{- if .populateCredentials }}
     IdentityFile ~/.ssh/id_ed25519_ncstate.pub
+{{- if .populateCredentials }}
     IdentityFile ~/.ssh/id_ed25519_ncstate  # fallback
 {{- end }}
     IdentitiesOnly yes

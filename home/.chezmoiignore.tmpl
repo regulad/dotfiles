@@ -45,7 +45,10 @@ Library/Application Support/Vencord
 # The Supabase CLI's access token, the directory's only managed file.
 .supabase
 
-.ssh/config
+# Not .ssh/config, which carries no credential: without them it leaves out
+# only the private keys' IdentityFile lines (dot_ssh/config.tmpl). The image
+# takes the rest, its known_hosts in ~/.local/state above all
+# (docs/containers.md).
 .ssh/id*
 !.ssh/id*.pub
 
