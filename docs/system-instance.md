@@ -129,6 +129,7 @@ Script names are under `.chezmoiscripts/`.
 - **Splits:**
   - `005` and `006`: the prefix layout, `/etc/paths.d/homebrew` and `launchctl config` move; installing Homebrew stays, with no `sudo`, mainline or era-pinned. Moved.
   - `130`: `chsh` moves, reading the target user's shell with `dscl` rather than `$SHELL`; `oh-my-zsh` stays. Moved.
+  - `125-theos`: the switch of the active developer directory from the Command Line Tools to Xcode.app moves into `003`, under `125`'s own gate (macOS 12 on), so that a Mac without Theos keeps its developer directory; `125` checks it, and skips Theos with a notice when Xcode isn't active (Parker's decision, 2026-12-04). Moved.
   - `018` and `019`: `podman-mac-helper` (`018-podman-mac-helper-remove`), and Docker Desktop's dangling links in `/usr/local/bin` and `/var/run` (`019-docker-desktop-leftovers`). Moved.
 
 <!-- LTeX: rules#=EN_REPEATEDWORDS -->
@@ -137,7 +138,7 @@ Script names are under `.chezmoiscripts/`.
 
 - **Homebrew's `.pkg` casks:** `tailscale-app`, `parsec`, `temurin@8`, and `temurin@11`. Homebrew refuses to run as root and calls `sudo` itself.
 - **Probes of the user's own environment:** the agent test in `025`, which needs the session's `SSH_AUTH_SOCK`.
-- **`125-theos`:** on Linux its installer runs its own package transaction, and on macOS it makes Xcode.app the active developer directory (`xcode-select --switch`), an app installed by hand, so after the system apply on a fresh Mac; not moved in this step.
+- **Linux `125-theos`,** whose installer runs its own package transaction.
 - **macOS `pam_rssh` (`025`) and the JDK links into `/Library/Java/JavaVirtualMachines` (decided 2026-12-04).**
   - Both need what the user apply builds or installs: brew's `pam_reattach.so`, the module cargo compiles, and the JDK kegs.
   - The system apply runs first. `025` exits 1 without `pam_reattach.so`, which would stop a fresh Mac's first apply.
