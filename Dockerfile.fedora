@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
-# Fedora with the dotfiles applied, kept running by tini. The system
-# instance (system/) is applied as root in one layer, and the user's apply
-# (home/) runs in the next.
+# Fedora with the dotfiles applied, booted by systemd and reached over SSH
+# (docs/containers.md). The system instance (system/) is applied as root in
+# one layer, and the user's apply (home/) runs in the next.
 #
 # Author: Parker Wahle (regulad)
 # Assisted by: Claude Sonnet 4.5
@@ -144,7 +144,6 @@ RUN --mount=type=cache,target=/var/cache/libdnf5,sharing=locked \
     xz \
     systemd \
     libxcrypt-compat \
-    tini \
     util-linux \
     chezmoi \
     openssh-server \
@@ -196,11 +195,25 @@ RUN --mount=type=cache,target=/var/cache/libdnf5,sharing=locked \
   \
   && rm -rf /home/${USERNAME}/.cache/*
 
-# Set tini as the init system
-ENTRYPOINT ["/usr/bin/tini", "--"]
-CMD ["sleep", "infinity"]
+# systemd is the container's init, and every container made from the image is
+# a booted host, with sshd and whatever else the applies enabled. Arguments
+# given to `run` go to systemd; --entrypoint runs a command without it.
+# SIGRTMIN+3 is systemd's clean shutdown, which podman's systemd mode also
+# picks.
+STOPSIGNAL SIGRTMIN+3
+ENTRYPOINT ["/sbin/init"]
 
-# To get a login shell, use one of:
-#   docker exec -it <container> su - <username>
-#   docker exec -it <container> su -l <username> /bin/bash
-#   docker exec -it <container> su -l <username> /bin/zsh
+# Run it (docs/containers.md has the details, read-only included):
+#   podman run -d --name dotfiles -p 2222:22 \
+#     -v dotfiles-sshd:/var/lib/sshd -v dotfiles-machine-id:/var/lib/machine-id \
+#     ghcr.io/regulad/dotfiles:latest-fedora
+# podman's systemd mode, which /sbin/init turns on, mounts what systemd needs.
+# Docker needs it spelled out, and gives systemd a writable cgroup only with
+# --privileged:
+#   docker run -d --name dotfiles --privileged --cgroupns=private \
+#     --tmpfs /run --tmpfs /run/lock --tmpfs /tmp -p 2222:22 \
+#     -v dotfiles-sshd:/var/lib/sshd -v dotfiles-machine-id:/var/lib/machine-id \
+#     ghcr.io/regulad/dotfiles:latest-fedora
+# Then `ssh -p 2222 <username>@localhost`, with a key the user apply put in
+# ~/.ssh/authorized_keys, or a login shell without SSH:
+#   podman exec -it dotfiles su -l <username>

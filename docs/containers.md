@@ -35,6 +35,32 @@ Docker Desktop goes from both platforms, and podman from macOS, each once and wi
 - `00-macos/019-docker-desktop-remove` (macOS) runs `Docker.app/Contents/MacOS/uninstall` and drops the `docker-desktop`/`docker` cask. It deletes the leftovers and any dangling links into the app in the user's own directories. It runs before `020`, so the docker formulae can link. `035` removes the stale `desktop-linux` context. The links only root can remove, the CLI's in `/usr/local/bin` and `/var/run/docker.sock`, are taken out once they dangle by the system instance's `00-macos/019-docker-desktop-leftovers`, which runs first: at the next apply.
 - `00-macos/018-podman-remove` (macOS) removes any podman machines (`podman machine reset`, or one by one on the older pins' podman). Then it uninstalls `podman-compose`, and `podman` unless another installed formula still depends on it. Last, it deletes `~/.config/containers`, `~/.local/share/containers` and the old `~/.ssh/podman-machine-default` keys. A podman from Podman's own pkg installer is reported, not removed. `podman-mac-helper`, if it was ever installed, goes before any of that, in the system instance's `00-macos/018-podman-mac-helper-remove`, which runs first.
 
+## The dotfiles image
+
+`docker-publish.yml` builds `ghcr.io/regulad/dotfiles` from `Dockerfile.fedora` and `Dockerfile.ubuntu`: a host with the dotfiles applied, booted by systemd and reached over SSH. homelab runs it on aboriginal, read-only. The system instance is applied as root in one layer and the user's apply runs in the next ([system-instance.md](system-instance.md#images)); what follows is what running it takes.
+
+- **systemd runs as the container's PID 1** (`ENTRYPOINT ["/sbin/init"]`, `STOPSIGNAL SIGRTMIN+3`). Arguments given to `run` go to systemd; `--entrypoint` runs a command without it. systemd needs a writable cgroup and tmpfs on `/run`, `/run/lock` and `/tmp`.
+  - **Podman** takes nothing more. Its systemd mode, on by default for `/sbin/init`, mounts those, makes `/sys/fs/cgroup` writable on cgroup v2 and sets the stop signal ([`podman-run(1)`](https://docs.podman.io/en/latest/markdown/podman-run.1.html), `--systemd`).
+  - **Docker** mounts the cgroup file system read-only in an unprivileged container, and has no option to make it alone writable ([`moby/moby#46763`](https://github.com/moby/moby/issues/46763)), so the container takes `--privileged`.
+- **Two named volumes** keep what a container has to keep when it is recreated:
+  - `/var/lib/sshd`, the host keys. `sshd-hostkeys.service` makes any that are missing at boot, so each container has its own; the image carries none.
+  - `/var/lib/machine-id`, the machine ID. `/etc/machine-id` is a symlink to the empty file there, through which systemd writes the ID at the container's first boot. A bind mount works only once that empty file exists.
+- **SSH** is on port 22, with public keys only, from the `~/.ssh/authorized_keys` the user apply deploys, and only for the image's user (`regulad.linux`).
+- **Read-only:** with `--read-only`, Podman also mounts tmpfs on `/var/tmp`. systemd also wants `/var/lib/systemd` writable, a tmpfs (tested on 2026-11-27, with a minimal image built on the same entries).
+- **The WSL tarballs** are made from the same image, without its `sshd` and without the entries only an image gets (`wsl-package.yml`).
+
+```sh
+podman run -d --name dotfiles -p 2222:22 \
+  -v dotfiles-sshd:/var/lib/sshd -v dotfiles-machine-id:/var/lib/machine-id \
+  ghcr.io/regulad/dotfiles:latest-fedora
+docker run -d --name dotfiles --privileged --cgroupns=private \
+  --tmpfs /run --tmpfs /run/lock --tmpfs /tmp -p 2222:22 \
+  -v dotfiles-sshd:/var/lib/sshd -v dotfiles-machine-id:/var/lib/machine-id \
+  ghcr.io/regulad/dotfiles:latest-fedora
+ssh -p 2222 regulad.linux@localhost
+podman exec -it dotfiles su -l regulad.linux  # a login shell without SSH
+```
+
 ## Known upstream issues (2026-10)
 
 - WSL 3.0.1: [#41739](https://github.com/microsoft/WSL/issues/41739) makes `binfmt_misc` read-only, so `systemd-binfmt` can fail in distros (compare the system instance's `00-linux/004-wsl-binfmt-interop`).
