@@ -1,4 +1,5 @@
 {{ template "posix-preamble-brew.sh" . }}
+{{ template "brew-service-start.sh" . }}
 # user-level binary dependencies
 # these dependencies aren't provided by the system package manager, for whatever reason
 # these packages do NOT require compilation and are distributed as binaries.
@@ -269,10 +270,10 @@ if [ "$HAS_BREW" = "true" ]; then
 		{{ includeTemplate "brew-upgrade.sh" . | trim | replace "\n" "\n\t\t" }}
 	fi
 
-	if ! [ "$CONTAINERIZED" -eq 1 ]; then
-		echo "debug: installing brew services" >&2
-		brew services start languagetool
-	fi
+	# In a container too: started where a systemd --user manager answers,
+	# else enabled to start with it at the next login (brew-service-start.sh).
+	echo "debug: installing brew services" >&2
+	brew_service_start languagetool
 else
 	echo "error: no brew for misc. binary deps" >&2
 	exit 1

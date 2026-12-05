@@ -71,8 +71,10 @@ started is active. On a Mac it waits after starting the launchd agent (below).
 On Windows, where Setup installed as winget runs it starts Syncthing only at the
 next logon, the script runs Setup's logon task itself, then waits. That first
 start can bring up Windows Firewall's prompt for `syncthing.exe`, as a logon
-would; the node dials the hub either way. It does nothing in a container,
-where Syncthing is not started (`150-user-services`).
+would; the node dials the hub either way. In an image build, where no
+systemd --user manager runs, `150-user-services` only enables Syncthing's
+service, and the script finds it not running and leaves the configuration to
+a later apply.
 
 How Syncthing runs differs by platform. On Linux it is the distro's or brew's
 user service, which `150-user-services` starts. A WSL instance runs it the same

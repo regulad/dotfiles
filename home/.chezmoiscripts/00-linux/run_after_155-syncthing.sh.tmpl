@@ -6,10 +6,10 @@
 # service, the distro's syncthing.service or brew's homebrew.syncthing.service,
 # and a first start writes the configuration and keys before the REST API
 # answers. While the service is active, the API gets 30 s, as macOS's
-# 155-syncthing gives it after `brew services start`. The same gate as
-# 150-user-services': no Syncthing is started in a container. WSL starts one.
-if [ "$CONTAINERIZED" -eq 0 ] \
-	&& command -v syncthing >/dev/null 2>&1 \
+# 155-syncthing gives it after `brew services start`. Where no manager is
+# running, as in an image build, the service isn't active, and this waits for
+# nothing.
+if command -v syncthing >/dev/null 2>&1 \
 	&& systemctl --user is-active --quiet syncthing.service homebrew.syncthing.service 2>/dev/null \
 	&& ! syncthing cli config gui apikey get >/dev/null 2>&1; then
 	echo "debug: waiting for Syncthing's REST API, which a first start brings up last" >&2

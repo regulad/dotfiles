@@ -184,10 +184,8 @@ if [ "$HAS_BREW" = "true" ]; then
 	# `brew services` is built into brew from 4.6; the older era brews get
 	# the homebrew/services tap pinned by 005-homebrew (services_commit in
 	# brew-tiers.toml), so this works on every era.
-	if ! [ "$CONTAINERIZED" -eq 1 ]; then
-		echo "debug: installing brew services" >&2
-		brew services start languagetool
-	fi
+	echo "debug: installing brew services" >&2
+	brew services start languagetool
 {{- end }}
 else
 	echo "error: no brew for misc. binary deps" >&2
