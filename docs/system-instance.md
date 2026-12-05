@@ -61,7 +61,7 @@ What was tested on 2026-12-04, with the first step built, in throwaway `fedora:4
 
 ## Images
 
-Built on 2026-12-04:
+Built on 2026-12-04, for the image run as a systemd container reached over SSH ([containers.md](containers.md#the-dotfiles-image)):
 
 - **The Dockerfiles have a system layer,** a `RUN` as root before the user layer's. It installs the bootstrap packages and chezmoi, then applies the system instance with `--force`, `DOTFILES_SYSTEM_IMAGE=true` and the other `DOTFILES_SYSTEM_*` variables, for the image's user from the `USERNAME`, `UID` and `GID` build arguments. It needs none of the user's config. Its `005-homebrew-prefix` makes brew's prefix the user's.
   - The layer gets chezmoi as README.md's install steps do: `dnf` on Fedora, and `get.chezmoi.io/lb` with `-t v2.74.2` on Ubuntu 26.04, which doesn't package it.
@@ -72,7 +72,7 @@ Built on 2026-12-04:
   - `sshd-hostkeys.service`, which makes the keys at boot. The image carries none: `.chezmoiremove` takes the package's out of `/etc/ssh`;
   - the masks a systemd container needs: `systemd-resolved`, `systemd-oomd`, `systemd-homed`, `rtkit-daemon` (which `pipewire` brings, and which fails without `CAP_SYS_NICE`), and the distributions' own host-key generators;
   - the machine ID: `/etc/machine-id` a symlink to an empty `/var/lib/machine-id/machine-id`, meant for a named volume. systemd writes the ID through it and finds it again when the container is recreated (tested 2026-11-27). A bind mount works only if the empty file exists first. Installing systemd writes an ID, which nothing took out before, so every container made from an image built until now shared its image's ID. `00-linux/999-dbus-machine-id` makes `/var/lib/dbus/machine-id` a symlink to `/etc/machine-id` too, after the packages: Ubuntu's `dbus-daemon` package writes an ID there (`dbus-uuidgen --ensure`, in its `postinst`), which systemd copied into every container's empty `/etc/machine-id` in the 2026-12-04 test builds, and which replaced a symlink entry tried in its place.
-- **`ENTRYPOINT ["/sbin/init"]`,** with no `CMD`.
+- **`ENTRYPOINT ["/sbin/init"]`,** with no `CMD`, and `STOPSIGNAL SIGRTMIN+3`. The run commands for Podman and Docker are in [containers.md](containers.md#the-dotfiles-image).
 - **The chroot apply in `wsl-package`** runs the system instance too, without the skip, since the WSL steps are system steps. It saves and restores the system state file as it does the user's: done with the WSL steps' move, so that they run for real at the instance's first boot.
 - **No change** for `oobe.sh`, `wsl-update` and `macos-apply.yml`: each runs a full apply, which includes the system step.
 
