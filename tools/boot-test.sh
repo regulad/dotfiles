@@ -233,6 +233,18 @@ check_container() { # name port label
 		say "$out"
 		ssh_user "$port" 'ls -la ~/.ssh ~/.local/state ~/.local/state/ssh' 2>&1
 	fi
+	# A unit can fail after the boot state was read: one that systemd restarts
+	# a few times within a second, as it did polkit (run 47554705304), may be
+	# between attempts when the boot finishes, and the state then reads
+	# running. So the system's failed units are read again once everything
+	# above has run.
+	out=$(podman exec "$name" systemctl --failed --no-legend --plain 2>/dev/null | awk '{print $1}' | tr '\n' ' ')
+	if [ -z "${out// /}" ]; then
+		pass "$label: no system unit has failed since the boot"
+	else
+		fail "$label: system units failed after the boot: $out"
+		journal_of_failed "$name"
+	fi
 	endgroup
 }
 
