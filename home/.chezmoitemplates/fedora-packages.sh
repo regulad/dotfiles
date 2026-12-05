@@ -1,7 +1,7 @@
 # .chezmoidata/fedora-packages.toml as this host takes it, shared by the
-# system instance's 00-linux/020-dnf-packages (dnf, package-mode Fedora),
-# 00-linux/022-brew-packages (brew, atomic Fedora) and
-# 02-bluefin/020-rpm-ostree-packages (rpm-ostree, atomic Fedora). Entries with
+# system instance's 00-linux/020-dnf-packages (dnf, package-mode Fedora) and
+# 02-bluefin/020-rpm-ostree-packages (rpm-ostree, atomic Fedora), as root, and
+# the user's 00-linux/022-brew-packages (brew, atomic Fedora). Entries with
 # gui = true are left out on a headless host, entries with an arch list on any
 # other arch. wsl = false and native = true are decided here when the script
 # runs, from the preamble's IS_WSL and CONTAINERIZED; an atomic host is
@@ -95,16 +95,6 @@ if [ "$IS_WSL" -ne 1 ] && [ "$CONTAINERIZED" -ne 1 ]; then
 	)
 fi
 
-# Runs a command as root: as it is in the system instance's 020-dnf-packages,
-# and through sudo in 02-bluefin/020-rpm-ostree-packages, the user's until it
-# moves there too (docs/system-instance.md), which calls require_sudo first.
-fedora_as_root() {
-	if [ "$EUID" -eq 0 ]; then
-		"$@"
-	else
-		sudo "$@"
-	fi
-}
 
 # The source each package comes from, when it is not Fedora's own repos.
 fedora_package_source() {
@@ -116,7 +106,7 @@ fedora_package_source() {
 }
 
 # Enables every source (.chezmoidata/fedora-packages.toml's [sources]) the
-# given packages come from, each once. Needs root, or sudo after require_sudo.
+# given packages come from, each once. Runs as root, as the system instance's
 # An optional source that has published nothing for this release goes into
 # FEDORA_UNPUBLISHED_SOURCES instead (" <name> <name> "), and its packages are
 # to be left out: fedora_package_published says which.
@@ -235,7 +225,7 @@ EOF
 		fi
 		FEDORA_UNPUBLISHED_SOURCES="$FEDORA_UNPUBLISHED_SOURCES$name "
 		if [ -e "$repo_file" ]; then
-			fedora_as_root rm -f "$repo_file"
+			rm -f "$repo_file"
 			echo "notice: removed $repo_file, as no channel of $name has published anything for Fedora $VERSION_ID $arch" >&2
 		fi
 		echo "notice: no channel of $name has published packages for Fedora $VERSION_ID $arch, so this host goes without them" >&2
@@ -244,20 +234,20 @@ EOF
 	wanted="# Written by chezmoi from .chezmoidata/fedora-packages.toml; edits here are lost.
 $wanted"
 	if [ "$(cat "$key_file" 2>/dev/null)" != "$(printf '%s' "$key")" ]; then
-		printf '%s' "$key" | fedora_as_root tee "$key_file" >/dev/null
-		fedora_as_root chmod 644 "$key_file"
+		printf '%s' "$key" | tee "$key_file" >/dev/null
+		chmod 644 "$key_file"
 		echo "notice: installed $name's signing key ($key_file)" >&2
 	fi
 	if [ "$(cat "$repo_file" 2>/dev/null)" = "$(printf '%s' "$wanted")" ]; then
 		echo "debug: $repo_file is up to date" >&2
 	else
-		printf '%s' "$wanted" | fedora_as_root tee "$repo_file" >/dev/null
-		fedora_as_root chmod 644 "$repo_file"
+		printf '%s' "$wanted" | tee "$repo_file" >/dev/null
+		chmod 644 "$repo_file"
 		echo "notice: wrote $repo_file ($(printf '%s' "$wanted" | sed -n 's/^\[\(.*\)\]$/\1/p' | tr '\n' ' ' | sed 's/ $//'))" >&2
 	fi
 	for old in "$@"; do
 		if [ -e "/etc/yum.repos.d/$old" ]; then
-			fedora_as_root rm -f "/etc/yum.repos.d/$old"
+			rm -f "/etc/yum.repos.d/$old"
 			echo "notice: removed /etc/yum.repos.d/$old, which $repo_file replaces" >&2
 		fi
 	done

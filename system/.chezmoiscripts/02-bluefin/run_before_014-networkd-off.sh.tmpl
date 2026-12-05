@@ -1,4 +1,4 @@
-{{ template "posix-preamble.sh" . }}
+{{ template "posix-preamble-system.sh" . }}
 # Masks systemd-networkd. NetworkManager owns every link on Bluefin
 # (`networkctl` lists them all as "unmanaged"), and the image's preset leaves
 # networkd disabled, but it has been found enabled anyway. Enabled, it does
@@ -10,16 +10,24 @@
 #
 # Masked, not disabled: whatever enabled it was a local `systemctl enable` that
 # predates the journal, and a mask makes a repeat of that fail loudly instead
-# of quietly bringing the two-minute wait back. `systemctl unmask` undoes it.
+# of quietly bringing the two-minute wait back. `systemctl unmask` undoes it,
+# until the next apply masks it again.
 #
-# run_after_: one `systemctl is-enabled` per apply, and sudo only when one of
-# the units is not masked.
+# The masks are the system instance's entries,
+# system/etc/systemd/system/symlink_<unit> pointing at /dev/null, which is all
+# `systemctl mask` makes; this script and 02-bluefin/014-networkd-off-reload
+# do the rest of it around them. Before the file phase, a unit not masked yet
+# is disabled and stopped (`systemctl disable` no longer reads a unit once it
+# is masked); after it, systemd reloads to see the masks.
+#
+# run_before_: one readlink per unit per apply, and systemctl only for a unit
+# not masked yet.
 
 UNITS="systemd-networkd.service systemd-networkd.socket systemd-networkd-varlink.socket systemd-networkd-resolve-hook.socket systemd-networkd-wait-online.service"
 
 unmasked=""
 for unit in $UNITS; do
-	if [ "$(systemctl is-enabled "$unit" 2>/dev/null)" != "masked" ]; then
+	if [ "$(readlink "/etc/systemd/system/$unit" 2>/dev/null)" != /dev/null ]; then
 		unmasked="$unmasked $unit"
 	fi
 done
@@ -29,9 +37,6 @@ if [ -z "$unmasked" ]; then
 	exit 0
 fi
 
-require_sudo "masking systemd-networkd, which holds boot waiting to be online"
 # shellcheck disable=SC2086 # word-splitting the unit list is the point
-sudo systemctl disable --now $unmasked
-# shellcheck disable=SC2086
-sudo systemctl mask $unmasked
-echo "notice: masked$unmasked; NetworkManager manages the network" >&2
+systemctl disable --now $unmasked
+echo "notice: disabled and stopped$unmasked, which this apply masks; NetworkManager manages the network" >&2

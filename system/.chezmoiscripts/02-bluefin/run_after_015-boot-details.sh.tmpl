@@ -1,4 +1,4 @@
-{{ template "posix-preamble.sh" . }}
+{{ template "posix-preamble-system.sh" . }}
 # Boots with Plymouth's details view, the one ESC switches to, instead of the
 # graphical splash. plymouthd picks the default (graphical) theme only when the
 # kernel command line has "rhgb" or "splash"; without either it uses the
@@ -16,7 +16,7 @@
 # every image update after that.
 #
 # run_after_: /proc/cmdline is read on every apply, and only a booted command
-# line that still differs reaches rpm-ostree.
+# line that still differs reaches rpm-ostree. The system instance's, as root.
 
 if [ "$IS_ATOMIC" -ne 1 ]; then
 	echo "notice: not booted from an ostree deployment (no /run/ostree-booted), so there are no rpm-ostree kernel arguments to set; skipping" >&2
@@ -32,9 +32,8 @@ case "$cmdline" in
 	;;
 esac
 
-require_sudo "switching Plymouth to its details view with rpm-ostree kargs"
 status=0
-sudo rpm-ostree kargs --unchanged-exit-77 \
+rpm-ostree kargs --unchanged-exit-77 \
 	--delete-if-present=rhgb \
 	--delete-if-present=quiet || status=$?
 case "$status" in

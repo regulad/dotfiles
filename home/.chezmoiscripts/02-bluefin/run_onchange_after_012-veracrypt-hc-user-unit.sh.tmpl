@@ -7,6 +7,14 @@
 # run_onchange_, keyed on the unit file's own source digest below, so editing
 # the unit is what re-triggers this rather than this script's own content
 # (which has no reason to change in step with the unit).
+#
+# The rest of the chain is the system instance's 02-bluefin/010 (the udev
+# rule) and 011 (the root bridge unit), which run before this apply. On a
+# fresh machine their `udevadm trigger` comes before this unit exists, so a
+# drive attached then is picked up when it is plugged in again. Nothing here
+# makes up for that: the user cannot trigger udev, and starting
+# veracrypt-hc@<device> for attached drives from here would copy the rule's
+# match into shell.
 {{ $unitFile := joinPath .chezmoi.sourceDir "dot_config/systemd/user/veracrypt-hc@.service" -}}
 # source digest: {{ include $unitFile | sha256sum }}
 

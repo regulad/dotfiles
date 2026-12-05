@@ -84,3 +84,19 @@ private
 {{- else if or (ne .chezmoi.arch "arm64") (index .brewTiers.legacy (printf "%s-arm64" .macos.series)) }}
 private/etc/paths.d/homebrew
 {{- end }}
+
+# Bluefin's: the 02-bluefin layer, and the systemd-networkd masks its
+# 014-networkd-off makes as entries, on Bluefin alone (Universal Blue's image
+# says ID=bluefin). Elsewhere all of etc/systemd goes, as they are its only
+# entries: chezmoi keeps a directory whose entries are all ignored, and would
+# make an empty /etc/systemd/system where there is no systemd, as in a
+# container. macOS's /etc is /private/etc, a symlink chezmoi must not manage.
+{{- if ne .chezmoi.os "linux" }}
+.chezmoiscripts/02-bluefin/*
+{{-   if eq .chezmoi.os "darwin" }}
+etc
+{{-   end }}
+{{- else if ne .chezmoi.osRelease.id "bluefin" }}
+.chezmoiscripts/02-bluefin/*
+etc/systemd
+{{- end }}

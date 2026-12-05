@@ -95,10 +95,10 @@ Script names are under `.chezmoiscripts/`.
 **Bluefin** (`02-bluefin`, besides the Linux scripts above that it runs)
 
 - **Moves whole:**
-  - `014` `networkd` off, its masks as `symlink_` entries, and `015` the boot details.
-  - `020` the `rpm-ostree` packages.
-  - `010` the `veracrypt` udev rule, `011` the bridge unit and `013` `tcrypt.conf`. `011` takes the user from data rather than `.chezmoi.username`, which is root there.
-- **Stays with the user:** `012`.
+  - `014` `networkd` off, its masks as `symlink_` entries, with a `run_before_` script that disables the units first and a `run_after_` one that reloads systemd, and `015` the boot details. Moved.
+  - `020` the `rpm-ostree` packages, and with it `fedora-packages.sh`'s repository functions, which run as root alone now. Moved.
+  - `010` the `veracrypt` udev rule, `011` the bridge unit and `013` `tcrypt.conf`. `011` takes the user from data rather than `.chezmoi.username`, which is root there. Moved.
+- **Stays with the user:** `012`, which only reloads the user's systemd.
 
 **macOS**
 
@@ -129,7 +129,7 @@ Script names are under `.chezmoiscripts/`.
 
 ## Open questions
 
-- **Bluefin `010`'s `udevadm trigger`:** on a fresh machine it runs before the user unit it feeds exists. A drive already attached is picked up only by a later trigger or by plugging it in again.
+- **Bluefin `010`'s `udevadm trigger`:** on a fresh machine it runs before the bridge unit (`011`) and the user unit it feeds exist. A drive already attached is picked up only by a later trigger or by plugging it in again. The user's `012` cannot trigger udev, and starting the user unit for attached drives from there would copy the rule's match into shell, so it does neither.
 - **MacPorts' `postinstall` script** adds PATH lines to the installing user's shell profiles. As root, which home does it write to?
 - **Xcode's MCP server status probe:** does it read the same state as root?
 
