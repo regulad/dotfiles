@@ -16,7 +16,12 @@
 #    /etc/resolv.conf; systemd-oomd, as the host's OOM handling governs the
 #    container; systemd-homed, unused; rtkit-daemon, which PipeWire brings
 #    and which fails without CAP_SYS_NICE, a capability neither podman nor
-#    Docker grants a container by default; and the distributions' own
+#    Docker grants a container by default; polkit, which can't start without
+#    CAP_SYS_ADMIN, which neither grants either: since systemd 255 a unit with
+#    User= and any seccomp-backed sandboxing (polkit's SystemCallFilter=,
+#    MemoryDenyWriteExecute= and others) must keep that capability across the
+#    UID change (systemd/systemd#34565), and upower, a weak dependency on
+#    Fedora, asks for polkit at every boot; and the distributions' own
 #    host-key generators (Fedora's sshd-keygen@ and ssh-host-keys-migration,
 #    Ubuntu's sshd-keygen), which write to /etc/ssh, read-only in the
 #    container. A mask for a unit a distribution doesn't have is inert;
@@ -32,6 +37,7 @@
 etc/machine-id
 etc/ssh
 etc/systemd/system/multi-user.target.wants
+etc/systemd/system/polkit.service
 etc/systemd/system/rtkit-daemon.service
 etc/systemd/system/ssh.service.d
 etc/systemd/system/sshd.service.d
