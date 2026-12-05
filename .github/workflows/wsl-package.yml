@@ -7,9 +7,10 @@ name: Package WSL distribution
 # rather than inlined twice because the step list is long enough that the
 # duplication would drift.
 #
-# The image's root filesystem is exported, edited in a chroot (keychain is
-# removed, then the apply a WSL instance runs is run against stand-ins for
-# WSL -- see that step), and repacked with a distribution overlay on top:
+# The image's root filesystem is exported, edited in a chroot (keychain and the
+# image's sshd are removed, the apply a WSL instance runs is run against
+# stand-ins for WSL, and the system instance's image-only entries go -- see
+# that step), and repacked with a distribution overlay on top:
 # /etc/wsl.conf, /etc/wsl-distribution.conf, /etc/oobe.sh, /etc/dotfiles-commit,
 # an empty machine-id and Microsoft's unit masks.
 
@@ -145,8 +146,11 @@ jobs:
           # importing a real test tarball: /sbin/init failed to start within
           # 10000ms, with systemd-firstboot.service stuck in "start running".
           #
-          # Keeping the image's id is also wrong: every instance imported from
-          # this tarball would share one machine id.
+          # An id kept from the image would also be wrong: every instance
+          # imported from this tarball would share it. The image carries none:
+          # its /etc/machine-id is a symlink into /var/lib/machine-id, for a
+          # container's volume, which the chroot step takes out with the
+          # other image-only entries.
           #
           # Empty is the documented "generate a fresh one at boot" state --
           # see machine-id(5) -- so each instance gets its own.
@@ -236,9 +240,10 @@ jobs:
           # blobs mid-stream over HTTP/2 with "stream error: stream ID 1;
           # PROTOCOL_ERROR received from peer" -- google/go-containerregistry#2084,
           # open, with no crane flag for it. These images are close to the worst
-          # case: the Dockerfiles put every install in a single layer (buildx in
-          # GHA cannot squash), so the whole rootfs is one multi-GB blob in one
-          # stream. Run 31428570880 lost all four legs to this ~5 minutes in.
+          # case: the Dockerfiles put their installs in two layers, the system
+          # one and the user one (buildx in GHA cannot squash), so the rootfs
+          # is two multi-GB blobs, each in one stream. Run 31428570880 lost all
+          # four legs to this ~5 minutes in, when it was one layer.
           GODEBUG: http2client=0
         run: |
           set -euo pipefail
@@ -368,6 +373,22 @@ jobs:
             echo "keychain is not installed in this image"
           fi
 
+          # openssh-server goes the same way: the image's sshd, which only a
+          # container made from it runs (docs/containers.md). A WSL instance
+          # is reached through Windows' own sshd (docs/windows-sshd.md), and
+          # Ubuntu's package enables a socket that would listen on port 22
+          # beside it. Its configuration goes with the image-only entries,
+          # after the apply.
+          if sudo chroot "$root" rpm -q openssh-server >/dev/null 2>&1; then
+            sudo chroot "$root" rpm -e openssh-server
+            echo "removed openssh-server (rpm)"
+          elif sudo chroot "$root" dpkg -s openssh-server >/dev/null 2>&1; then
+            sudo chroot "$root" dpkg --purge openssh-server
+            echo "purged openssh-server (dpkg)"
+          else
+            echo "openssh-server is not installed in this image"
+          fi
+
           # --- the WSL apply ------------------------------------------------
 
           # The same account /etc/oobe.sh runs its apply as.
@@ -477,6 +498,15 @@ jobs:
           if sudo test -e "$system_state"; then
             sudo cp -p "$system_state" "$work/system-chezmoistate.boltdb"
           fi
+          # And the config the image's system layer applied it with
+          # (DOTFILES_SYSTEM_IMAGE in Dockerfile.*), for the image-only
+          # entries below; the apply re-renders it for WSL. Into the scratch
+          # /tmp, where the chroot sees it.
+          if ! sudo test -e "$root/var/lib/dotfiles/chezmoi.toml"; then
+            echo "::error::the image has no system instance config (/var/lib/dotfiles/chezmoi.toml); its system layer did not run"
+            exit 1
+          fi
+          sudo cp -p "$root/var/lib/dotfiles/chezmoi.toml" "$work/scratch/tmp/wsl-package-image.toml"
 
           # The Dockerfiles' init, answered again (--prompt) with Headless
           # false: the image's config says true, and a WSL instance is always
@@ -527,6 +557,53 @@ jobs:
             env WSL_DISTRO_NAME="regulad-${FLAVOR}" RUNNER_ENVIRONMENT="$RUNNER_ENVIRONMENT" chroot "$root" \
             runuser -l -w WSL_DISTRO_NAME,RUNNER_ENVIRONMENT,DOTFILES_GITHUB_TOKEN "$user" -c 'bash /tmp/wsl-package-apply.sh'
           echo "WSL apply finished in $(( ($(date +%s) - started) / 60 )) min"
+
+          # --- the image-only entries -------------------------------------
+          #
+          # The image's system layer applied the system instance with
+          # isImage (docs/system-instance.md): sshd's configuration and its
+          # host-key unit, the masks a systemd container needs, and the
+          # machine ID's symlink into a volume. A WSL instance is no
+          # container, and the apply above ran with isImage false, which only
+          # stops managing them: chezmoi leaves a target it no longer manages
+          # where it is. So they go here: what the instance manages with the
+          # image's config and not with the one the apply wrote. Files and
+          # symlinks go; a directory goes only once it is empty, and never one
+          # a package owns. The overlay below puts back what it ships of its
+          # own, the empty machine-id and Microsoft's resolved mask among it.
+          managed_by() {
+            sudo chroot "$root" chezmoi --source "$home/.local/share/chezmoi/system" \
+                --destination / --config "$1" \
+                --persistent-state /var/lib/dotfiles/chezmoistate.boltdb \
+                managed --include=dirs,files,symlinks --path-style=absolute \
+              | sort
+          }
+          comm -23 <(managed_by /tmp/wsl-package-image.toml) <(managed_by /var/lib/dotfiles/chezmoi.toml) \
+            > "$work/image-only.txt"
+          : > "$RUNNER_TEMP/image-only.txt"
+          while IFS= read -r path; do
+            if sudo test -d "$root$path" && ! sudo test -L "$root$path"; then continue; fi
+            if sudo test -e "$root$path" || sudo test -L "$root$path"; then
+              sudo rm -f "$root$path"
+              printf '%s\n' "${path#/}" >> "$RUNNER_TEMP/image-only.txt"
+            fi
+          done < "$work/image-only.txt"
+          # Deepest first, so a directory emptied by its child's removal goes too.
+          sort -r "$work/image-only.txt" | while IFS= read -r path; do
+            if ! sudo test -d "$root$path" || sudo test -L "$root$path"; then continue; fi
+            if [ -n "$(sudo ls -A "$root$path")" ]; then continue; fi
+            if sudo chroot "$root" sh -c 'if command -v rpm >/dev/null 2>&1; then rpm -qf --quiet "$1"; else dpkg -S "$1" >/dev/null 2>&1; fi' sh "$path"; then
+              continue
+            fi
+            sudo rmdir "$root$path"
+            echo "removed the image-only directory $path"
+          done
+          if [ ! -s "$RUNNER_TEMP/image-only.txt" ]; then
+            echo "::error::the image has no image-only entries; did its system layer apply the system instance with DOTFILES_SYSTEM_IMAGE?"
+            exit 1
+          fi
+          echo "removed the image-only entries:"
+          cat "$RUNNER_TEMP/image-only.txt"
 
           sudo cp -p "$work/chezmoistate.boltdb" "$state"
           if sudo test -e "$work/system-chezmoistate.boltdb"; then
@@ -611,8 +688,9 @@ jobs:
           # As root it archives extended attributes (file capabilities) by
           # default; the verify step checks they made it.
           #
-          # Verified against a real registry image: etc/hosts and etc/machine-id
-          # *are* baked into the image and really do get stripped here.
+          # Verified against a real registry image: etc/hosts *is* baked into
+          # the image and really does get stripped here. (etc/machine-id is the
+          # overlay's to replace: see the verify step.)
           # etc/resolv.conf and .dockerenv are not -- Docker injects those into
           # a container at runtime, so a registry-side export never sees them --
           # but they stay listed because they would appear the moment anyone
@@ -701,6 +779,19 @@ jobs:
             exit 1
           fi
 
+          # Nor the image's sshd, nor any image-only entry the chroot step
+          # took out, but for those the overlay ships of its own.
+          if grep -xE 'usr/s?bin/sshd' entries.txt; then
+            echo "::error::the image's sshd is still in the tarball"
+            exit 1
+          fi
+          find "$STAGE" -mindepth 1 ! -type d -printf '%P\n' | sort > overlay-paths.txt
+          sort -u "$RUNNER_TEMP/image-only.txt" | comm -23 - overlay-paths.txt > image-only-check.txt
+          if grep -xFf image-only-check.txt entries.txt; then
+            echo "::error::image-only entries are still in the tarball"
+            exit 1
+          fi
+
           # The WSL apply (see the chroot step) has to have taken the WSL
           # branches: 030-brew-extras installs lima, its extra guest agents and
           # qemu everywhere but a container, so a tarball without them means
@@ -756,14 +847,16 @@ jobs:
           # machine-id must be present AND zero length. Absent means systemd
           # runs the interactive systemd-firstboot and the instance never
           # finishes booting; non-empty means every instance shares an id.
-          # There are deliberately TWO etc/machine-id entries: the image's and
-          # the empty overlay one. The image's cannot simply be excluded --
-          # bsdtar applies --exclude to the staged `-C "$STAGE" etc` operand as
-          # well as to the piped archive, so excluding the path drops the
-          # replacement too and leaves machine-id absent, which is the hanging
-          # boot this whole thing exists to avoid. Overwriting via a later
-          # entry is the mechanism that works, so check the LAST one, which is
-          # the one extraction actually lands.
+          # The image's own, a symlink into /var/lib/machine-id for a
+          # container's volume, is an image-only entry the chroot step takes
+          # out, so the empty overlay one is normally the only entry. It
+          # cannot be left to --exclude: bsdtar applies --exclude to the
+          # staged `-C "$STAGE" etc` operand as well as to the piped archive,
+          # so excluding the path would drop the replacement too and leave
+          # machine-id absent, which is the hanging boot this whole thing
+          # exists to avoid. Should the rootfs still carry one, the later
+          # overlay entry overwrites it, so check the LAST one, which is the
+          # one extraction actually lands.
           mid_size=$(pigz -dc "$OUT" | bsdtar -tvf - 'etc/machine-id' | awk '{print $5}' | tail -1)
           if [ -z "$mid_size" ]; then
             echo "::error::etc/machine-id is absent -- systemd-firstboot will hang the boot"

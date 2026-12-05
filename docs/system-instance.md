@@ -73,8 +73,19 @@ Built on 2026-12-04, for the image run as a systemd container reached over SSH (
   - the masks a systemd container needs: `systemd-resolved`, `systemd-oomd`, `systemd-homed`, `rtkit-daemon` (which `pipewire` brings, and which fails without `CAP_SYS_NICE`), and the distributions' own host-key generators;
   - the machine ID: `/etc/machine-id` a symlink to an empty `/var/lib/machine-id/machine-id`, meant for a named volume. systemd writes the ID through it and finds it again when the container is recreated (tested 2026-11-27). A bind mount works only if the empty file exists first. Installing systemd writes an ID, which nothing took out before, so every container made from an image built until now shared its image's ID. `00-linux/999-dbus-machine-id` makes `/var/lib/dbus/machine-id` a symlink to `/etc/machine-id` too, after the packages: Ubuntu's `dbus-daemon` package writes an ID there (`dbus-uuidgen --ensure`, in its `postinst`), which systemd copied into every container's empty `/etc/machine-id` in the 2026-12-04 test builds, and which replaced a symlink entry tried in its place.
 - **`ENTRYPOINT ["/sbin/init"]`,** with no `CMD`, and `STOPSIGNAL SIGRTMIN+3`. The run commands for Podman and Docker are in [containers.md](containers.md#the-dotfiles-image).
-- **The chroot apply in `wsl-package`** runs the system instance too, without the skip, since the WSL steps are system steps. It saves and restores the system state file as it does the user's: done with the WSL steps' move, so that they run for real at the instance's first boot.
+- **The chroot apply in `wsl-package`** runs the system instance too, without the skip, since the WSL steps are system steps. It saves and restores the system state file as it does the user's, so that they run for real at the instance's first boot. A WSL instance is no container, so the step also takes out `openssh-server` and the image-only entries: what the instance manages with the image's config and not with the one the WSL apply writes, which ran with `isImage` false and left them where they were.
 - **No change** for `oobe.sh`, `wsl-update` and `macos-apply.yml`: each runs a full apply, which includes the system step.
+
+What was tested on 2026-12-04, with both images built from the worktree by `wslc` (WSL 3.0.5). The user layer's `chezmoi apply` ran with `--exclude encrypted,scripts`, which writes every one of the user's files and runs none of their hookscripts. `wslc` has no `--privileged`, so the test containers got `CAP_SYS_ADMIN` and remounted the cgroup file system writable before starting `/sbin/init`.
+
+- Both system layers applied with `isImage`; brew installed without `sudo` into the prefix they made, with nothing under it owned by root; the user's `000-system` stepped aside on `DOTFILES_SKIP_SYSTEM`.
+- systemd reached `running` on both, Fedora once `rtkit-daemon` was masked.
+- The host keys were made at first boot, different in two containers from one image, and the same after a restart and after recreating a container with its volumes.
+- The machine ID was new in each container, kept by its volume across a restart and a recreation, and new again without the volume.
+- An SSH login as the image's user worked with a key; root, and the user without a key, were refused.
+- `wsl-package`'s new chroot code, run in a container from each image, took out `openssh-server` and every image-only entry.
+
+Not tested: a full user layer, a read-only root, Podman and Docker themselves, and a real `wsl-package` run.
 
 ## What moves
 
@@ -144,8 +155,8 @@ One series of commits, in this order:
 
 1. `system/` and the 000 script. Done.
 2. The preamble split. Done.
-3. The script moves, one area at a time.
-4. The Dockerfile layers and the image-only entries.
+3. The script moves, one area at a time. Done.
+4. The Dockerfile layers and the image-only entries. Done.
 5. What's left of the container work: checks that units are enabled, `known_hosts` in `~/.local/state`, the boot test, and these docs.
 
 The macOS half first runs for real in `macos-apply.yml`, or on overture if Parker opens it for this.
