@@ -1,0 +1,31 @@
+{{ template "posix-preamble-system.sh" . }}
+# The root half of taking Docker Desktop off a Mac (the user apply's
+# 00-macos/019-docker-desktop-remove, which runs Docker's own uninstaller and
+# drops the cask): the links its privileged helper made where only root can
+# remove them, once they dangle -- the CLI and plugin links in /usr/local/bin,
+# and /var/run/docker.sock. A link that still resolves belongs to something
+# else, or to a Docker Desktop not uninstalled yet, and is left alone.
+#
+# This instance runs before the user apply, so on the apply that uninstalls
+# Docker Desktop these still resolve; they go at the next one. run_after_,
+# every apply: a readlink per link while there is nothing to remove.
+
+removed=0
+for link in /usr/local/bin/* /var/run/docker.sock; do
+	[ -L "$link" ] || continue
+	[ -e "$link" ] && continue
+	target="$(readlink "$link")"
+	case "$target" in
+		*/Docker.app/* | */.docker/*) ;;
+		*) continue ;;
+	esac
+	if rm -f "$link"; then
+		echo "notice: removed dangling link $link -> $target" >&2
+		removed=$((removed + 1))
+	else
+		echo "warning: could not remove dangling link $link -> $target" >&2
+	fi
+done
+if [ "$removed" -eq 0 ]; then
+	echo "debug: no dangling Docker Desktop links in /usr/local/bin or /var/run" >&2
+fi

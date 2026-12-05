@@ -41,15 +41,11 @@ if [ "$HAS_BREW" = "true" ]; then
 	done
 fi
 
-# Removes a path, with sudo if the plain attempt fails and sudo is available.
+# Removes a path. No sudo: what only root can remove, the links Docker's
+# privileged helper made in /usr/local/bin and /var/run, is the system
+# instance's 00-macos/019-docker-desktop-leftovers, at the next apply.
 remove_path() {
-	if rm -rf "$1" 2>/dev/null && [ ! -e "$1" ] && [ ! -L "$1" ]; then
-		return 0
-	fi
-	if can_sudo && sudo rm -rf "$1" && [ ! -e "$1" ] && [ ! -L "$1" ]; then
-		return 0
-	fi
-	return 1
+	rm -rf "$1" 2>/dev/null && [ ! -e "$1" ] && [ ! -L "$1" ]
 }
 
 # 3. What the uninstall leaves behind, per Docker's doc. The Containers one can
@@ -66,14 +62,15 @@ do
 	if remove_path "$path"; then
 		echo "notice: removed $path" >&2
 	else
-		echo "warning: could not fully remove $path (it may need Full Disk Access for the terminal); delete it by hand" >&2
+		echo "warning: could not fully remove $path (it may need Full Disk Access for the terminal, or root); delete it by hand" >&2
 	fi
 done
 
-# 4. Links that pointed into the app or at its socket and now dangle: the CLI
-#    and plugin links in the bin directories and ~/.docker, and the
-#    /var/run/docker.sock link the privileged helper made. A link that still
-#    resolves belongs to something else and is left alone.
+# 4. Links that pointed into the app and now dangle: the CLI and plugin links
+#    in ~/.docker and brew's bin directory. A link that still resolves belongs
+#    to something else and is left alone. Those in /usr/local/bin and
+#    /var/run/docker.sock, which the privileged helper made as root, are the
+#    system instance's (see remove_path).
 remove_dangling_docker_links() {
 	local link target
 	for link in "$@"; do
@@ -91,7 +88,7 @@ remove_dangling_docker_links() {
 		fi
 	done
 }
-remove_dangling_docker_links /usr/local/bin/* "$HOME/.docker/cli-plugins"/* "$HOME/.docker/bin"/* /var/run/docker.sock
+remove_dangling_docker_links "$HOME/.docker/cli-plugins"/* "$HOME/.docker/bin"/*
 if [ -n "${HOMEBREW_PREFIX:-}" ] && [ "$HOMEBREW_PREFIX" != /usr/local ]; then
 	remove_dangling_docker_links "$HOMEBREW_PREFIX/bin"/*
 fi

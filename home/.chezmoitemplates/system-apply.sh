@@ -42,11 +42,23 @@ elif [ ! -t 0 ]; then
 	echo "debug: standard input is not a terminal, so the system instance's apply overwrites what changed outside chezmoi" >&2
 fi
 
+# DOTFILES_GITHUB_TOKEN, which only CI sets (.github/workflows/macos-apply.yml,
+# the runner's own GITHUB_TOKEN), for 00-macos/016-macports' GitHub API
+# request, which the shared runner IPs would otherwise exhaust: sudo strips
+# it, and --preserve-env hands it on without putting it on a command line.
+# macOS only, where sudo is sudo.ws and the one script that reads it runs.
+preserve=
+{{- if eq .chezmoi.os "darwin" }}
+if [ -n "${DOTFILES_GITHUB_TOKEN:-}" ]; then
+	preserve=--preserve-env=DOTFILES_GITHUB_TOKEN
+fi
+{{- end }}
+
 echo "debug: applying the system instance from $source as root, with its state in $state" >&2
 # One sudo for all of it: sh makes the state directory and becomes chezmoi.
 # sudo resets the environment, so env passes what system/.chezmoi.toml.tmpl
 # reads, WSL_DISTRO_NAME included, which sudo would strip.
-if ! sudo env \
+if ! sudo $preserve env \
 	HOME="$root_home" \
 	DOTFILES_SYSTEM_USER="$(id -un)" \
 	DOTFILES_SYSTEM_HOME="$HOME" \
