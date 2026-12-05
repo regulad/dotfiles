@@ -1,0 +1,19 @@
+{{ template "posix-preamble-system.sh" . }}
+# The image's D-Bus machine ID (docs/containers.md), in images alone
+# (.chezmoiignore.tmpl): /var/lib/dbus/machine-id becomes a symlink to
+# /etc/machine-id, as D-Bus allows. Ubuntu's dbus package writes an ID there
+# when 021-apt-packages installs it, and systemd copies that ID into an empty
+# /etc/machine-id at boot (it reads the D-Bus file first, unless that is a
+# symlink), so every container made from the image would share it. A script
+# rather than a symlink entry, and the last one, as the package writes the
+# file after the entries, and replaces a symlink with a file of its own.
+#
+# run_after_, every image build: one test where there is nothing to do, as on
+# Fedora, whose dbus-broker writes no such file.
+
+if [ ! -e /var/lib/dbus/machine-id ] || [ -L /var/lib/dbus/machine-id ]; then
+	echo "debug: /var/lib/dbus/machine-id carries no ID of its own" >&2
+	exit 0
+fi
+ln -sf /etc/machine-id /var/lib/dbus/machine-id
+echo "notice: /var/lib/dbus/machine-id is a symlink to /etc/machine-id, not an ID of the image's" >&2

@@ -1,0 +1,15 @@
+#!/bin/sh
+# Makes the host keys the image's sshd_config.d/10-dotfiles.conf names, where
+# they are missing, in /var/lib/sshd (docs/containers.md). Run as root at
+# every boot by sshd-hostkeys.service, before sshd; the system instance
+# installs it, in images alone. The key types are the ones `ssh-keygen -A`
+# makes, which both distributions' packages generate in /etc/ssh.
+set -eu
+dir=/var/lib/sshd
+for type in ed25519 ecdsa rsa; do
+	key="$dir/ssh_host_${type}_key"
+	if [ ! -e "$key" ]; then
+		echo "notice: generating $key" >&2
+		ssh-keygen -q -t "$type" -N '' -C '' -f "$key"
+	fi
+done

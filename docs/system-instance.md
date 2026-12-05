@@ -65,11 +65,14 @@ Built on 2026-12-04:
 
 - **The Dockerfiles have a system layer,** a `RUN` as root before the user layer's. It installs the bootstrap packages and chezmoi, then applies the system instance with `--force`, `DOTFILES_SYSTEM_IMAGE=true` and the other `DOTFILES_SYSTEM_*` variables, for the image's user from the `USERNAME`, `UID` and `GID` build arguments. It needs none of the user's config. Its `005-homebrew-prefix` makes brew's prefix the user's.
   - The layer gets chezmoi as README.md's install steps do: `dnf` on Fedora, and `get.chezmoi.io/lb` with `-t v2.74.2` on Ubuntu 26.04, which doesn't package it.
+  - The image's `sshd` (`openssh-server`) is in the layer's package list, which no `.chezmoidata` list has.
 - **The user layer** installs brew without `sudo` (`HOMEBREW_NO_SUDO=1`) into that prefix, then brew's chezmoi, then runs `chezmoi init` and `apply` with `DOTFILES_SKIP_SYSTEM=1`.
+- **The image-only entries,** under `isImage` in `system/.chezmoiignore.tmpl`, which says why each is there:
+  - a drop-in for `sshd`, with the host keys in `/var/lib/sshd`, a volume, and only the image's user allowed in;
+  - `sshd-hostkeys.service`, which makes the keys at boot. The image carries none: `.chezmoiremove` takes the package's out of `/etc/ssh`;
+  - the masks a systemd container needs: `systemd-resolved`, `systemd-oomd`, `systemd-homed`, `rtkit-daemon` (which `pipewire` brings, and which fails without `CAP_SYS_NICE`), and the distributions' own host-key generators;
+  - the machine ID: `/etc/machine-id` a symlink to an empty `/var/lib/machine-id/machine-id`, meant for a named volume. systemd writes the ID through it and finds it again when the container is recreated (tested 2026-11-27). A bind mount works only if the empty file exists first. Installing systemd writes an ID, which nothing took out before, so every container made from an image built until now shared its image's ID. `00-linux/999-dbus-machine-id` makes `/var/lib/dbus/machine-id` a symlink to `/etc/machine-id` too, after the packages: Ubuntu's `dbus-daemon` package writes an ID there (`dbus-uuidgen --ensure`, in its `postinst`), which systemd copied into every container's empty `/etc/machine-id` in the 2026-12-04 test builds, and which replaced a symlink entry tried in its place.
 - **`ENTRYPOINT ["/sbin/init"]`,** with no `CMD`.
-- **The machine ID:** installing systemd writes one, so today's images probably all carry the same ID; only the WSL tarballs blank it.
-  - `/etc/machine-id` becomes a symlink to an empty `/var/lib/machine-id/machine-id` on a named volume. systemd wrote the ID through it, and it survived recreating the container (tested 2026-11-27).
-  - A bind mount works only if the empty file exists first.
 - **The chroot apply in `wsl-package`** runs the system instance too, without the skip, since the WSL steps are system steps. It saves and restores the system state file as it does the user's: done with the WSL steps' move, so that they run for real at the instance's first boot.
 - **No change** for `oobe.sh`, `wsl-update` and `macos-apply.yml`: each runs a full apply, which includes the system step.
 

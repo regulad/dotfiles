@@ -99,11 +99,14 @@ COPY --chown=${USERNAME}:${USERNAME} . /home/${USERNAME}/.local/share/chezmoi/
 # its own config and state in /var/lib/dotfiles, for the image's user. It
 # needs nothing of the user's config: the DOTFILES_SYSTEM_* variables are
 # what the user apply's 000-system would pass, and DOTFILES_SYSTEM_IMAGE adds
-# the entries only images get (system/.chezmoiignore.tmpl). Its
-# 005-homebrew-prefix makes brew's prefix the user's, for the user layer's
-# install. --force, as nothing can answer chezmoi here.
+# the entries only images get (system/.chezmoiignore.tmpl): sshd and its
+# host-key unit, the masks a systemd container needs, and the machine ID's
+# symlink. Its 005-homebrew-prefix makes brew's prefix the user's, for the
+# user layer's install. --force, as nothing can answer chezmoi here.
 # chezmoi: Fedora's package (README.md's install steps); the user layer
 # installs brew's for the user's applies.
+# openssh-server: the image's sshd, which only the image runs; no package
+# list has it, and wsl-package.yml takes it out of the WSL tarballs.
 # util-linux: su, for the su -l steps below, and runuser, for the apply
 # wsl-package.yml runs in a chroot and the one /etc/oobe.sh runs. Fedora
 # ships both only in util-linux, not util-linux-core; on 44 something in this
@@ -144,6 +147,7 @@ RUN --mount=type=cache,target=/var/cache/libdnf5,sharing=locked \
     tini \
     util-linux \
     chezmoi \
+    openssh-server \
   && dnf -y group install "development-tools" \
   && localedef -i en_US -f UTF-8 en_US.UTF-8 \
   && echo "LANG=en_US.UTF-8" > /etc/locale.conf \
