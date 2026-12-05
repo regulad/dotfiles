@@ -51,9 +51,9 @@ Docker Desktop goes from both platforms, and podman from macOS, each once and wi
 - **Read-only,** as aboriginal runs it: `--read-only`, to which Podman adds tmpfs on `/tmp`, `/run` and `/var/tmp`, and besides the two volumes:
   - a tmpfs on `/var/lib/systemd`, where `systemd-logind` keeps its state: without it `systemd-logind` fails, and the user's manager and services with it (tested on 2026-11-27);
   - `~/.local/state` and `~/.cache`, writable by the user, which aboriginal binds from the host: Syncthing's state, ssh's `known_hosts`, the caches;
-  - `/home/linuxbrew/.linuxbrew/var/log`, writable by the user, where the units `brew services` writes, LanguageTool's, append their logs.
+  - `/home/linuxbrew/.linuxbrew/var/log`, where the units `brew services` writes, LanguageTool's, append their logs: a tmpfs with mode `1777`, sticky and writable by anyone as `/tmp` is. Podman's `--tmpfs` refuses `uid=` and `gid=` ([`podman-container-tools/podman#29979`](https://github.com/podman-container-tools/podman/issues/29979)), so it can't be a tmpfs of the user's.
 
-  That is `read_only_args` in `tools/boot-test.sh`, which has run it with the full image only in CI.
+  That is `read_only_args` in `tools/boot-test.sh`, which binds empty directories of the user's there, as aboriginal does, and has run it with the full image only in CI.
 - **A boot test** (`.github/workflows/boot-test.yml`) boots each image `docker-publish.yml` builds, after its build, on both architectures: twice as is, then read-only. It checks systemd, `sshd` and an SSH login, the user's manager and every service enabled for the user, `known_hosts`, and the host keys and machine ID of each container. The checks are `tools/boot-test.sh`, which runs anywhere with Podman: `sudo bash tools/boot-test.sh <image> regulad.linux`.
 - **The WSL tarballs** are made from the same image, without its `sshd` and without the entries only an image gets (`wsl-package.yml`).
 
@@ -63,7 +63,7 @@ podman run -d --name dotfiles -p 2222:22 \
   ghcr.io/regulad/dotfiles:latest-fedora
 # read-only, as aboriginal runs it, with ~/.local/state and ~/.cache bound from the host
 podman run -d --name dotfiles --read-only -p 2222:22 \
-  --tmpfs /var/lib/systemd --tmpfs /home/linuxbrew/.linuxbrew/var/log:uid=1000,gid=1000 \
+  --tmpfs /var/lib/systemd --tmpfs /home/linuxbrew/.linuxbrew/var/log:mode=1777 \
   -v dotfiles-sshd:/var/lib/sshd -v dotfiles-machine-id:/var/lib/machine-id \
   -v ~/.local/state:/home/regulad.linux/.local/state -v ~/.cache:/home/regulad.linux/.cache \
   ghcr.io/regulad/dotfiles:latest-fedora

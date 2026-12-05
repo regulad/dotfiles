@@ -74,19 +74,28 @@ gid=$(podman run --rm --entrypoint id "$image" -g "$user" 2>/dev/null)
 #    manager, which an SSH login starts), a tmpfs;
 #  - /var/lib/sshd and /var/lib/machine-id, the volumes any container takes;
 #  - ~/.local/state and ~/.cache, the user's writable state and caches, which
-#    aboriginal binds from the host, here tmpfs of the user's: Syncthing's
-#    state, ssh's known_hosts;
+#    aboriginal binds from the host: here directories of the test's, empty
+#    and the user's, which hide the image's as aboriginal's do. So the user's
+#    manager makes ~/.local/state/ssh again (user-tmpfiles.d/ssh.conf), for
+#    ssh's known_hosts, and Syncthing starts with no state;
 #  - brew's var/log, where the units `brew services` writes (LanguageTool's)
-#    append their logs, a tmpfs of the user's, as the brew prefix is.
-# podman copies the image's content up into each tmpfs.
+#    append their logs: a tmpfs anyone may write to, sticky as /tmp is.
+# Not tmpfs of the user's: podman's --tmpfs refuses uid= and gid=
+# (podman-container-tools/podman#29979), the runners' 4.9.3 and the 5.7.0 of
+# ubuntu-26.04's image alike; the fix (#29987) reached podman's main branch
+# on 2026-11-08, after 6.2's.
+if ! install -d -m 0755 -o "$uid" -g "$gid" "$work/state" \
+	|| ! install -d -m 0700 -o "$uid" -g "$gid" "$work/cache"; then
+	fail "the directories C binds couldn't be made for $user"
+fi
 read_only_args=(
 	--read-only
 	--tmpfs /var/lib/systemd
 	-v "$tag-c-sshd:/var/lib/sshd"
 	-v "$tag-c-mid:/var/lib/machine-id"
-	--tmpfs "$home/.local/state:rw,exec,mode=0755,uid=$uid,gid=$gid"
-	--tmpfs "$home/.cache:rw,exec,mode=0700,uid=$uid,gid=$gid"
-	--tmpfs "/home/linuxbrew/.linuxbrew/var/log:rw,mode=0755,uid=$uid,gid=$gid"
+	-v "$work/state:$home/.local/state"
+	-v "$work/cache:$home/.cache"
+	--tmpfs /home/linuxbrew/.linuxbrew/var/log:mode=1777
 )
 
 boot() { # name port podman-run-args...
@@ -116,14 +125,39 @@ journal_of_failed() { # name
 
 machine_id() { podman exec "$1" cat /etc/machine-id 2>/dev/null; }
 host_keys() { podman exec "$1" sh -c 'for k in /var/lib/sshd/ssh_host_*_key.pub; do ssh-keygen -lf "$k"; done' 2>/dev/null | awk '{print $2}' | sort | tr '\n' ' '; }
+running() { [ "$(podman container inspect -f '{{.State.Running}}' "$1" 2>/dev/null)" = true ]; }
+
+# The state systemd settles in once the container has booted, within 5
+# minutes. `is-system-running --wait` waits only while the manager it reaches
+# says initializing or starting: just after `podman run` or `restart`, PID 1
+# may not have made /run/systemd/system yet, and it prints offline, or its
+# bus, and it prints nothing; either way it returns at once. So it is asked
+# again until it answers otherwise, or the container stops.
+boot_state() { # name
+	local name=$1 state='' deadline=$((SECONDS + 300))
+	while [ "$SECONDS" -lt "$deadline" ] && running "$name"; do
+		state=$(timeout "$((deadline - SECONDS))" podman exec "$name" systemctl is-system-running --wait 2>/dev/null)
+		case $state in
+		'' | offline) sleep 1 ;;
+		*) break ;;
+		esac
+	done
+	printf '%s\n' "$state"
+}
 
 # The checks every booted container takes; $3 names the run in messages.
 check_container() { # name port label
 	local name=$1 port=$2 label=$3 state out wants
 	group "$label: boot"
-	state=$(timeout 300 podman exec "$name" systemctl is-system-running --wait 2>/dev/null)
+	state=$(boot_state "$name")
 	if [ "$state" = running ]; then
 		pass "$label: systemd is running, with no failed unit"
+	elif ! running "$name"; then
+		# Nothing else can be checked in it.
+		fail "$label: the container isn't running"
+		podman logs --tail 25 "$name" 2>&1
+		endgroup
+		return
 	else
 		fail "$label: systemd is '${state:-unreachable}', not running; failed units: $(podman exec "$name" systemctl --failed --no-legend --plain 2>/dev/null | awk '{print $1}' | tr '\n' ' ')"
 		journal_of_failed "$name"
@@ -190,10 +224,14 @@ check_container() { # name port label
 	done
 	# A host key the user accepts goes to ~/.local/state/ssh/known_hosts
 	# (dot_ssh/config.tmpl); the login after it fails, which doesn't matter.
-	if ssh_user "$port" 'ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10 localhost true >/dev/null 2>&1; test -s ~/.local/state/ssh/known_hosts'; then
+	out=$(ssh_user "$port" 'ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10 localhost true' 2>&1)
+	if ssh_user "$port" 'test -s ~/.local/state/ssh/known_hosts' 2>/dev/null; then
 		pass "$label: ssh wrote the host key $user accepted to ~/.local/state/ssh/known_hosts"
 	else
 		fail "$label: no ~/.local/state/ssh/known_hosts after $user accepted a host key"
+		say "--- what ssh printed, then ssh's files"
+		say "$out"
+		ssh_user "$port" 'ls -la ~/.ssh ~/.local/state ~/.local/state/ssh' 2>&1
 	fi
 	endgroup
 }
@@ -222,7 +260,9 @@ if [ -n "$id_a" ] && [ "$id_a" != "$(machine_id "$tag-b")" ]; then
 else
 	fail "A and B share the machine ID '$id_a'"
 fi
-if [ -n "$keys_a" ] && [ "$keys_a" != "$(host_keys "$tag-b")" ]; then
+if [ -z "$keys_a" ]; then
+	fail "A's host keys couldn't be read, to compare with B's"
+elif [ "$keys_a" != "$(host_keys "$tag-b")" ]; then
 	pass "A and B have host keys of their own"
 else
 	fail "A and B share their host keys"
