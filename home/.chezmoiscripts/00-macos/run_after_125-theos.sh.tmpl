@@ -32,30 +32,24 @@ if ! macos_version_ge "$VERSION_ID" 12; then
 	exit 0
 fi
 
-# Without Xcode.app install-theos exits 3, which under `bash -e` would end the
-# whole apply here and skip every later hookscript. Skip instead: a Mac that
-# has not (yet) got Xcode simply does not get Theos on this apply. The check
-# mirrors install-theos's own: the active developer directory must be an
-# Xcode bundle, and if it is the Command Line Tools directory while
-# /Applications/Xcode.app exists (the state of a Mac that got Xcode after
-# 003-macos-prereqs installed the CLT and selected them), install-theos
-# would `sudo xcode-select -s` to Xcode itself. Do that switch here instead,
-# with require_sudo, so it is not a silent prompt from inside a piped
-# installer -- and it has to be the system-wide switch, not DEVELOPER_DIR for
-# this one run, because every later `make` in a Theos project needs Xcode's
-# platform toolchains the same way.
+# Without Xcode as the active developer directory install-theos exits 3, which
+# under `bash -e` would end the whole apply here and skip every later
+# hookscript, or, with an Xcode.app installed, switches to it with sudo from
+# inside a piped installer. Skip instead: a Mac without that simply does not
+# get Theos on this apply. The switch itself is the system instance's
+# 003-macos-prereqs', as root, before this apply, from the CLT to
+# /Applications/Xcode.app wherever that exists, under this script's own gate
+# (macOS 12 on); this only checks its result.
 active_dev_dir="$(xcode-select -p 2>/dev/null || true)"
 case "$active_dev_dir" in
 	*.app/Contents/Developer) ;;
 	*)
 		if [ -d /Applications/Xcode.app/Contents/Developer ]; then
-			require_sudo "125-theos"
-			echo "notice: active developer directory is ${active_dev_dir:-unset}; switching it to /Applications/Xcode.app for Theos" >&2
-			sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+			echo "notice: the active developer directory is ${active_dev_dir:-unset}, not /Applications/Xcode.app, which the system instance's 003-macos-prereqs switches to; skipping Theos until it has" >&2
 		else
 			echo "notice: no Xcode.app in /Applications and none active; skipping Theos (Command Line Tools are not enough for it)" >&2
-			exit 0
 		fi
+		exit 0
 		;;
 esac
 

@@ -19,8 +19,10 @@
 #
 # The license of an Xcode.app. Until it is accepted brew refuses to run at
 # all (brew.sh checks it on every command), and each Xcode update asks again.
-# Accepted for the active Xcode, or else for /Applications/Xcode.app, which
-# 125-theos makes active later in the same apply.
+# Accepted for the active Xcode, or else for /Applications/Xcode.app.
+#
+# That Xcode made the active developer directory in place of the CLT, from
+# macOS 12 on, for Theos (125-theos, in the user apply).
 #
 # That Xcode's first-launch packages, which each Xcode update brings anew and
 # which the license has to be accepted for. They install system frameworks
@@ -113,6 +115,30 @@ else
 		xcode-select --switch "$CLT_DIR"
 	fi
 fi
+{{- if ge .macos.major 12 }}
+
+# Theos (the user apply's 125-theos) builds against the iOS and tvOS platform
+# toolchains only Xcode ships, and so does every later `make` in a Theos
+# project, so it takes the system-wide switch, which install-theos would
+# otherwise make itself with sudo: to /Applications/Xcode.app, where that
+# exists and the active directory is no Xcode bundle (the CLT, as above
+# leaves a Mac that got Xcode later). Under 125-theos's own gate, macOS 12 on
+# (home/.chezmoiignore.tmpl), so a Mac that doesn't get Theos keeps the
+# developer directory it has.
+case "$(xcode-select -p 2>/dev/null || true)" in
+	*.app/Contents/Developer)
+		echo "debug: an Xcode is the active developer directory" >&2
+		;;
+	*)
+		if [ -d /Applications/Xcode.app/Contents/Developer ]; then
+			xcode-select --switch /Applications/Xcode.app/Contents/Developer
+			echo "notice: switched the active developer directory to /Applications/Xcode.app, for Theos" >&2
+		else
+			echo "debug: no /Applications/Xcode.app to make the active developer directory; Theos goes without" >&2
+		fi
+		;;
+esac
+{{- end }}
 
 active_dev_dir="$(xcode-select -p 2>/dev/null || true)"
 case "$active_dev_dir" in
