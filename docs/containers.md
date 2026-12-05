@@ -15,6 +15,7 @@ No host runs Docker Desktop. Each one gets the native engine it can run, and the
 
 - `wslc` is not on the PATH of a shell opened before the update. It lives in `C:\Program Files\WSL\`.
 - Its settings are `%LOCALAPPDATA%\wslc\settings.yaml` (`wslc settings`), not `.wslconfig`.
+- Its disk, `%LOCALAPPDATA%\wslc\sessions\<session>\storage.vhdx`, isn't sparse, so it only grows, though ext4 inside discards what it frees. `00-nt/051-compact-wslc-disk` registers the `CompactWSLCDisk` task, which compacts every session's disk at boot with `Optimize-VHD -Mode Pretrimmed`, before anything can start `wslc`, and leaves a disk that is in use alone. On 2026-12-05 that took one from 29.12 GB to 6.03 GB in six seconds.
 - **Shortfall:** the dockerd stays inside wslc's VM. Windows gets no Docker Engine socket or pipe ([microsoft/WSL#40976](https://github.com/microsoft/WSL/issues/40976)), and wslc has no compose ([#40948](https://github.com/microsoft/WSL/issues/40948)). So `act` (dropped from scoop), testcontainers, `docker compose` and compose-based devcontainers have nothing to target on Windows. Single-container Dev Containers and the VS Code Containers extension support wslc directly. [#5](https://github.com/regulad/dotfiles/issues/5) tracks a fix.
 
 ## macOS: apple/container or colima
