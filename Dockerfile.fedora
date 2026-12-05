@@ -1,5 +1,7 @@
 # syntax=docker/dockerfile:1
-# Dockerfile for sandbox environment with tini supervisor and dotfiles
+# Fedora with the dotfiles applied, kept running by tini. The system
+# instance (system/) is applied as root in one layer, and the user's apply
+# (home/) runs in the next.
 #
 # Author: Parker Wahle (regulad)
 # Assisted by: Claude Sonnet 4.5
@@ -90,34 +92,26 @@ RUN --mount=type=cache,target=/var/cache/libdnf5,sharing=locked \
 # Copy dotfiles repository to chezmoi source directory
 COPY --chown=${USERNAME}:${USERNAME} . /home/${USERNAME}/.local/share/chezmoi/
 
-## NOTE: since the docker buildx GHA action doesn't support squashing, all installs have to be done in a single layer.
-##       who cares about caching!
-# Install all development packages
-# Install tini
-# Install Homebrew as the UID 1000 user
-# Install pnpm globally
-# Install chezmoi via Homebrew
-# Initialize and apply chezmoi (expects brew and pnpm to already exist)
-# Clean up dnf cache after chezmoi apply since it may install packages via sudo
-# GIT_AUTH_TOKEN: the runner's own short-lived GITHUB_TOKEN, which
-# docker/github-builder passes to every build as a BuildKit secret (it fetches
-# the git context with it). It reaches the apply as DOTFILES_GITHUB_TOKEN, a
-# name only this repo reads: 00-linux/125-theos, for Theos's api.github.com
-# request, and the bottle-source picker (.chezmoitemplates/brew-mirror-env.sh),
-# which authenticates brew's ghcr.io pulls with it, as the two bootstrap brew
-# commands below also do. A secret mount never lands in a layer, and without
-# the secret (a local build) the variable is simply unset.
+## NOTE: the docker buildx GHA action doesn't support squashing, so each of the two layers below does all of its
+##       installs in a single RUN.
+# The system layer, as root: the bootstrap packages, chezmoi, then the system
+# instance (system/, docs/system-instance.md) applied to / as an image, with
+# its own config and state in /var/lib/dotfiles, for the image's user. It
+# needs nothing of the user's config: the DOTFILES_SYSTEM_* variables are
+# what the user apply's 000-system would pass, and DOTFILES_SYSTEM_IMAGE adds
+# the entries only images get (system/.chezmoiignore.tmpl). Its
+# 005-homebrew-prefix makes brew's prefix the user's, for the user layer's
+# install. --force, as nothing can answer chezmoi here.
+# chezmoi: Fedora's package (README.md's install steps); the user layer
+# installs brew's for the user's applies.
 # util-linux: su, for the su -l steps below, and runuser, for the apply
 # wsl-package.yml runs in a chroot and the one /etc/oobe.sh runs. Fedora
 # ships both only in util-linux, not util-linux-core; on 44 something in this
 # install pulled it in, on 45 nothing does and the build died at the first su.
+# pnpm goes in globally as root; the user's apply expects it.
 RUN --mount=type=cache,target=/var/cache/libdnf5,sharing=locked \
-    --mount=type=cache,target=/var/cache/buildkit/uv,uid=${UID},gid=${GID} \
-    --mount=type=cache,target=/var/cache/buildkit/pip,uid=${UID},gid=${GID} \
     --mount=type=cache,target=/var/cache/buildkit/npm,uid=${UID},gid=${GID} \
-    --mount=type=cache,target=/var/cache/buildkit/brew,uid=${UID},gid=${GID} \
     --mount=type=tmpfs,target=/tmp \
-    --mount=type=secret,id=GIT_AUTH_TOKEN,env=DOTFILES_GITHUB_TOKEN \
   dnf -y install \
     bash \
     zsh \
@@ -149,16 +143,52 @@ RUN --mount=type=cache,target=/var/cache/libdnf5,sharing=locked \
     libxcrypt-compat \
     tini \
     util-linux \
+    chezmoi \
   && dnf -y group install "development-tools" \
   && localedef -i en_US -f UTF-8 en_US.UTF-8 \
   && echo "LANG=en_US.UTF-8" > /etc/locale.conf \
   \
-  && visudo -c && for f in /etc/sudoers.d/*; do visudo -c -f "$f"; done \
-  \
-  && su -l -w DOTFILES_GITHUB_TOKEN ${USERNAME} -c '[ -n "${DOTFILES_GITHUB_TOKEN:-}" ] && export HOMEBREW_DOCKER_REGISTRY_TOKEN="$(printf %s "$DOTFILES_GITHUB_TOKEN" | base64 | tr -d "\n")"; NONINTERACTIVE=1 CI=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"' \
+  && mkdir -p /var/lib/dotfiles \
+  && env DOTFILES_SYSTEM_IMAGE=true \
+         DOTFILES_SYSTEM_USER=${USERNAME} \
+         DOTFILES_SYSTEM_HOME=/home/${USERNAME} \
+         DOTFILES_SYSTEM_UID=${UID} \
+         DOTFILES_SYSTEM_GID=${GID} \
+         DOTFILES_SYSTEM_HEADLESS=true \
+       chezmoi apply --init --force \
+         --source /home/${USERNAME}/.local/share/chezmoi/system \
+         --destination / \
+         --config /var/lib/dotfiles/chezmoi.toml \
+         --persistent-state /var/lib/dotfiles/chezmoistate.boltdb \
   && npm install -g pnpm \
+  \
+  && visudo -c && for f in /etc/sudoers.d/*; do visudo -c -f "$f"; done
+
+# The user layer, as the image's user: Homebrew, without sudo, into the
+# prefix the system layer made (HOMEBREW_NO_SUDO; .chezmoitemplates/
+# homebrew-install.sh says why it needs none there), brew's chezmoi, then the
+# user's apply. DOTFILES_SKIP_SYSTEM keeps that apply's 000-system from
+# applying the system instance again, without isImage.
+# GIT_AUTH_TOKEN: the runner's own short-lived GITHUB_TOKEN, which
+# docker/github-builder passes to every build as a BuildKit secret (it fetches
+# the git context with it). It reaches the apply as DOTFILES_GITHUB_TOKEN, a
+# name only this repo reads: 00-linux/125-theos, for Theos's api.github.com
+# request, and the bottle-source picker (.chezmoitemplates/brew-mirror-env.sh),
+# which authenticates brew's ghcr.io pulls with it, as the two bootstrap brew
+# commands below also do. A secret mount never lands in a layer, and without
+# the secret (a local build) the variable is simply unset.
+# The dnf cache is mounted here too, for anything the apply installs through
+# sudo (125-theos's installer), which would otherwise land in this layer.
+RUN --mount=type=cache,target=/var/cache/libdnf5,sharing=locked \
+    --mount=type=cache,target=/var/cache/buildkit/uv,uid=${UID},gid=${GID} \
+    --mount=type=cache,target=/var/cache/buildkit/pip,uid=${UID},gid=${GID} \
+    --mount=type=cache,target=/var/cache/buildkit/npm,uid=${UID},gid=${GID} \
+    --mount=type=cache,target=/var/cache/buildkit/brew,uid=${UID},gid=${GID} \
+    --mount=type=tmpfs,target=/tmp \
+    --mount=type=secret,id=GIT_AUTH_TOKEN,env=DOTFILES_GITHUB_TOKEN \
+  su -l -w DOTFILES_GITHUB_TOKEN ${USERNAME} -c '[ -n "${DOTFILES_GITHUB_TOKEN:-}" ] && export HOMEBREW_DOCKER_REGISTRY_TOKEN="$(printf %s "$DOTFILES_GITHUB_TOKEN" | base64 | tr -d "\n")"; HOMEBREW_NO_SUDO=1 NONINTERACTIVE=1 CI=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"' \
   && su -l -w DOTFILES_GITHUB_TOKEN ${USERNAME} -c '[ -n "${DOTFILES_GITHUB_TOKEN:-}" ] && export HOMEBREW_DOCKER_REGISTRY_TOKEN="$(printf %s "$DOTFILES_GITHUB_TOKEN" | base64 | tr -d "\n")"; eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"; brew install chezmoi' \
-  && su -l -w RUNNER_ENVIRONMENT,DOTFILES_GITHUB_TOKEN ${USERNAME} -c 'eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"; chezmoi init --promptBool "Populate credentials=false,Headless=true"; chezmoi apply --exclude encrypted' \
+  && su -l -w RUNNER_ENVIRONMENT,DOTFILES_GITHUB_TOKEN ${USERNAME} -c 'eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"; export DOTFILES_SKIP_SYSTEM=1; chezmoi init --promptBool "Populate credentials=false,Headless=true"; chezmoi apply --exclude encrypted' \
   \
   && rm -rf /home/${USERNAME}/.cache/*
 
