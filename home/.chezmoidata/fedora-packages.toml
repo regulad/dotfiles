@@ -331,7 +331,7 @@ packages = [
 ]
 
 # The sources that entries' `source` names, beyond Fedora's own repos, each
-# a repository that .chezmoitemplates/fedora-packages.sh writes to
+# a repository that .chezmoitemplates/fedora-sources.sh writes to
 # /etc/yum.repos.d/<name>.repo before anything comes from it. rpm-ostree reads
 # the same directory, and to both a COPR is a repository like any other.
 #
