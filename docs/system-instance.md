@@ -112,7 +112,7 @@ Script names are under `.chezmoiscripts/`.
 
 - **Moves whole:**
   - `014` `networkd` off, its masks as `symlink_` entries, with a `run_before_` script that disables the units first and a `run_after_` one that reloads systemd, and `015` the boot details. Moved.
-  - `020` the `rpm-ostree` packages, and with it `fedora-packages.sh`'s repository functions, which run as root alone now. Moved.
+  - `020` the `rpm-ostree` packages, and with it the repository functions, now `fedora-sources.sh`, which only the system instance's scripts include; the lists stay in `fedora-packages.sh`, data alone, which the user's `022-brew-packages` takes too. Moved.
   - `010` the `veracrypt` udev rule, `011` the bridge unit and `013` `tcrypt.conf`. `011` takes the user from data rather than `.chezmoi.username`, which is root there. Moved.
 - **Stays with the user:** `012`, which only reloads the user's systemd.
 
