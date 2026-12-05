@@ -131,14 +131,14 @@ elif [ "$(uname)" = "Darwin" ]; then
         VERSION_ID=$(sw_vers -productVersion | cut -d. -f1-2)
     fi
 else
-    echo "Error: Unable to detect operating system"
+    echo "error: unable to detect the operating system" >&2
     exit 1
 fi
 case "$OS" in
     fedora)
         REQUIRED="$FEDORA_MINIMUM_VERSION"
         if [ "$VERSION_ID" -lt "$REQUIRED" ]; then
-            echo "Error: Fedora $REQUIRED or higher required (found $VERSION_ID)"
+            echo "error: Fedora $REQUIRED or higher required (found $VERSION_ID)" >&2
             exit 1
         fi
         ;;
@@ -154,7 +154,7 @@ case "$OS" in
         # package set when it decides what to leave to the host.
         REQUIRED="$FEDORA_MINIMUM_VERSION"
         if [ "$VERSION_ID" -lt "$REQUIRED" ]; then
-            echo "Error: Bluefin built on Fedora $REQUIRED or higher required (found $VERSION_ID)"
+            echo "error: Bluefin built on Fedora $REQUIRED or higher required (found $VERSION_ID)" >&2
             exit 1
         fi
         # Only the -dx images are supported. Universal Blue stamps the image
@@ -165,8 +165,7 @@ case "$OS" in
         case "${IMAGE_ID:-${VARIANT_ID:-}}" in
             *-dx|*-dx-*) ;;
             *)
-                echo "Error: Bluefin -dx image required (found IMAGE_ID=${IMAGE_ID:-unset})"
-                echo "notice: rebase with: sudo bootc switch ghcr.io/ublue-os/bluefin-dx:stable"
+                echo "error: Bluefin -dx image required (found IMAGE_ID=${IMAGE_ID:-unset}); rebase with: sudo bootc switch ghcr.io/ublue-os/bluefin-dx:stable" >&2
                 exit 1
                 ;;
         esac
@@ -182,19 +181,19 @@ case "$OS" in
             [ "$a_major" -gt "$b_major" ] || { [ "$a_major" -eq "$b_major" ] && [ "$a_minor" -ge "$b_minor" ]; }
         }
         if ! macos_version_ge "$VERSION_ID" "$REQUIRED"; then
-            echo "Error: macOS $REQUIRED or higher required (found $VERSION_ID)"
+            echo "error: macOS $REQUIRED or higher required (found $VERSION_ID)" >&2
             exit 1
         fi
         ;;
     ubuntu)
         REQUIRED="$UBUNTU_MINIMUM_VERSION"
         if [ "$(echo -e "$VERSION_ID\n$REQUIRED" | sort -V | head -n1)" != "$REQUIRED" ]; then
-            echo "Error: Ubuntu $REQUIRED or higher required (found $VERSION_ID)"
+            echo "error: Ubuntu $REQUIRED or higher required (found $VERSION_ID)" >&2
             exit 1
         fi
         ;;
     *)
-        echo "Error: Unsupported operating system: $OS"
+        echo "error: unsupported operating system: $OS" >&2
         exit 1
         ;;
 esac
