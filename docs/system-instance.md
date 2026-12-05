@@ -2,7 +2,7 @@
 
 Everything the POSIX hookscripts did as root is in a second chezmoi instance, `system/`, applied as root to `/` on Linux and macOS. Windows keeps its hookscripts, since its system work is registry, services and scheduled tasks rather than files.
 
-Parker decided it on 2026-11-27, in a Claude Code session on the Fedora machine (`adfb9c55`) that tested the mechanics below, and settled the open questions on 2026-12-04. The map of what moves was redone against `51e3e50` on 2026-12-04. All five steps of the [landing](#landing) were built on the `system-instance` branch on 2026-12-04. It lands on `master` once CI has run on the branch: the image builds and `wsl-package`, which no local test ran in full, and `macos-apply.yml`, the macOS half's first real run.
+Parker decided it on 2026-11-27, in a Claude Code session on the Fedora machine (`adfb9c55`) that tested the mechanics below, and settled the open questions on 2026-12-04. The map of what moves was redone against `51e3e50` on 2026-12-04. All five steps of the [landing](#landing) were built on the `system-instance` branch on 2026-12-04. It lands on `master` once CI has run on the branch: the image builds, their boot test and `wsl-package`, which no local test ran in full, and `macos-apply.yml`, the macOS half's first real run.
 
 What it gets:
 
@@ -159,6 +159,6 @@ One series of commits, in this order:
 2. The preamble split. Done.
 3. The script moves, one area at a time. Done.
 4. The Dockerfile layers and the image-only entries. Done.
-5. The loose ends: the macOS switch to Xcode for Theos, the Fedora package lists apart from the root-only repositories, the core preamble's `error:` lines, `tools/apply-targets.py` for `system/`, Codebook's words, and these docs. Done.
+5. The loose ends: the macOS switch to Xcode for Theos, the Fedora package lists apart from the root-only repositories, the core preamble's `error:` lines, `tools/apply-targets.py` for `system/`, Codebook's words, these docs, and the rest of the 2026-11-27 container work: the user's services enabled in containers too, `known_hosts` in `~/.local/state`, and a boot test of the images in CI ([containers.md](containers.md#the-dotfiles-image)). Done.
 
-The macOS half first runs for real in `macos-apply.yml`, or on overture if Parker opens it for this. The rest of the 2026-11-27 container work is not part of the landing: checks that units are enabled, `known_hosts` in `~/.local/state`, and a boot test of the images in CI.
+The macOS half first runs for real in `macos-apply.yml`, or on overture if Parker opens it for this.

@@ -1,0 +1,92 @@
+name: Boot test
+
+# Boots an already-published image the ways it is run (docs/containers.md),
+# with rootful podman, as homelab runs it on aboriginal: as is, twice, and
+# read-only. tools/boot-test.sh holds the checks, and runs the same anywhere
+# with podman; this pulls the image and runs it on each architecture's own
+# runner. GitHub's Ubuntu runners have podman installed.
+#
+# Called once per build from docker-publish.yml, after it, by digest, as
+# wsl-package.yml is. It publishes nothing; a failure fails the run, but the
+# build has pushed its tags by then, as for wsl-package.
+
+on:
+  workflow_call:
+    inputs:
+      image:
+        description: Fully-qualified image repository, without a tag (e.g. ghcr.io/owner/repo).
+        required: true
+        type: string
+      digest:
+        description: Manifest-list digest of the image to boot.
+        required: true
+        type: string
+      user:
+        description: The image's user (the Dockerfiles' USERNAME build argument).
+        required: true
+        type: string
+
+jobs:
+  boot:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Check out the boot test
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: tools/boot-test.sh
+          sparse-checkout-cone-mode: false
+
+      - name: Free up disk space
+        run: |
+          set -euo pipefail
+          # The image is several GB compressed, more unpacked into rootful
+          # podman's storage on /. None of these are used by this job.
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+                      /opt/hostedtoolcache /usr/local/share/boost
+          df -h /
+
+      - name: Pull the image
+        env:
+          ACTOR: ${{ github.actor }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE: ${{ inputs.image }}
+          DIGEST: ${{ inputs.digest }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          sudo podman --version
+          sudo podman login ghcr.io -u "$ACTOR" --password-stdin <<< "$TOKEN"
+          # Retried whole, as wsl-package's export is: a multi-GB layer over a
+          # flaky stream is the likely failure, not the image.
+          attempts=5
+          for attempt in $(seq 1 "$attempts"); do
+            if sudo podman pull --arch "$ARCH" "${IMAGE}@${DIGEST}"; then
+              break
+            fi
+            if [ "$attempt" -eq "$attempts" ]; then
+              echo "::error::pulling ${IMAGE}@${DIGEST} failed after ${attempts} attempts"
+              exit 1
+            fi
+            echo "warning: pull attempt ${attempt} failed, retrying" >&2
+            sleep $((attempt * 30))
+          done
+          df -h /
+
+      - name: Boot it, as is and read-only
+        env:
+          IMAGE: ${{ inputs.image }}
+          DIGEST: ${{ inputs.digest }}
+          IMAGE_USER: ${{ inputs.user }}
+        run: sudo --preserve-env=GITHUB_ACTIONS bash tools/boot-test.sh "${IMAGE}@${DIGEST}" "$IMAGE_USER"

@@ -48,12 +48,24 @@ Docker Desktop goes from both platforms, and podman from macOS, each once and wi
 - **SSH** is on port 22, with public keys only, from the `~/.ssh/authorized_keys` the user apply deploys, and only for the image's user (`regulad.linux`).
 - **The user's services** are enabled in the image as on any Linux host, with no container gate: the sockets of tmux, Podman and `gpg-agent`, and Syncthing (`150-user-services`), and LanguageTool (`030-brew-extras`). No systemd `--user` manager runs during the build, so they are enabled offline, and start with the manager, which `systemd-logind` starts at the first SSH login.
 - **SSH's `known_hosts`** is `~/.local/state/ssh/known_hosts` (`dot_ssh/config.tmpl`): `~/.ssh` is read-only in a read-only container, `~/.local/state` is not, and OpenSSH has no XDG mode of its own. A `user-tmpfiles.d` rule makes the directory where a mount hides the image's.
-- **Read-only:** with `--read-only`, Podman also mounts tmpfs on `/var/tmp`. systemd also wants `/var/lib/systemd` writable, a tmpfs (tested on 2026-11-27, with a minimal image built on the same entries).
+- **Read-only,** as aboriginal runs it: `--read-only`, to which Podman adds tmpfs on `/tmp`, `/run` and `/var/tmp`, and besides the two volumes:
+  - a tmpfs on `/var/lib/systemd`, where `systemd-logind` keeps its state: without it `systemd-logind` fails, and the user's manager and services with it (tested on 2026-11-27);
+  - `~/.local/state` and `~/.cache`, writable by the user, which aboriginal binds from the host: Syncthing's state, ssh's `known_hosts`, the caches;
+  - `/home/linuxbrew/.linuxbrew/var/log`, writable by the user, where the units `brew services` writes, LanguageTool's, append their logs.
+
+  That is `read_only_args` in `tools/boot-test.sh`, which has run it with the full image only in CI.
+- **A boot test** (`.github/workflows/boot-test.yml`) boots each image `docker-publish.yml` builds, after its build, on both architectures: twice as is, then read-only. It checks systemd, `sshd` and an SSH login, the user's manager and every service enabled for the user, `known_hosts`, and the host keys and machine ID of each container. The checks are `tools/boot-test.sh`, which runs anywhere with Podman: `sudo bash tools/boot-test.sh <image> regulad.linux`.
 - **The WSL tarballs** are made from the same image, without its `sshd` and without the entries only an image gets (`wsl-package.yml`).
 
 ```sh
 podman run -d --name dotfiles -p 2222:22 \
   -v dotfiles-sshd:/var/lib/sshd -v dotfiles-machine-id:/var/lib/machine-id \
+  ghcr.io/regulad/dotfiles:latest-fedora
+# read-only, as aboriginal runs it, with ~/.local/state and ~/.cache bound from the host
+podman run -d --name dotfiles --read-only -p 2222:22 \
+  --tmpfs /var/lib/systemd --tmpfs /home/linuxbrew/.linuxbrew/var/log:uid=1000,gid=1000 \
+  -v dotfiles-sshd:/var/lib/sshd -v dotfiles-machine-id:/var/lib/machine-id \
+  -v ~/.local/state:/home/regulad.linux/.local/state -v ~/.cache:/home/regulad.linux/.cache \
   ghcr.io/regulad/dotfiles:latest-fedora
 docker run -d --name dotfiles --privileged --cgroupns=private \
   --tmpfs /run --tmpfs /run/lock --tmpfs /tmp -p 2222:22 \
