@@ -1,0 +1,19 @@
+{{ template "posix-preamble-system.sh" . }}
+# launchd's PATH, for what it starts (GUI apps, `brew services`), which reads
+# no shell profile: the native brew's prefix ahead of the default, which
+# /usr/local/bin is in already, so this adds anything only on Apple Silicon;
+# setting it on Intel too is harmless and keeps one code path. Not the
+# Rosetta brew's: the native prefix stays first for launchd.
+#
+# The user apply's 005-homebrew set it as root after a first install; it is
+# root's alone to set, so it is the system instance's. run_onchange_, so it
+# runs once on each Mac, the first time and again should the prefix change;
+# `launchctl config` takes effect at the next boot.
+{{- if eq .homebrewPrefix "/usr/local" }}
+launchd_path="/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+{{- else }}
+launchd_path="{{ .homebrewPrefix }}/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+{{- end }}
+launchctl config user path "$launchd_path"
+launchctl config system path "$launchd_path"
+echo "notice: launchd's PATH is $launchd_path from the next boot" >&2

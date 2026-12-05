@@ -74,3 +74,13 @@ Library/Preferences/org.mozilla.firefox.plist
 {{- if ne .chezmoi.os "darwin" }}
 Library
 {{- end }}
+
+# /etc/paths.d/homebrew, as Homebrew's installer writes it (macOS's /etc is
+# /private/etc, a symlink chezmoi must not manage): for the native brew in
+# /opt/homebrew that the installer lays down, not for an era-pinned one, which
+# no installer ever wrote it for.
+{{- if ne .chezmoi.os "darwin" }}
+private
+{{- else if or (ne .chezmoi.arch "arm64") (index .brewTiers.legacy (printf "%s-arm64" .macos.series)) }}
+private/etc/paths.d/homebrew
+{{- end }}

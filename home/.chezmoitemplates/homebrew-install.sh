@@ -41,10 +41,12 @@
 #            preamble exports both for every hookscript; .commonprofile does
 #            it for interactive shells and turns `brew update` into a warning.
 #
-# Sudo is required: brew lives under /opt/homebrew, /usr/local or
-# /home/linuxbrew, all of which need root to create. There is no rootless
-# mode -- Homebrew's own is unsupported, and it used to be a source of
-# half-working hosts here.
+# No sudo: brew lives under /opt/homebrew, /usr/local or /home/linuxbrew, all
+# of which need root to create, and the system instance's 005-homebrew-prefix
+# (.chezmoitemplates/homebrew-prefix.sh) makes them as root at the start of
+# the apply and gives them to this user. This only installs into them. There
+# is no rootless mode -- Homebrew's own is unsupported, and it used to be a
+# source of half-working hosts here.
 
 if [ "$(uname -s)" != "Darwin" ] && [ "$(uname -s)" != "Linux" ]; then
 	echo "notice: not Darwin or Linux, nothing to install" >&2
@@ -133,49 +135,14 @@ pin_tap() {
 }
 
 # Homebrew by hand, for an era-pinned macOS. Mirrors what install.sh does
-# for the same prefix, minus the parts that move: the directory set and its
-# user:admin ownership, the repo, the Intel symlink, the cache dir. The
-# Command Line Tools are 003-macos-prereqs' job and are already in place.
+# for the same prefix, minus the parts that move: the repo, the Intel
+# symlink, the cache dir. The directory set and its user:admin ownership are
+# the system instance's 005-homebrew-prefix, which lays them down as root
+# before this runs. The Command Line Tools are 003-macos-prereqs' job and are
+# already in place.
 install_brew_pinned() {
-	local prefix="$CHEZMOI_HOMEBREW_PREFIX" repo user d
+	local prefix="$CHEZMOI_HOMEBREW_PREFIX" repo
 	repo="$(brew_repo_path)"
-	user="$(id -un)"
-
-	# The directories install.sh creates under the prefix. On Apple Silicon
-	# the prefix is new and wholly ours; on Intel it is /usr/local, which
-	# other things also use, so only these entries are created and chowned,
-	# never the prefix recursively -- same as upstream. An entry that already
-	# exists is taken over too, as upstream does ("The following existing
-	# directories will have their owner set to"): /usr/local/bin is often
-	# there already, root-owned, from some other installer, and brew cannot
-	# link into it otherwise.
-	local dirs="bin etc include lib sbin share opt var Frameworks
-		etc/bash_completion.d lib/pkgconfig share/aclocal share/doc share/info
-		share/locale share/man share/man/man1 share/man/man2 share/man/man3
-		share/man/man4 share/man/man5 share/man/man6 share/man/man7
-		share/man/man8 var/log var/homebrew var/homebrew/linked
-		Cellar Caskroom"
-	echo "debug: creating $prefix layout (owner $user:admin)" >&2
-	sudo mkdir -p "$prefix"
-	if [ "$repo" = "$prefix" ]; then
-		# Apple Silicon: the whole of /opt/homebrew is the repo and is ours.
-		sudo chown "$user:admin" "$prefix"
-		sudo chmod ug=rwx "$prefix"
-	fi
-	for d in $dirs; do
-		[ -d "$prefix/$d" ] || sudo mkdir -p "$prefix/$d"
-		if [ ! -O "$prefix/$d" ]; then
-			echo "debug: taking ownership of $prefix/$d" >&2
-		fi
-		sudo chown "$user:admin" "$prefix/$d"
-		sudo chmod ug=rwx "$prefix/$d"
-	done
-	# zsh refuses completion dirs that are group/other writable.
-	for d in share/zsh share/zsh/site-functions; do
-		sudo mkdir -p "$prefix/$d"
-		sudo chown "$user:admin" "$prefix/$d"
-		sudo chmod go-w "$prefix/$d"
-	done
 	mkdir -p "$HOME/Library/Caches/Homebrew"
 
 	# The repo: init + fetch, not clone, because on Apple Silicon the repo
@@ -183,8 +150,6 @@ install_brew_pinned() {
 	# is fetched, at depth 1 (see pin_brew_repo, which does the fetch).
 	if [ ! -d "$repo/.git" ]; then
 		echo "debug: fetching Homebrew/brew $BREW_PIN_TAG into $repo" >&2
-		sudo mkdir -p "$repo"
-		sudo chown "$user:admin" "$repo"
 		git -C "$repo" init --quiet
 		git -C "$repo" config remote.origin.url https://github.com/Homebrew/brew
 		git -C "$repo" config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'
@@ -212,7 +177,15 @@ if [ -x "$(brew_repo_path)/bin/brew" ]; then
 	exit 0
 fi
 
-require_sudo "005-homebrew (installing brew)"
+# The repository's directory, or for Linux's, whose installer makes it, the
+# prefix it goes in: the system instance's 005-homebrew-prefix makes and
+# hands over both.
+brew_target="$(brew_repo_path)"
+[ -d "$brew_target" ] || brew_target="$CHEZMOI_HOMEBREW_PREFIX"
+if [ ! -d "$brew_target" ] || [ ! -w "$brew_target" ]; then
+	echo "error: $brew_target is missing or not writable by $(id -un); the system instance's 005-homebrew-prefix lays it down as root at the start of a full apply, which DOTFILES_SKIP_SYSTEM or a user who can't sudo skips" >&2
+	exit 1
+fi
 echo "debug: installing brew into $CHEZMOI_HOMEBREW_PREFIX" >&2
 # The new brew's first run fetches portable-ruby, a bottle like any other, and
 # neither the upstream installer nor the bare brew below goes through the
@@ -230,28 +203,19 @@ elif [ "$BREW_SECONDARY" -eq 1 ]; then
 	echo "error: no era pin for the Rosetta brew on macOS $VERSION_ID (add \"$VERSION_ID-amd64\" to .chezmoidata/brew-tiers.toml); the upstream installer refuses x86_64" >&2
 	exit 1
 else
-	# The official installer asks for sudo itself; NONINTERACTIVE skips the
-	# "press RETURN" prompt only. It would install the Command Line Tools
-	# too, but 003-macos-prereqs has already done that, so it finds them.
-	NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL --retry 3 https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+	# The official installer. NONINTERACTIVE skips its "press RETURN" prompt.
+	# HOMEBREW_NO_SUDO, which it reads, keeps it from sudo: every directory
+	# it makes or changes is in a prefix this user owns already, and it tries
+	# each change without sudo first (execute_sudo), and without sudo it
+	# leaves out /etc/paths.d/homebrew, which the system instance writes.
+	# Read at Homebrew/install 1ab2a262 (2026-12-04). It would install the
+	# Command Line Tools too, but 003-macos-prereqs has already done that, so
+	# it finds them.
+	HOMEBREW_NO_SUDO=1 NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL --retry 3 https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 fi
 
-if [ "$(uname -s)" = "Darwin" ] && [ "$BREW_SECONDARY" -eq 0 ]; then
-	# Not for the Rosetta brew: the native prefix stays first for launchd,
-	# and /usr/local/bin is in the default already.
-	#
-	# launchd-started processes (GUI apps, `brew services`) don't read the
-	# shell profile; give them the prefix on PATH. /usr/local/bin is in the
-	# default already, so this only adds anything on Apple Silicon, but
-	# setting it on Intel too is harmless and keeps one code path.
-	if [ "$CHEZMOI_HOMEBREW_PREFIX" = "/usr/local" ]; then
-		launchd_path="/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-	else
-		launchd_path="$CHEZMOI_HOMEBREW_PREFIX/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-	fi
-	sudo launchctl config user path "$launchd_path"
-	sudo launchctl config system path "$launchd_path"
-fi
+# launchd's PATH is the system instance's
+# 00-macos/005-homebrew-launchd-path, root's alone to set.
 
 if ! load_brew; then
 	echo "error: brew install finished but no brew found under $CHEZMOI_HOMEBREW_PREFIX (or any fallback)" >&2

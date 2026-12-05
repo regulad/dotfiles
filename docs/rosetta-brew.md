@@ -16,7 +16,7 @@ Three hookscripts, masked by `.chezmoiignore.tmpl` everywhere except Apple Silic
 
 | Rosetta | Native | Shared template |
 |---|---|---|
-| `006-homebrew-x86` | `005-homebrew` | `homebrew-install.sh` |
+| `006-homebrew-x86` | `005-homebrew` | `homebrew-install.sh`, in directories the system instance's `005-homebrew-prefix` makes |
 | `021-brew-packages-x86` | `020-brew-packages` | `brew-packages-macos.sh` |
 | `031-brew-extras-x86` | `030-brew-extras` | `brew-extras-macos.sh` |
 
