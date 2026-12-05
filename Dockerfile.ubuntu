@@ -410,16 +410,18 @@ RUN --mount=type=bind,from=render,source=/render/ansible,target=/run/dotfiles/st
 # COPY --link makes the parent directories of what it copies root's, mode
 # 0755, in its own layer (docker/buildx#1855), and that layer's word on them
 # is the last before this one's: so the RUN gives the home back to the user,
-# with the mode useradd gave it (HOME_MODE in /etc/login.defs).
+# with the mode useradd gave it (HOME_MODE in /etc/login.defs). The directory
+# a COPY makes for what it copies is root's as well, which the user's apply
+# could not chmod, so each COPY gives it, and everything in it, to the user.
 FROM python
 ARG USERNAME
 ARG UID
 ARG GID
 ARG RUNNER_ENVIRONMENT
-COPY --link --from=rust /home/${USERNAME}/.cargo /home/${USERNAME}/.cargo
-COPY --link --from=rust /home/${USERNAME}/.rustup /home/${USERNAME}/.rustup
-COPY --link --from=go /home/${USERNAME}/go /home/${USERNAME}/go
-COPY --link --from=ansible /home/${USERNAME}/.ansible /home/${USERNAME}/.ansible
+COPY --link --chown=${UID}:${GID} --from=rust /home/${USERNAME}/.cargo /home/${USERNAME}/.cargo
+COPY --link --chown=${UID}:${GID} --from=rust /home/${USERNAME}/.rustup /home/${USERNAME}/.rustup
+COPY --link --chown=${UID}:${GID} --from=go /home/${USERNAME}/go /home/${USERNAME}/go
+COPY --link --chown=${UID}:${GID} --from=ansible /home/${USERNAME}/.ansible /home/${USERNAME}/.ansible
 COPY --chown=${USERNAME}:${USERNAME} . /home/${USERNAME}/.local/share/chezmoi/
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
