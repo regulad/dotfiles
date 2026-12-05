@@ -84,10 +84,10 @@ jobs:
   # event=pr lines: only branch pushes, the schedule and manual runs start
   # this workflow.
   #
-  # Only the two builds the WSL tarballs come from have anything depending on
-  # them, so a release that fails holds back no other release's tags. It
-  # still marks the run failed: a reusable-workflow job cannot take
-  # continue-on-error. A new release is a new job like these, with its
+  # Each build has only its own boot test (and, for two of them, its WSL
+  # tarballs) depending on it, so a release that fails holds back no other
+  # release's tags. It still marks the run failed: a reusable-workflow job
+  # cannot take continue-on-error. A new release is a new job like these, with its
   # version in the build-args, cache-scope and suffixes; the newest one also
   # becomes the Dockerfile's default and takes over the unversioned suffix.
   build-ubuntu-26-04:
@@ -299,3 +299,58 @@ jobs:
       flavor: fedora
       image: ghcr.io/${{ github.repository }}
       digest: ${{ needs.build-fedora-45.outputs.digest }}
+
+  # Boots each build's image, by digest, on each architecture, as is and
+  # read-only as aboriginal runs it, and checks systemd, sshd, the user's
+  # units and the machine ID (.github/workflows/boot-test.yml,
+  # tools/boot-test.sh). One job per build, as for the WSL tarballs, so that
+  # each finds its digest. Tests only: it publishes nothing, and since a build
+  # pushes its tags itself, those don't wait on it either; a failure fails
+  # the run, as the WSL packaging's does.
+  boot-test-ubuntu-26-04:
+    needs: build-ubuntu-26-04
+    if: github.event_name != 'pull_request'
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/boot-test.yml
+    with:
+      image: ghcr.io/${{ github.repository }}
+      digest: ${{ needs.build-ubuntu-26-04.outputs.digest }}
+      user: regulad.linux
+
+  boot-test-ubuntu-26-10:
+    needs: build-ubuntu-26-10
+    if: github.event_name != 'pull_request'
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/boot-test.yml
+    with:
+      image: ghcr.io/${{ github.repository }}
+      digest: ${{ needs.build-ubuntu-26-10.outputs.digest }}
+      user: regulad.linux
+
+  boot-test-fedora-45:
+    needs: build-fedora-45
+    if: github.event_name != 'pull_request'
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/boot-test.yml
+    with:
+      image: ghcr.io/${{ github.repository }}
+      digest: ${{ needs.build-fedora-45.outputs.digest }}
+      user: regulad.linux
+
+  boot-test-fedora-44:
+    needs: build-fedora-44
+    if: github.event_name != 'pull_request'
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/boot-test.yml
+    with:
+      image: ghcr.io/${{ github.repository }}
+      digest: ${{ needs.build-fedora-44.outputs.digest }}
+      user: regulad.linux
