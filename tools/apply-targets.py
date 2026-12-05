@@ -15,8 +15,11 @@ A changed source file maps to its own target (`chezmoi target-path`). A changed
 shared file maps to the targets that render from it: a .chezmoitemplates file
 through `template` and `includeTemplate`, any source file through `include`,
 and a .chezmoidata file through its top-level keys, each followed through the
-templates that include the one that uses it. Only targets `chezmoi managed`
-lists here are kept. A target whose parent directory is missing becomes the
+templates that include the one that uses it. A change to the system instance
+(system/), or to a shared file its templates use, maps to the user apply's
+000-system script, which applies all of system/ as root: there is no scoped
+apply of the system instance. Only targets `chezmoi managed` lists here are
+kept. A target whose parent directory is missing becomes the
 outermost missing managed directory, since a scoped apply doesn't create one
 (AGENTS.md, "Applying changes"). The age identity's directory goes first, in an
 apply of its own, since the rest may decrypt with it; then run_before_ scripts,
@@ -35,6 +38,8 @@ import subprocess
 import sys
 
 HOOK_STATE = "apply-targets-head"  # under the worktree's git dir
+SYSTEM = "system"  # the system instance's source, beside the user's (docs/system-instance.md)
+SYSTEM_APPLY = ".chezmoiscripts/00-{}/run_before_000-system.sh.tmpl"
 TEMPLATE_REF = re.compile(r'\b(?:template|includeTemplate)\s+"([^"]+)"')
 INCLUDE_REF = re.compile(r'\binclude\s+"([^"]+)"')
 ACTION = re.compile(r"\{\{(.*?)\}\}", re.S)
@@ -147,6 +152,7 @@ def report(repo, rev):
                      "the targets below take effect once the commits reach it")
 
     changed, deleted = changed_paths(repo, rev)
+    in_system = sorted(p for p in changed | deleted if p.startswith(f"{SYSTEM}/"))
     changed = {p.removeprefix(prefix) for p in changed if p.startswith(prefix)}
     deleted = {p.removeprefix(prefix) for p in deleted if p.startswith(prefix)}
 
@@ -180,9 +186,28 @@ def report(repo, rev):
         notes.append("removed from the source; their targets stay as they are unless another entry "
                      "or .chezmoiremove takes them over: " + ", ".join(gone))
 
-    sources = direct | {rel for rel in dependents(scan_templates(src), seeds)
-                        if not rel.startswith((".chezmoitemplates/", ".chezmoidata/"))
+    # The system instance's templates share home/'s partials and data (its
+    # .chezmoitemplates and .chezmoidata are symlinks to them), so a change
+    # to those can reach system/ as well as home/.
+    actions = scan_templates(src)
+    actions |= {f"{SYSTEM}/{rel}": text for rel, text in scan_templates(Path(repo) / SYSTEM).items()
+                if not rel.startswith((".chezmoitemplates/", ".chezmoidata/"))}
+    reached = dependents(actions, seeds)
+    sources = direct | {rel for rel in reached
+                        if not rel.startswith((".chezmoitemplates/", ".chezmoidata/", f"{SYSTEM}/"))
                         and not PurePosixPath(rel).name.startswith(".chezmoi")}
+    # system/ isn't applied entry by entry: the user apply's 000-system
+    # script applies all of it as root, and is the one target to apply.
+    through = sorted({r for r in reached if r.startswith(f"{SYSTEM}/")} | set(in_system))
+    if through:
+        os_name = run(["chezmoi", "execute-template", "{{ .chezmoi.os }}"]).strip()
+        changes = ", ".join(through[:5]) + (f" and {len(through) - 5} more" if len(through) > 5 else "")
+        if os_name in ("linux", "darwin"):
+            sources.add(SYSTEM_APPLY.format("macos" if os_name == "darwin" else "linux"))
+            notes.append(f"the system instance changed ({changes}): its 000-system script applies "
+                         "all of system/ as root, with sudo, whatever else changed there")
+        else:
+            notes.append(f"the system instance changed ({changes}), which only Linux and macOS apply")
     present = sorted(rel for rel in sources if (src / rel).exists())
     missing = sorted(set(sources) - set(present))
     if missing:
