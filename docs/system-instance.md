@@ -26,7 +26,7 @@ What it gets:
   - the target user, home, UID and GID, as `.system.user`, `.system.home`, `.system.uid` and `.system.gid`;
   - `useHeadless`, a prompt in the user's config, which keeps its name at the top of `[data]`, where the partials both instances share look for it;
   - `WSL_DISTRO_NAME`, which `sudo` strips, and which forces `useHeadless` off on WSL;
-  - `.system.isImage`, which only the image builds' system layer will set.
+  - `.system.isImage`, which only the image builds' system layer sets.
 
   The config template names the variables and fails without them: applying the instance by hand takes the 000 script's environment.
 - **No secrets:** no system step uses Bitwarden or age.
@@ -61,9 +61,11 @@ What was tested on 2026-12-04, with the first step built, in throwaway `fedora:4
 
 ## Images
 
-- **The Dockerfiles get a system layer,** as root, before the user layer. It installs the bootstrap packages and chezmoi, then runs the system apply with `isImage` set, and pre-creates the brew prefix for UID 1000.
-  - The layer gets chezmoi as README.md's install steps do: `dnf` on Fedora, and `get.chezmoi.io/lb` with `-t v<version>` on Ubuntu 26.04, which doesn't package it.
-- **The user layer** installs brew without `sudo`, then runs `chezmoi init` and `apply` with `DOTFILES_SKIP_SYSTEM=1`.
+Built on 2026-12-04:
+
+- **The Dockerfiles have a system layer,** a `RUN` as root before the user layer's. It installs the bootstrap packages and chezmoi, then applies the system instance with `--force`, `DOTFILES_SYSTEM_IMAGE=true` and the other `DOTFILES_SYSTEM_*` variables, for the image's user from the `USERNAME`, `UID` and `GID` build arguments. It needs none of the user's config. Its `005-homebrew-prefix` makes brew's prefix the user's.
+  - The layer gets chezmoi as README.md's install steps do: `dnf` on Fedora, and `get.chezmoi.io/lb` with `-t v2.74.2` on Ubuntu 26.04, which doesn't package it.
+- **The user layer** installs brew without `sudo` (`HOMEBREW_NO_SUDO=1`) into that prefix, then brew's chezmoi, then runs `chezmoi init` and `apply` with `DOTFILES_SKIP_SYSTEM=1`.
 - **`ENTRYPOINT ["/sbin/init"]`,** with no `CMD`.
 - **The machine ID:** installing systemd writes one, so today's images probably all carry the same ID; only the WSL tarballs blank it.
   - `/etc/machine-id` becomes a symlink to an empty `/var/lib/machine-id/machine-id` on a named volume. systemd wrote the ID through it, and it survived recreating the container (tested 2026-11-27).
