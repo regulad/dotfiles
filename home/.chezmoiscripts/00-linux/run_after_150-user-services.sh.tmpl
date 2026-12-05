@@ -16,6 +16,15 @@ fi
 
 systemctl --user enable $now tmux@default.socket
 systemctl --user enable $now podman.socket
+# The manager's own systemd-tmpfiles-setup.service, which applies
+# ~/.config/user-tmpfiles.d (ssh.conf) each time the manager starts. Fedora
+# enables it by preset; Debian and Ubuntu enable none of systemd's user units
+# (their debian/rules skips dh_installsystemduser), so the rules never ran
+# there. Enabled only: this apply has just made what they make. Not on WSL,
+# where wsl-package.yml masks it.
+if [ "$IS_WSL" -eq 0 ]; then
+	systemctl --user enable systemd-tmpfiles-setup.service
+fi
 # gpg-agent.service ships static (Requires=gpg-agent.socket,
 # `--supervised` in its ExecStart), so systemd -- not gpg's own
 # opportunistic autospawn-on-first-use -- owns its lifecycle from

@@ -18,7 +18,7 @@
 #  - the user's manager, which that login starts: `running`, with no failed
 #    unit, and every unit the apply enabled for the user active (those in
 #    ~/.config/systemd/user/*.wants: tmux, podman, gpg-agent, Syncthing,
-#    LanguageTool);
+#    LanguageTool, the manager's tmpfiles);
 #  - ssh's known_hosts: a host key the user accepts lands in
 #    ~/.local/state/ssh/known_hosts;
 #  - the machine ID: 32 hex digits.
