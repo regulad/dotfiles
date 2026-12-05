@@ -1,8 +1,8 @@
 # The system instance
 
-Being built: everything the POSIX hookscripts do as root moves into a second chezmoi instance, `system/`, applied as root to `/` on Linux and macOS. Windows keeps its hookscripts, since its system work is registry, services and scheduled tasks rather than files.
+Everything the POSIX hookscripts did as root is in a second chezmoi instance, `system/`, applied as root to `/` on Linux and macOS. Windows keeps its hookscripts, since its system work is registry, services and scheduled tasks rather than files.
 
-Parker decided it on 2026-11-27, in a Claude Code session on the Fedora machine (`adfb9c55`) that tested the mechanics below, and settled the open questions on 2026-12-04. The map of what moves was redone against `51e3e50` on 2026-12-04. The first step of the [landing](#landing) was built on 2026-12-04: the instance exists, still empty, and every user apply runs it.
+Parker decided it on 2026-11-27, in a Claude Code session on the Fedora machine (`adfb9c55`) that tested the mechanics below, and settled the open questions on 2026-12-04. The map of what moves was redone against `51e3e50` on 2026-12-04. All five steps of the [landing](#landing) were built on the `system-instance` branch on 2026-12-04. It lands on `master` once CI has run on the branch: the image builds and `wsl-package`, which no local test ran in full, and `macos-apply.yml`, the macOS half's first real run.
 
 What it gets:
 
@@ -146,9 +146,10 @@ Script names are under `.chezmoiscripts/`.
 
 ## Open questions
 
-- **Bluefin `010`'s `udevadm trigger`:** on a fresh machine it runs before the bridge unit (`011`) and the user unit it feeds exist. A drive already attached is picked up only by a later trigger or by plugging it in again. The user's `012` cannot trigger udev, and starting the user unit for attached drives from there would copy the rule's match into shell, so it does neither.
+- **Bluefin `010`'s `udevadm trigger`:** on a fresh machine it runs before the bridge unit (`011`) and the user unit it feeds exist. A drive already attached is picked up only by a later trigger or by plugging it in again. The user's `012` cannot trigger udev, and starting the user unit for attached drives from there would copy the rule's match into shell, so it does neither (decided 2026-12-04).
 - **MacPorts' `postinstall` script** adds PATH lines to the profile of `$USER`'s login shell in `$HOME` (`postflight.in` at `v2.12.7`). `016` runs the installer with `USER=root`, whose shell is `/bin/sh`, which it leaves alone, and a throwaway `HOME`: nothing lands in the user's profiles, where `.commonprofile` has the PATH entry already (settled 2026-12-04).
 - **Xcode's MCP server status probe:** does it read the same state as root?
+- **The machine ID of Ubuntu WSL instances made before this:** their tarballs carried the image's `/var/lib/dbus/machine-id`, which systemd copies into the empty `/etc/machine-id` that `wsl-package` ships, as the 2026-12-04 test builds showed in containers. So instances imported from one such tarball probably share an ID. Unconfirmed until someone checks `regulad-ubuntu`.
 
 ## Landing
 
@@ -158,6 +159,6 @@ One series of commits, in this order:
 2. The preamble split. Done.
 3. The script moves, one area at a time. Done.
 4. The Dockerfile layers and the image-only entries. Done.
-5. What's left of the container work: checks that units are enabled, `known_hosts` in `~/.local/state`, the boot test, and these docs.
+5. The loose ends: the macOS switch to Xcode for Theos, the Fedora package lists apart from the root-only repositories, the core preamble's `error:` lines, `tools/apply-targets.py` for `system/`, Codebook's words, and these docs. Done.
 
-The macOS half first runs for real in `macos-apply.yml`, or on overture if Parker opens it for this.
+The macOS half first runs for real in `macos-apply.yml`, or on overture if Parker opens it for this. The rest of the 2026-11-27 container work is not part of the landing: checks that units are enabled, `known_hosts` in `~/.local/state`, and a boot test of the images in CI.
