@@ -215,5 +215,12 @@ case "$APT_UNPUBLISHED_SOURCES" in
 esac
 
 apt update -qq
-apt install -qq -y "${APT_PACKAGES[@]}"
-apt upgrade -qq -y
+# An image build installs what is missing and upgrades nothing
+# (DOTFILES_IMAGE_BUILD, docs/hookscripts.md): apt's install upgrades the
+# packages it is given unless told not to.
+if [ -n "${DOTFILES_IMAGE_BUILD:-}" ]; then
+	apt install -qq -y --no-upgrade "${APT_PACKAGES[@]}"
+else
+	apt install -qq -y "${APT_PACKAGES[@]}"
+	apt upgrade -qq -y
+fi

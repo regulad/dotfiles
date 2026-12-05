@@ -6,6 +6,27 @@ export GOTOOLCHAIN=auto
 # either of which has the occasional bad minute (sum.golang.org's TLS handshake
 # timed out on a macOS runner, 2026-10-18), so it gets three tries, 10 and 30
 # seconds apart. retry replays stdin on each try; go install wants none.
+#
+# An image build installs what is missing and upgrades nothing
+# (DOTFILES_IMAGE_BUILD, docs/hookscripts.md): a tool whose binary is in Go's
+# bin directory already keeps its version, @latest included. The binary is
+# named for the package path's last element, or the one before a major
+# version suffix (/v3), as go install names it.
+go_bin_dir="$(go env GOBIN)"
+[ -n "$go_bin_dir" ] || go_bin_dir="$(go env GOPATH | cut -d: -f1)/bin"
+go_tool_install() { # module@version
+	local path="${1%@*}" name
+	name="${path##*/}"
+	if [ "${name#v}" != "$name" ] && [ -n "${name#v}" ] && [ -z "$(printf '%s' "${name#v}" | tr -d 0-9)" ]; then
+		path="${path%/*}"
+		name="${path##*/}"
+	fi
+	if [ -n "${DOTFILES_IMAGE_BUILD:-}" ] && [ -x "$go_bin_dir/$name" ]; then
+		echo "debug: $name is installed already" >&2
+		return 0
+	fi
+	retry -t 3 -d 10,30 -- go install "$1" </dev/null
+}
 {{- range .goTools.packages }}
 {{-   $os := get . "os" }}
 {{-   $macosMin := get . "macosMin" | default 0 }}
@@ -16,8 +37,8 @@ export GOTOOLCHAIN=auto
 echo "notice: not installing {{ .module }}, which needs macOS {{ $macosMin }} or later (macosMin in .chezmoidata/go-tools.toml)" >&2
 {{-   else if and (eq $.chezmoi.os "darwin") (gt (int $macosMax) 0) (gt (int $.macos.major) (int $macosMax)) }}
 {{-   else if $toolchain }}
-GOTOOLCHAIN={{ $toolchain }} retry -t 3 -d 10,30 -- go install {{ .module }} </dev/null
+GOTOOLCHAIN={{ $toolchain }} go_tool_install {{ .module }}
 {{-   else }}
-retry -t 3 -d 10,30 -- go install {{ .module }} </dev/null
+go_tool_install {{ .module }}
 {{-   end }}
 {{- end }}

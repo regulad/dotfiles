@@ -25,12 +25,19 @@ if ! command -v ansible-galaxy &>/dev/null; then
 	exit 0
 fi
 
-echo "debug: installing/upgrading Ansible collections: ${ANSIBLE_COLLECTIONS[*]}" >&2
+# An image build installs what is missing and upgrades nothing
+# (DOTFILES_IMAGE_BUILD, docs/hookscripts.md).
+upgrade=--upgrade
+if [ -n "${DOTFILES_IMAGE_BUILD:-}" ]; then
+	upgrade=
+fi
+echo "debug: installing${upgrade:+/upgrading} Ansible collections: ${ANSIBLE_COLLECTIONS[*]}" >&2
 # Galaxy is one upstream with the occasional bad minute; ride those out. If it
 # is down for longer, keep whatever is installed and say so rather than fail
 # the apply -- the next apply catches up. retry reads all of stdin to replay it
 # on each attempt; ansible-galaxy wants none, so it gets none, rather than the
 # terminal of an interactive apply.
-if ! retry -t 3 -d 10,30 -- ansible-galaxy collection install --upgrade "${ANSIBLE_COLLECTIONS[@]}" </dev/null; then
+# shellcheck disable=SC2086 # empty in an image build, and then no argument
+if ! retry -t 3 -d 10,30 -- ansible-galaxy collection install $upgrade "${ANSIBLE_COLLECTIONS[@]}" </dev/null; then
 	echo "warning: ansible-galaxy collection install failed; the collections may be missing or stale until the next apply" >&2
 fi

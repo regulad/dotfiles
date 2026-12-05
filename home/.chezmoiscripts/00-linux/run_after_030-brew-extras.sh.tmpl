@@ -265,8 +265,11 @@ if [ "$HAS_BREW" = "true" ]; then
 	# 2.1.285, older than the 2.1.295 that stopped marketplace adds fetching
 	# large submodules, and 167-claude-plugins downloaded all of devtools-frontend
 	# adding chrome-devtools-plugins (2026-12-02). brew-upgrade.sh leaves out a
-	# brew chezmoi, which runs this apply and says why.
-	if [ "$OS" != "bluefin" ]; then
+	# brew chezmoi, which runs this apply and says why. An image build upgrades
+	# nothing (DOTFILES_IMAGE_BUILD, docs/hookscripts.md).
+	if [ -n "${DOTFILES_IMAGE_BUILD:-}" ]; then
+		echo "debug: an image build upgrades no brew formula or cask" >&2
+	elif [ "$OS" != "bluefin" ]; then
 		{{ includeTemplate "brew-upgrade.sh" . | trim | replace "\n" "\n\t\t" }}
 	fi
 

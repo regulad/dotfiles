@@ -87,4 +87,10 @@ for pkg in "${FEDORA_DNF_ERASING_PACKAGES[@]}"; do
 	dnf install -q -y --allowerasing "$pkg"
 done
 
-dnf upgrade --refresh -y
+# An image build installs what is missing and upgrades nothing
+# (DOTFILES_IMAGE_BUILD, docs/hookscripts.md).
+if [ -n "${DOTFILES_IMAGE_BUILD:-}" ]; then
+	echo "debug: an image build upgrades no package" >&2
+else
+	dnf upgrade --refresh -y
+fi

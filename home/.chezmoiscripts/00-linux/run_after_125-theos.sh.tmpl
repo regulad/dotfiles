@@ -60,6 +60,14 @@
 # installer only. Everywhere else it is unset, and a GITHUB_TOKEN of your own,
 # if you export one, is left as it is.
 export THEOS="$HOME/theos"
+# On every run the installer updates the clone (update-theos) and installs the
+# distribution's packages it needs again, with a metadata refresh. An image
+# build installs what is missing and upgrades nothing (DOTFILES_IMAGE_BUILD,
+# docs/hookscripts.md), so there it runs only where Theos isn't yet.
+if [ -n "${DOTFILES_IMAGE_BUILD:-}" ] && [ -d "$THEOS/.git" ]; then
+	echo "debug: Theos is installed already at $THEOS" >&2
+	exit 0
+fi
 installer="$(mktemp)"
 trap 'rm -f "$installer"' EXIT
 curl -fsSL --retry 3 https://github.com/roothide/theos/raw/refs/heads/master/bin/install-theos \

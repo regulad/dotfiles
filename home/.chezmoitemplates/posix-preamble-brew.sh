@@ -9,6 +9,13 @@
 # HOMEBREW_NO_INSTALL_FROM_API are already exported. Shared JS and Python
 # tooling use this preamble because their selected providers require brew.
 require_brew "$(basename "$0")"
+{{- if eq .chezmoi.os "linux" }}
+# An image build installs what is missing and upgrades nothing, not even
+# through an install (DOTFILES_IMAGE_BUILD, docs/hookscripts.md).
+if [ -n "${DOTFILES_IMAGE_BUILD:-}" ]; then
+	export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_UPGRADE=1
+fi
+{{- end }}
 # These scripts are about to fetch bottles, so the source is picked (asked)
 # now rather than at their first `brew install` (brew-mirror-env.sh). brew's
 # download queue does not print URLs, so this is the one place an apply's

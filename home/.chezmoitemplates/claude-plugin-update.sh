@@ -10,6 +10,13 @@ if ! command -v claude &>/dev/null; then
 	echo "notice: claude is not installed, skipping Claude Code plugin update" >&2
 	exit 0
 fi
+# An image build installs what is missing and upgrades nothing
+# (DOTFILES_IMAGE_BUILD, docs/hookscripts.md): the plugins stay as the
+# bootstrap installed them.
+if [ -n "${DOTFILES_IMAGE_BUILD:-}" ]; then
+	echo "debug: an image build updates no Claude Code plugin" >&2
+	exit 0
+fi
 
 echo "debug: updating Claude Code marketplaces" >&2
 claude plugin marketplace update || echo "warning: marketplace update failed" >&2

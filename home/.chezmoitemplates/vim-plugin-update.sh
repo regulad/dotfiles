@@ -4,7 +4,12 @@
 # pinning live in the vim-plugins bootstrap (165 / 805); this pass only moves
 # what is already declared forward.
 
-if command -v vim &>/dev/null && [ -d "$HOME/.vim/bundle/Vundle.vim" ]; then
+# An image build installs what is missing and upgrades nothing
+# (DOTFILES_IMAGE_BUILD, docs/hookscripts.md): Vim's plugins stay as the
+# bootstrap installed them, and Neovim's are installed, not synced.
+if [ -n "${DOTFILES_IMAGE_BUILD:-}" ]; then
+	echo "debug: an image build updates no Vim plugin" >&2
+elif command -v vim &>/dev/null && [ -d "$HOME/.vim/bundle/Vundle.vim" ]; then
 	# :PluginUpdate is a `git pull` of each checkout's own tracking branch
 	# (vundle/installer.vim s:sync), so the coc.nvim release pin set by the
 	# bootstrap moves along origin/release rather than being dragged back to
@@ -18,7 +23,10 @@ else
 	echo "notice: vim or Vundle not present, skipping Vundle update" >&2
 fi
 
-if command -v nvim &>/dev/null; then
+if command -v nvim &>/dev/null && [ -n "${DOTFILES_IMAGE_BUILD:-}" ]; then
+	echo "debug: installing missing nvim plugins with lazy.nvim" >&2
+	nvim --headless '+Lazy! install' +qa </dev/null
+elif command -v nvim &>/dev/null; then
 	# Lazy! sync rather than Lazy! update: install what is missing, update
 	# the rest, and delete anything no longer declared in lua/plugins.lua --
 	# the plugin list is the whole truth on every apply, the same contract as

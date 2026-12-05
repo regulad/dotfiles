@@ -76,4 +76,8 @@ PYTHON312=cp312
 {{-   end }}
 uv tool install{{ if $python }} --python "{{ $python }}"{{ end }} -q{{ range (get . "with" | default list) }} --with {{ quote . }}{{ end }} {{ get . "spec" | default .name | quote }}
 {{- end }}
-uv tool upgrade --quiet --all
+# Not in an image build, which upgrades nothing (DOTFILES_IMAGE_BUILD,
+# docs/hookscripts.md).
+if [ -z "${DOTFILES_IMAGE_BUILD:-}" ]; then
+	uv tool upgrade --quiet --all
+fi

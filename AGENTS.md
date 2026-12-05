@@ -49,6 +49,8 @@ Operational conventions for any agent working in this repository. chezmoi's sour
 
 - A new `.chezmoiscripts/00-{macos,linux}` script opens with `{{ template "posix-preamble-brew.sh" . }}` if its job needs brew (or `$HOMEBREW_PREFIX`), else `{{ template "posix-preamble.sh" . }}`. Never hardcode `/opt/homebrew`: hookscripts use `$HOMEBREW_PREFIX`, static config templates use `{{ .homebrewPrefix }}`. Use `brew_trust` rather than `brew trust`. See `docs/hookscripts.md` and `docs/homebrew-older-macos.md`. Longer documentation goes in `docs/` (chezmoi-ignored), linked from README.md; keep README.md to the overview and install steps.
 - A script in `system/` runs as root and opens with `{{ template "posix-preamble-system.sh" . }}`. It takes the user it acts for from `$TARGET_USER`, `$TARGET_HOME`, `$TARGET_UID` and `$TARGET_GID`, never from `$HOME`, `id` or `.chezmoi.username`, which are root's there (`docs/system-instance.md`).
+- A script `tools/image-stages.tsv` names runs in a stage of the image build of its own, rendered beforehand, outside chezmoi (`docs/containers.md`, "The layered build"). No file an apply writes is there unless the table names it as a `home-file`. The image's final apply runs it again.
+- A hookscript that upgrades, updates or refreshes on every run skips that when `DOTFILES_IMAGE_BUILD` is set: an image build installs what is missing and upgrades nothing (`docs/hookscripts.md`), and the gate's comment points there.
 
 ## PowerShell hookscripts
 

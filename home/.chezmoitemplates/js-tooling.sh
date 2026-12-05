@@ -101,8 +101,25 @@ for package in "${BREW_PNPM_REPLACEMENTS[@]}"; do
 	fi
 done
 
-pnpm i -g "${PNPM_CLI_PACKAGES[@]}"
-pnpm update --global
+# An image build installs what is missing and upgrades nothing
+# (DOTFILES_IMAGE_BUILD, docs/hookscripts.md): a package that is there keeps
+# its version, `@latest` included.
+if [ -n "${DOTFILES_IMAGE_BUILD:-}" ]; then
+	pnpm_missing=()
+	for spec in "${PNPM_CLI_PACKAGES[@]}"; do
+		if ! printf '%s\n' "$pnpm_installed" | grep -Fxq "${spec%@*}"; then
+			pnpm_missing+=("$spec")
+		fi
+	done
+	if [ "${#pnpm_missing[@]}" -gt 0 ]; then
+		pnpm i -g "${pnpm_missing[@]}"
+	else
+		echo "debug: every pnpm package is installed already" >&2
+	fi
+else
+	pnpm i -g "${PNPM_CLI_PACKAGES[@]}"
+	pnpm update --global
+fi
 
 # Playwright's CLI keeps its skill in the package. `install --skills -g` copies
 # that into ~/.claude/skills (Claude Code's), and with =agents into
