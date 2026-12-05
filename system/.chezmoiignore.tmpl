@@ -23,13 +23,16 @@
 #    UID change (systemd/systemd#34565), and upower, a weak dependency on
 #    Fedora, asks for polkit at every boot; upower and Ubuntu's tpm-udev,
 #    for power supplies and a TPM a container doesn't have (upower also
-#    fails read-only, its state directory in /var/lib); tailscaled, which
-#    needs CAP_NET_ADMIN and /dev/net/tun, neither of which a container gets
-#    by default, so the container is reached over SSH from a host on the
-#    tailnet instead; and the distributions' own
-#    host-key generators (Fedora's sshd-keygen@ and ssh-host-keys-migration,
-#    Ubuntu's sshd-keygen), which write to /etc/ssh, read-only in the
-#    container. A mask for a unit a distribution doesn't have is inert;
+#    fails read-only, its state directory in /var/lib); and the
+#    distributions' own host-key generators (Fedora's sshd-keygen@ and
+#    ssh-host-keys-migration, Ubuntu's sshd-keygen), which write to /etc/ssh,
+#    read-only in the container. A mask for a unit a distribution doesn't have
+#    is inert;
+#  - tailscaled's drop-in, ConditionVirtualization=!container: it needs
+#    CAP_NET_ADMIN and /dev/net/tun, neither of which a container gets by
+#    default, so in one it is skipped rather than failed, and the container is
+#    reached over SSH from a host on the tailnet. Not a mask, which Tailscale's
+#    install.sh would fail to enable;
 #  - the machine ID: /etc/machine-id a symlink to an empty
 #    /var/lib/machine-id/machine-id, meant for a named volume, through which
 #    systemd writes the container's ID at its first boot and finds it again
@@ -56,7 +59,7 @@ etc/systemd/system/systemd-oomd.socket
 etc/systemd/system/systemd-resolved.service
 etc/systemd/system/systemd-resolved-monitor.socket
 etc/systemd/system/systemd-resolved-varlink.socket
-etc/systemd/system/tailscaled.service
+etc/systemd/system/tailscaled.service.d
 etc/systemd/system/tpm-udev.path
 etc/systemd/system/tpm-udev.service
 etc/systemd/system/upower.service
