@@ -12,8 +12,8 @@
 # macOS 12, so on Big Sur and Catalina it dies on SecTrustCopyCertificateChain
 # before it starts (minintosh, macOS 11.7, 2026-11-17, fetching go1.26.11 for
 # shfmt). The entries with it ask for Go 1.26 or later at the versions below
-# (gopls for 1.27; staticcheck's latest, v0.8.2, for 1.26); swag asks for
-# 1.18. Recheck when bumping one.
+# (gopls for 1.27; staticcheck's latest, v0.8.2, and ant's, v2.16.0, for
+# 1.26); swag asks for 1.18. Recheck when bumping one.
 #
 # macosMax is the newest macOS major an entry goes to, for a tool newer Macs
 # get from brew. toolchain, when set, is the GOTOOLCHAIN for that one install,
@@ -62,4 +62,10 @@ packages = [
     # No SemVer statement; v2 is a separate module path, still in release
     # candidates (checked 2026-11-30).
     { module = "github.com/swaggo/swag/cmd/swag@v1.16.6" },
+    # Anthropic's CLI for the Claude API, `ant`, signed in per machine with
+    # `ant auth login` (reminders.sh). It has no npm or scoop package, and
+    # core's `ant` formula, like scoop main's, is Apache Ant; Anthropic's own
+    # brew build is a cask in its anthropics/tap. Latest: the Claude API's CLI
+    # (checked 2026-12-06).
+    { module = "github.com/anthropics/anthropic-cli/v2/cmd/ant@latest", macosMin = 12 },
 ]

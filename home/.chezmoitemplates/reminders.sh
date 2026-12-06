@@ -52,6 +52,24 @@ else
 	echo "debug: cf is not installed, skipping its sign-in reminder" >&2
 fi
 
+# ant (go-tools.toml) takes an API key only from ANTHROPIC_API_KEY or stdin,
+# and its profiles hold only an OAuth sign-in or a federation rule, so there is
+# no file for a key from Bitwarden. `ant auth status` reports, not checks: it
+# exits 0 either way, and its Base URL, Organization and Workspace blocks have
+# an (active) row even when signed out. A credential in use is an (active) row
+# in its Credentials block, which runs from that heading to the next blank line
+# (ant 2.16.0).
+if command -v ant &>/dev/null; then
+	if ant auth status 2>/dev/null </dev/null |
+		awk '/^Credentials$/ { c = 1; next } /^$/ { c = 0 } c && /\(active\)/ { f = 1 } END { exit !f }'; then
+		echo "debug: ant is signed in" >&2
+	else
+		echo "notice: ant is not signed in; run ant auth login" >&2
+	fi
+else
+	echo "debug: ant is not installed, skipping its sign-in reminder" >&2
+fi
+
 # Every way of signing oci in -- setup bootstrap, setup config, session
 # authenticate -- writes its config file, ~/.oci/config unless
 # OCI_CLI_CONFIG_FILE points elsewhere, so that file is the check. No `oci`

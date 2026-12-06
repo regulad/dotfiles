@@ -11,6 +11,7 @@ setlocal
 call :check_claude
 call :check_codex
 call :check_cf
+call :check_ant
 call :check_oci
 call :check_ask
 endlocal
@@ -70,6 +71,36 @@ if errorlevel 1 (
 ) else (
     echo debug: cf is signed in 1>&2
 )
+goto :eof
+
+REM An (active) row in the Credentials block of `ant auth status`, as on unix,
+REM which says why. for /f skips the blank line that ends the block, so the
+REM next heading, a line that does not start with a space, ends it here.
+:check_ant
+where ant >nul 2>nul
+if errorlevel 1 (
+    echo debug: ant is not installed, skipping its sign-in reminder 1>&2
+    goto :eof
+)
+setlocal enabledelayedexpansion
+set "ANT_BLOCK="
+set "ANT_ACTIVE="
+for /f "usebackq delims=" %%l in (`ant auth status 2^>nul ^<nul`) do (
+    set "ANT_LINE=%%l"
+    if "!ANT_LINE!"=="Credentials" (
+        set "ANT_BLOCK=1"
+    ) else if not "!ANT_LINE:~0,1!"==" " (
+        set "ANT_BLOCK="
+    ) else if defined ANT_BLOCK (
+        if not "!ANT_LINE:(active)=!"=="!ANT_LINE!" set "ANT_ACTIVE=1"
+    )
+)
+if defined ANT_ACTIVE (
+    echo debug: ant is signed in 1>&2
+) else (
+    echo notice: ant is not signed in; run ant auth login 1>&2
+)
+endlocal
 goto :eof
 
 REM Its config file is the check, as on unix: every way of signing oci in
