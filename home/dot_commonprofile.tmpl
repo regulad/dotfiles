@@ -344,8 +344,9 @@ unset _bw_sock _agent_os
 
 export VISUAL="$(command -v nvim || command -v vim)"
 # Telemetry opt-outs, mirrored for Windows in registry-user.reg. Claude Code
-# takes DO_NOT_TRACK as an opt-out too, which also stops its feature-flag
-# fetching and so the features gated on it; that cost is accepted. Vercel's
+# takes DO_NOT_TRACK and DISABLE_TELEMETRY as opt-outs too, which also stop its
+# feature-flag fetching and with it Remote Control under trusted devices, so
+# claude-settings.json turns both back off for Claude Code alone. Vercel's
 # tools mostly ignore DO_NOT_TRACK (only turbo, `npx skills` and `npx plugins`
 # read it), so each gets its own.
 export DO_NOT_TRACK=1
@@ -355,8 +356,8 @@ export VERCEL_SANDBOX_TELEMETRY_DISABLED=1
 export NEXT_TELEMETRY_DISABLED=1  # next, next-devtools-mcp (which wants exactly 1)
 export TURBO_TELEMETRY_DISABLED=1
 export EVE_TELEMETRY_DISABLED=1
-# modern-web-guidance's CLI, run by its skill through npx, reads only this.
-# Claude Code reads it as one more name for DO_NOT_TRACK, so changes nothing.
+# modern-web-guidance's CLI, run by its skill through npx, reads only this,
+# though not inside Claude Code, which empties it (claude-settings.json).
 export DISABLE_TELEMETRY=1
 # Chrome DevTools' MCP server (the chrome-devtools-mcp plugin): usage statistics
 # and npm update checks. Its CrUX lookups have only a flag, and stay on.

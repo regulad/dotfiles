@@ -49,11 +49,28 @@
        session's own list, which an agent team shares. Settings env reaches
        every session however claude starts. Needs Claude Code 2.1.233 or
        later. */}}
-{{- /* Network traffic. DO_NOT_TRACK (.commonprofile, registry-user.reg)
-       already stops Claude Code's usage metrics, its session surveys and its
-       feature-flag fetch. Its error reports, stack traces sent to a
-       third-party error tracker under a Pro, Max or Ultra login, have a
-       switch of their own, DISABLE_ERROR_REPORTING. DISABLE_AUTOUPDATER stops
+{{- /* Network traffic. DO_NOT_TRACK and DISABLE_TELEMETRY, which
+       .commonprofile and registry-user.reg set for every program, are turned
+       back off here for Claude Code alone. Either one also stops its
+       feature-flag fetch, so its trusted-device gate reads off, /login never
+       enrolls the machine, and with Require trusted devices on (claude.ai
+       account settings, since 2026-12-05) every interactive /remote-control is
+       refused: "403: elevated session requires a trusted device", which it
+       shows as a bare HTTP 403. Claude Code 2.1.332 counts DISABLE_TELEMETRY
+       when it is non-empty and DO_NOT_TRACK only when it is 1, true, yes or
+       on, so "" and "0" turn both off for it; its usage metrics and session
+       surveys come back with them. Settings env reaches what a session runs
+       too: a tool that counts any value of DO_NOT_TRACK still opts out there,
+       but modern-web-guidance's CLI, which its skill runs, opts out only for
+       a DISABLE_TELEMETRY of 1 or true (modern-web.mjs, isTelemetryEnabled),
+       and no value satisfies both. Neither the cached flags in ~/.claude.json
+       nor the undocumented CLAUDE_INTERNAL_FC_OVERRIDES reaches the gate
+       while telemetry is off (tested 2026-12-06). With these, a session's
+       first /bridge enrolls the machine by itself and connects.
+
+       Error reports, stack traces sent to a third-party error tracker under
+       a Pro, Max or Ultra login, have a switch of their own,
+       DISABLE_ERROR_REPORTING. DISABLE_AUTOUPDATER stops
        the update check Claude Code makes at startup and while it runs: it is
        installed by winget, brew casks and Bluefin's brew timers, which also
        update it (100-winget, brew-packages-macos.sh's `brew upgrade`), and
@@ -87,6 +104,8 @@
        session and subagent which interpreter its tool runs. */}}
   "env": {
     "CLAUDE_CODE_ENABLE_TODO_TOOLS": "1",
+    "DO_NOT_TRACK": "0",
+    "DISABLE_TELEMETRY": "",
     "DISABLE_ERROR_REPORTING": "1",
     "DISABLE_AUTOUPDATER": "1",
     "CLAUDE_CODE_TMUX_TRUECOLOR": "1",
