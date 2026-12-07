@@ -182,3 +182,16 @@ rules = [
   "MORFOLOGIK_RULE_EN_US",     # identifiers: const, className, HeroImage
   "LC_AFTER_PERIOD",           # member access: metadata.title
 ]
+
+# "upstream's", the possessive, which VERB_APOSTROPHE_S takes for the verb
+# "upstream" with an 's. It fired on every one in regulad/srtrelay's prose,
+# each silenced by a magic-comment pair: five in its AGENTS.md, one in its
+# README's note on the fork, and its old ci branch's README (2026-12-05 to
+# 2026-12-07, ltex-ls-plus 19.0.1). Only that rule, in a sentence with the
+# word, so the sentence is checked for everything else.
+[[ltex.hiddenFalsePositives]]
+language = "en-US"
+sentence = '''(?s).*\b[Uu]pstream's\b.*'''
+rules = [
+  "VERB_APOSTROPHE_S",  # "upstream's code", "upstream's own check"
+]
