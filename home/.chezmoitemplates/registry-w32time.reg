@@ -8,10 +8,10 @@
 ; standalone profile polls once a week and refuses to correct anything it
 ; considers a "spike". The poll rate and the corrections are Microsoft's
 ; high-accuracy profile (Microsoft Learn, "Configuring systems for high
-; accuracy"), as OpenClockInject's installer sets them.
+; accuracy"), as ChronoTV's installer sets them.
 ;
 ; NtpServer: Cloudflare's time.cloudflare.com. An NTP sample can be off by up
-; to half its round trip, which OpenClockInject's status bar shows beside
+; to half its round trip, which ChronoTV's status bar shows beside
 ; Windows Time's offset, and on eduroam (2026-12-08, `w32tm /stripchart`)
 ; Cloudflare's anycast answered in a steady 17 ms, where the pool's servers
 ; took 36 to 145 ms, one sample 50 ms off, and time.windows.com 38 to 55 ms.
