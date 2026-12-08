@@ -4,7 +4,7 @@ setlocal
 REM Aggressive w32time configuration. This box drifts noticeably between the
 REM stock sync intervals -- the default standalone profile polls once a week
 REM and refuses to correct anything it considers a "spike". Everything w32time
-REM reads from the registry -- the pool.ntp.org peer list, the poll interval,
+REM reads from the registry -- the time.cloudflare.com peer, the poll interval,
 REM the phase-correction limits, the spike detector -- lives in
 REM .chezmoitemplates/registry-system.reg with the repo's other values, and
 REM 000-registry imports it before this runs. What is left here is what only
