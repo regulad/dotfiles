@@ -95,6 +95,18 @@ $Retired = @(
         Why     = 'LTeX+ checks prose in markup in every client'
         Close   = @('harper-ls')
     }
+    @{
+        Manager = 'winget'
+        Id      = 'TeamViewer.TeamViewer'
+        # CVE-2026-125690 (bulletin TV-2026-1017, 2026-12-07): a CVSS 10.0
+        # chain to remote code execution, unauthenticated and with no user
+        # interaction, fixed in 15.84.7.
+        Why     = 'unused, and retired from 100-winget on 2026-12-08 over CVE-2026-125690'
+        # winget's manifest is a per-machine MSI (wix). The MSI stops its own
+        # TeamViewer service; the client runs in the user's session.
+        Elevate = $true
+        Close   = @('TeamViewer')
+    }
 )
 
 $Failed = 0

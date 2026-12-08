@@ -96,7 +96,6 @@ $WingetPackages = @(
     # Discord stable, with Vencord injected into it by 600-vencord.
     'Discord.Discord'
     'Microsoft.VisualStudioCode'
-    'TeamViewer.TeamViewer'
     'Mozilla.Firefox'
     'dotPDN.PaintDotNet'
     'GlavSoft.TightVNC'
@@ -138,6 +137,7 @@ $WingetPackages = @(
 # Docker.DockerDesktop - replaced by WSL's own wslc (115-wsl-update enforces the WSL that ships it); 105-retired-packages uninstalls it
 # Microsoft.Sysinternals.ProcessExplorer - Microsoft.Sysinternals.Suite ships procexp too, and both register a `procexp` command; whichever installed last owns WinGet\Links\procexp.exe, and winget then refuses to upgrade the other ("Portable file has been modified")
 # Oracle.VirtualBox - retired 2026-11-13; 105-retired-packages uninstalls it, leaving ~/VirtualBox VMs and ~/.VirtualBox in place
+# TeamViewer.TeamViewer - unused; retired 2026-12-08 over CVE-2026-125690 (CVSS 10.0); 105-retired-packages uninstalls it
 
 # Installer arguments in place of the manifest's, on install and upgrade
 # alike. winget's --override replaces every argument it would otherwise pass
