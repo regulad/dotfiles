@@ -242,6 +242,8 @@ def main():
                 scripts.append(text)
             text = render(f".chezmoiscripts/00-{host}/run_after_101-pre-commit-templatedir.sh.tmpl", data)
             assert 'pre-commit init-templatedir --color never --hook-type pre-commit --hook-type commit-msg --hook-type pre-push "$TEMPLATE_DIR"' in text
+            # init-templatedir deletes Git LFS's hook, so it is put back.
+            assert 'mv "$kept" "$legacy"' in text
             scripts.append(text)
             if platform == "darwin":
                 text = render(".chezmoiscripts/00-macos/run_after_080-vencord.sh.tmpl", data)

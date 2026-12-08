@@ -9,7 +9,8 @@ REM dot_gitconfig.tmpl), which every `git init` and `git clone` copies into
 REM the new repository. Each hook runs pre-commit where the repository has a
 REM .pre-commit-config.yaml and skips it elsewhere, running the config's hooks
 REM for its own stage: hooks\commit-msg runs the commit-msg ones, such as
-REM conventional-commits, and hooks\pre-push the pre-push ones.
+REM conventional-commits, and hooks\pre-push the pre-push ones, after Git
+REM LFS's (hooks\pre-push.legacy, below).
 REM .chezmoitemplates/pre-commit-templatedir.sh is the unix twin; see it for
 REM why this runs every apply.
 REM
@@ -24,6 +25,14 @@ if not exist "%uv_bin%\pre-commit.exe" (
     exit /b 1
 )
 
+REM Git LFS's pre-push hook, which chezmoi keeps in the template as
+REM hooks\pre-push.legacy (dot_config/git/template), for pre-commit's
+REM hooks\pre-push to run first. init-templatedir installs with overwrite,
+REM which deletes a hook's .legacy, so it waits outside the template meanwhile.
+set "legacy=%template_dir%\hooks\pre-push.legacy"
+set "kept=%TEMP%\chezmoi-pre-push-legacy-%RANDOM%"
+if exist "%legacy%" move /y "%legacy%" "%kept%" >nul
+
 REM --hook-type, or pre-commit reads the hook types from a
 REM .pre-commit-config.yaml in the current directory, wherever the apply was
 REM started from. Its output goes through a file so its exit code survives,
@@ -31,6 +40,7 @@ REM then out under this repo's prefixes.
 set "log=%TEMP%\chezmoi-pre-commit-templatedir-%RANDOM%.log"
 "%uv_bin%\pre-commit.exe" init-templatedir --color never --hook-type pre-commit --hook-type commit-msg --hook-type pre-push "%template_dir%" > "%log%" 2>&1
 set "rc=%errorlevel%"
+if exist "%kept%" move /y "%kept%" "%legacy%" >nul
 for /f "usebackq delims=" %%L in ("%log%") do (
     set "line=%%L"
     if "!line:~0,10!"=="[WARNING] " (

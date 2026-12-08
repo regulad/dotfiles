@@ -1,0 +1,20 @@
+#!/usr/bin/env sh
+# Git LFS's pre-push hook, which uploads the LFS objects a push's commits
+# point to: without it, a push sends their pointers and not the files. Git LFS
+# installs it as hooks/pre-push, which here is pre-commit's, and pre-commit's
+# runs hooks/pre-push.legacy first, with the same arguments and refs.
+#
+# It is the hook as `git lfs update` writes it (git-lfs 3.8.1), but for two
+# lines. Its shebang names env: pre-commit reads a .legacy hook's shebang
+# itself, finding a program on PATH only through env, and Windows has no
+# /bin/sh. And where git-lfs is missing it does nothing, where Git LFS's stops
+# the push: it is in every repository, and without git-lfs no LFS file can
+# have been committed, since filter.lfs.required is set (dot_gitconfig.tmpl).
+#
+# Every repository created or cloned gets a copy through init.templateDir;
+# `git init` inside an older one adds it without touching anything else.
+# pre-commit init-templatedir deletes it, so the hookscripts that run that
+# keep it out of the way meanwhile (.chezmoitemplates/pre-commit-templatedir.sh).
+# The original is chezmoi's dot_config/git/template/hooks/executable_pre-push.legacy.
+command -v git-lfs >/dev/null 2>&1 || exit 0
+git lfs pre-push "$@"

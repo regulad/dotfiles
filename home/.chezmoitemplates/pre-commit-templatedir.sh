@@ -4,7 +4,8 @@
 # new repository. Each hook runs pre-commit where the repository has a
 # .pre-commit-config.yaml and skips it elsewhere, running the config's hooks
 # for its own stage: hooks/commit-msg runs the commit-msg ones, such as
-# conventional-commits, and hooks/pre-push the pre-push ones.
+# conventional-commits, and hooks/pre-push the pre-push ones, after Git LFS's
+# (hooks/pre-push.legacy, below).
 # 00-nt/502-pre-commit-templatedir is the Windows twin.
 #
 # Every apply, after 100-python-tooling has installed or upgraded the
@@ -30,12 +31,27 @@ relay() {
 	done
 }
 
+# Git LFS's pre-push hook, which chezmoi keeps in the template as
+# hooks/pre-push.legacy (dot_config/git/template), for pre-commit's
+# hooks/pre-push to run first. init-templatedir installs with overwrite,
+# which deletes a hook's .legacy, so it waits outside the template meanwhile.
+legacy="$TEMPLATE_DIR/hooks/pre-push.legacy"
+kept=""
+if [ -f "$legacy" ]; then
+	kept="$(mktemp)"
+	mv "$legacy" "$kept"
+fi
+
 # --hook-type, or pre-commit reads the hook types from a
 # .pre-commit-config.yaml in the current directory, wherever the apply was
 # started from.
-if ! out="$(pre-commit init-templatedir --color never --hook-type pre-commit --hook-type commit-msg --hook-type pre-push "$TEMPLATE_DIR" 2>&1)"; then
-	relay "$out"
+failed=""
+out="$(pre-commit init-templatedir --color never --hook-type pre-commit --hook-type commit-msg --hook-type pre-push "$TEMPLATE_DIR" 2>&1)" || failed=1
+if [ -n "$kept" ]; then
+	mv "$kept" "$legacy"
+fi
+relay "$out"
+if [ -n "$failed" ]; then
 	echo "error: pre-commit init-templatedir failed" >&2
 	exit 1
 fi
-relay "$out"
