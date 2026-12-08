@@ -48,75 +48,7 @@ Windows Registry Editor Version 5.00
 "MAVEN_OPTS"="-Dmaven.repo.local=D:\\packages\\maven"
 "GRADLE_USER_HOME"="D:\\packages\\gradle"
 
-; w32time tuning. This box drifts noticeably between the stock sync intervals:
-; the default standalone profile polls once a week and refuses to correct
-; anything it considers a "spike". 030-w32time configures the service with
-; sc.exe and has the running service reload everything here with
-; `w32tm /config /update`.
-;
-; NtpServer: Cloudflare's time.cloudflare.com. An NTP sample can be off by up
-; to half its round trip, which OpenClockInject's status bar shows beside
-; Windows Time's offset, and on eduroam (2026-12-08, `w32tm /stripchart`)
-; Cloudflare's anycast answered in a steady 17 ms, where the pool's servers
-; took 36 to 145 ms, one sample 50 ms off, and time.windows.com 38 to 55 ms.
-; Cloudflare agreed with time.nist.gov within 1.5 ms, and doesn't smear leap
-; seconds (its Time Services docs). It's one server, so w32time has nothing
-; to compare it against, as it had the pool's four.
-; 0x9 = 0x1 SpecialInterval plus 0x8 Client, so NtpClient's
-; SpecialPollInterval below is the poll rate; dropping 0x1 would hand the
-; schedule back to Min/MaxPollInterval. w32time cannot learn servers from
-; DHCP (option 42 is neither requested nor surfaced on Windows), and outside
-; a domain there is no hierarchy to discover one from, so the list is static.
-; Type: NTP pins w32time to that list instead of the domain hierarchy -- what
-; `w32tm /config /syncfromflags:manual` writes.
-[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\W32Time\Parameters]
-"NtpServer"="time.cloudflare.com,0x9"
-"Type"="NTP"
-
-; MinPollInterval/MaxPollInterval are log2 seconds: 6 = 64s, 10 = 1024s. The
-; standalone defaults are 10/15, i.e. up to 9 hours between polls.
-; UpdateInterval: clock ticks between phase corrections. Standalone default is
-; 360000 (~1 hour); 100 applies the accumulated correction roughly every
-; second.
-; PhaseCorrectRate: slew rate divisor -- 1 is the fastest correction w32time
-; will apply.
-; MaxPos/MaxNegPhaseCorrection: max offset (seconds) w32time will accept and
-; correct. 0xffffffff means "always correct", however far off the local clock
-; has wandered; the default 54000 silently gives up past 15 hours.
-; MaxAllowedPhaseOffset: offset (seconds) past which the clock is stepped
-; rather than slewed. 1 trades a monotonic clock for actually being on time;
-; slewing a large offset at the default 300s threshold can take hours.
-; SpikeWatchPeriod: seconds a suspiciously large sample is watched before it
-; is believed (90). The default 900 is 15 minutes of knowingly-wrong clock.
-; HoldPeriod: samples accepted without spike checking after a sync, shortened
-; so a genuine jump is not held off for five consecutive polls.
-; EventLogFlags: 1 = special-source events, 2 = time-jump events, 3 = both.
-; Time jumps are the only record left that a correction happened at all.
-[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\W32Time\Config]
-"MinPollInterval"=dword:00000006
-"MaxPollInterval"=dword:0000000a
-"UpdateInterval"=dword:00000064
-"PhaseCorrectRate"=dword:00000001
-"MaxPosPhaseCorrection"=dword:ffffffff
-"MaxNegPhaseCorrection"=dword:ffffffff
-"MaxAllowedPhaseOffset"=dword:00000001
-"SpikeWatchPeriod"=dword:0000005a
-"HoldPeriod"=dword:00000002
-"EventLogFlags"=dword:00000003
-
-; SpecialPollInterval: poll interval in seconds for peers flagged 0x1
-; (SpecialInterval), which NtpServer's are. 900 = every 15 minutes, inside
-; OpenClockInject's check, which wants at most 1024 s.
-; ResolvePeerBackoffMinutes/MaxTimes: minutes to wait before re-resolving a
-; peer that failed to answer, and how many times to back off. The defaults
-; (15 / 7) mean a transient DNS or network failure can cost most of a day of
-; no syncing at all.
-[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\W32Time\TimeProviders\NtpClient]
-"Enabled"=dword:00000001
-"SpecialPollInterval"=dword:00000384
-"ResolvePeerBackoffMinutes"=dword:00000001
-"ResolvePeerBackoffMaxTimes"=dword:00000003
-
+{{ template "registry-w32time.reg" . }}
 ; Windows AI: nothing uses the on-device language model (Phi Silica, and Aion
 ; Instruct, which Microsoft is replacing it with in January 2027). Neither
 ; value removes a model: Windows Update installs and services them as "AI

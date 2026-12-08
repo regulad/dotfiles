@@ -6,23 +6,30 @@ REM stock sync intervals -- the default standalone profile polls once a week
 REM and refuses to correct anything it considers a "spike". Everything w32time
 REM reads from the registry -- the time.cloudflare.com peer, the poll interval,
 REM the phase-correction limits, the spike detector -- lives in
-REM .chezmoitemplates/registry-system.reg with the repo's other values, and
-REM 000-registry imports it before this runs. What is left here is what only
-REM sc.exe can do, the service configuration, plus `w32tm /config /update`,
-REM which has the running service reload all of the registry's settings.
+REM .chezmoitemplates/registry-w32time.reg, which registry-system.reg includes,
+REM and 000-registry imports it before this runs. What is left here is what
+REM only sc.exe can do, the service configuration, plus `w32tm /config
+REM /update`, which has the running service reload all of the registry's
+REM settings.
 REM
-REM run_onchange_ (not run_once_): the trigger is this file's own contents, so
-REM changing anything below re-applies the whole block on the next apply,
-REM while an otherwise unchanged apply skips it. run_once_ would key on the
+REM run_onchange_ (not run_once_): chezmoi re-runs a script whose rendered
+REM contents differ from what this filename last ran successfully, and they
+REM carry registry-w32time.reg's digest below, so changing a W32Time value, or
+REM anything here, re-applies the whole block on the next apply, after
+REM 000-registry has imported the new values; an otherwise unchanged apply
+REM skips it. Before the digest, a changed value reached the registry and sat
+REM there unread until the service next restarted. run_once_ would key on the
 REM content digest with no filename attached and would never re-run a block it
-REM had already seen, so reverting a value here would silently leave the old
+REM had already seen, so reverting a value would silently leave the old
 REM setting in place.
 REM
-REM sudo is inline (registry-system.reg sets it), so each call below waits for
-REM its command and passes the exit code back. The sc calls are still chained
-REM into a single `sudo cmd /c` so they cost one elevation prompt instead of
-REM four. None of them contain a space or a quote, which is what makes the
-REM chaining safe.
+REM     registry-w32time.reg {{ include ".chezmoitemplates/registry-w32time.reg" | sha256sum }}
+REM
+REM sudo is inline (registry-system.reg sets it), so the call below waits for
+REM its command and passes the exit code back. Every elevated command is
+REM chained into the one `sudo cmd /c`, so the whole block costs one elevation
+REM prompt. None of them contains a quote, which is what makes the chaining
+REM safe.
 
 REM Outside a domain w32time ships as Manual with a start trigger, and it stops
 REM itself once it thinks it is done. Automatic start plus dropping the triggers
@@ -40,26 +47,24 @@ set "ELEV=%ELEV% & sc.exe failure w32time reset= 86400 actions= restart/60000/re
 REM Returns 1056 when it is already running, which is harmless and unchecked.
 set "ELEV=%ELEV% & sc.exe start w32time"
 
-echo debug: applying w32time service configuration
-sudo cmd /c "%ELEV%"
-
 REM /update on its own signals the running service to reload its configuration
-REM from the registry: registry-system.reg's peer list and tuning, as imported
+REM from the registry: registry-w32time.reg's peer list and tuning, as imported
 REM by 000-registry. (It used to set the peer list here too, through
 REM /manualpeerlist and /syncfromflags:manual, which only write the NtpServer
-REM and Type values registry-system.reg now carries.)
-echo debug: reloading w32time's configuration
-sudo w32tm /config /update
+REM and Type values registry-w32time.reg now carries.)
+set "ELEV=%ELEV% & w32tm.exe /config /update"
 
 REM /rediscover forces the peer list to be re-resolved so the new servers are
 REM used immediately instead of at the next poll. Best-effort: a resync can fail
 REM simply because the network is not up yet, and the config above still stands.
-echo debug: forcing an immediate resync
-sudo w32tm /resync /rediscover /nowait
+set "ELEV=%ELEV% & w32tm.exe /resync /rediscover /nowait"
+
+echo debug: configuring w32time, reloading its settings and resyncing
+sudo cmd /c "%ELEV%"
 
 REM Read the results back. The sc chain's exit code is only its last command's
 REM (and the triggerinfo/start failures are expected on a re-apply), so the
-REM state is what is checked. registry-system.reg's values are 000-registry's.
+REM state is what is checked. registry-w32time.reg's values are 000-registry's.
 echo debug: verifying applied configuration
 
 REM findstr, not find, in both checks below. chezmoi is often invoked from
