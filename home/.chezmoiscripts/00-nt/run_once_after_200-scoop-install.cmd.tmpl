@@ -137,6 +137,11 @@ REM brew installs on macOS and Linux: regulad_patched's build with our changes
 REM to it (docs/language-servers.md), in place of the regulad bucket's release
 REM zips until upstream releases them, as with ltex-ls-plus above.
 REM
+REM poppler is pdftoppm, pdfinfo and pdftotext, which Claude Code's Read tool
+REM runs to read a PDF by page range; brew-extras installs it on macOS and
+REM Linux. Never xpdf-tools beside it: that ships Xpdf's own pdftoppm under
+REM the same name, and the package installed last owns the shim.
+REM
 REM telnet is not in the list: it is Windows' own Telnet Client, enabled by
 REM 040-telnet-client. scoop's telnet was GNU inetutils 1.7 from 2009 on
 REM MinGW's abandoned MSYS1 runtime; 206-scoop-telnet-remove uninstalls it.
@@ -168,6 +173,7 @@ set user_packages=^
 maven ^
 tesseract ^
 tesseract-languages ^
+poppler ^
 cmake ^
 whisper-cpp ^
 iperf3 ^
