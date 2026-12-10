@@ -12,9 +12,9 @@ if cargo install --list | grep '^{{ . }} v' >/dev/null; then
 fi
 {{-     end }}
 {{-     if get . "git" }}
-cargo install --locked --git {{ .git }} --rev {{ .rev }} {{ .name }}
+cargo install --locked --git {{ .git }} --rev {{ .rev }} {{ .name }}{{ with get . "features" }} --features '{{ join "," . }}'{{ end }}
 {{-     else }}
-cargo install --locked {{ .name }}{{ with get . "version" }} --version '{{ . }}'{{ end }}
+cargo install --locked {{ .name }}{{ with get . "version" }} --version '{{ . }}'{{ end }}{{ with get . "features" }} --features '{{ join "," . }}'{{ end }}
 {{-     end }}
 {{-   end }}
 {{- end }}

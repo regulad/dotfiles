@@ -48,9 +48,9 @@ echo debug: installing cargo tooling
 call :cargoreplace {{ $crate.name }} {{ . }} || goto :cargo_install_failed
 {{-     end }}
 {{-     if get . "git" }}
-call :cargoinstall --git {{ .git }} --rev {{ .rev }} {{ .name }} || goto :cargo_install_failed
+call :cargoinstall --git {{ .git }} --rev {{ .rev }} {{ .name }}{{ with get . "features" }} --features "{{ join "," . }}"{{ end }} || goto :cargo_install_failed
 {{-     else }}
-call :cargoinstall {{ .name }}{{ with get . "version" }} --version {{ . }}{{ end }} || goto :cargo_install_failed
+call :cargoinstall {{ .name }}{{ with get . "version" }} --version {{ . }}{{ end }}{{ with get . "features" }} --features "{{ join "," . }}"{{ end }} || goto :cargo_install_failed
 {{-     end }}
 {{-   end }}
 {{- end }}
