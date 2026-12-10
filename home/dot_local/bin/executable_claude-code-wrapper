@@ -1,0 +1,9 @@
+#!/bin/sh
+# VS Code supplies the bundled binary as the first argument. exec preserves
+# its streams, arguments, working directory, exit status and signal handling.
+if [ "$#" -eq 0 ]; then
+    echo 'error: claude-code-wrapper: expected the bundled Claude executable' >&2
+    exit 64
+fi
+export CLAUDE_CODE_ENTRYPOINT=sdk-cli
+exec "$@"

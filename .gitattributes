@@ -14,3 +14,6 @@ home/dot_wslgconfig text eol=lf
 # copy makes GOPATH "D:\packages\go<CR>" and puts every tool in a directory
 # named "go<CR>".
 home/AppData/Roaming/go/env text eol=lf
+
+# The POSIX wrapper is directly executed, so its shebang must remain LF.
+home/dot_local/bin/executable_claude-code-wrapper text eol=lf

@@ -3,6 +3,18 @@
 
 export PATH="$HOME/.local/bin:$PATH"
 
+# Claude must inherit its entrypoint at launch; settings.json is too late.
+# The API key stays in Claude's settings (docs/claude-code.md). Mirrored in
+# registry-user.reg for Windows. Remove only our label when switching off,
+# leaving another launcher's entrypoint intact.
+{{- if and .populateCredentials (get . "claudeCodeUseCliAsSdk") }}
+export CLAUDE_CODE_ENTRYPOINT=sdk-cli
+{{- else }}
+if [ "${CLAUDE_CODE_ENTRYPOINT-}" = sdk-cli ]; then
+    unset CLAUDE_CODE_ENTRYPOINT
+fi
+{{- end }}
+
 # brew made some security changes recently, this opts out of the prompt.
 # (HOMEBREW_NO_REQUIRE_TAP_TRUST=1 used to sit here too; brew deprecated it
 # in favour of `brew trust`, which the hookscripts now run for each

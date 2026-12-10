@@ -1,0 +1,33 @@
+# Source hash: {{ include "dot_local/share/claude-code-wrapper/launcher_windows.go" | sha256sum }}
+# Go comes from 100-winget/200-scoop before this hook. The source is deployed
+# before hooks run; claude-mode applies that directory explicitly first.
+$ErrorActionPreference = 'Stop'
+{{- if and .populateCredentials (get . "claudeCodeUseCliAsSdk") }}
+$Source = Join-Path $env:USERPROFILE '.local/share/claude-code-wrapper/launcher_windows.go'
+$Target = '{{ includeTemplate "claude-code-wrapper-path" . | replace "'" "''" }}'
+if (Test-Path -LiteralPath $Target -PathType Leaf) {
+    Write-Host 'debug: Claude Code process wrapper is already built'
+    exit 0
+}
+$TargetDirectory = Split-Path -Parent $Target
+[IO.Directory]::CreateDirectory($TargetDirectory) | Out-Null
+$Staged = Join-Path $TargetDirectory ('claude-code-wrapper-build-' + [guid]::NewGuid() + '.exe')
+try {
+    $env:GOOS = 'windows'
+    $env:GOARCH = '{{ .chezmoi.arch }}'
+    $env:CGO_ENABLED = '0'
+    $env:GOTOOLCHAIN = 'local'
+    Write-Host 'debug: building Claude Code process wrapper'
+    & go build -trimpath -o $Staged $Source
+    if ($LASTEXITCODE -ne 0) { throw 'go build failed' }
+    Move-Item -LiteralPath $Staged -Destination $Target
+    Write-Host 'notice: built Claude Code process wrapper'
+} catch {
+    Write-Host ('error: ' + $_.Exception.Message)
+    exit 1
+} finally {
+    if (Test-Path -LiteralPath $Staged) { Remove-Item -LiteralPath $Staged -Force }
+}
+{{- else }}
+Write-Host 'debug: SDK mode is off; skipping Claude Code process wrapper build'
+{{- end }}

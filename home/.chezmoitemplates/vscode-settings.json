@@ -1,4 +1,10 @@
 {
+{{- /* The extension overwrites ENTRYPOINT after its environmentVariables
+       setting. Its process wrapper runs after that assignment. See
+       docs/claude-code.md; it uses the extension's own bundled binary. */}}
+{{- if and (not .useHeadless) .populateCredentials (get . "claudeCodeUseCliAsSdk") }}
+	"claudeCode.claudeProcessWrapper": {{ includeTemplate "claude-code-wrapper-path" . | toJson }},
+{{- end }}
 	"terminal.integrated.persistentSessionReviveProcess": "never",
 	"terminal.integrated.automationProfile.windows": {
   	"path": "C:\\Windows\\System32\\cmd.exe"

@@ -62,7 +62,7 @@ render() {
 
 	# Each instance's config, as the final stage's init makes it, and what it
 	# manages here.
-	as_user chezmoi init --promptBool 'Populate credentials=false,Headless=true'
+	as_user chezmoi init --promptBool 'Populate credentials=false,Headless=true,Use Claude Code CLI as SDK=false'
 	mapfile -t home_managed < <(as_user chezmoi managed --include files,scripts --path-style relative)
 	system_dir=$(mktemp -d)
 	system_chezmoi "$system_dir" init

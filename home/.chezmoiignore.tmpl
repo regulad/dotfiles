@@ -138,6 +138,7 @@ Library/Application Support/Vencord
 # nothing to run headless.
 .chezmoiscripts/00-nt/700-out-of-band-appx.ps1
 .chezmoiscripts/00-nt/800-install-vscode-ext.ps1
+.chezmoiscripts/00-nt/805-claude-code-wrapper.ps1
 # On Linux VS Code has scripts of its own, the repo and the package (011 on
 # apt, 012 on dnf), which are the system instance's and go whole there
 # (system/.chezmoiignore.tmpl), and 160 with them as on macOS. WSL keeps them:
@@ -206,6 +207,7 @@ autorun.cmd
 .local/bin/vencord-discord.ps1
 # A PowerShell `exec` for psmux's panes; a POSIX shell has its own.
 .local/bin/exec.ps1
+.local/share/claude-code-wrapper
 AppData
 Winaero Tweaker.ini
 # ~/repositories is a symlink on Windows and in WSL (symlink_repositories), and
@@ -229,6 +231,7 @@ repositories
 .config/codebook
 # The shell vencord-discord; Windows gets vencord-discord.ps1.
 .local/bin/vencord-discord
+.local/bin/claude-code-wrapper
 # Cargo's and Gradle's homes exist only on the D: Dev Drive on Windows, named by
 # CARGO_HOME and GRADLE_USER_HOME (registry-system.reg); ~/.cargo and ~/.gradle
 # are not used there at all. 00-nt/065-tool-homes writes the managed files into

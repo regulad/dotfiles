@@ -113,7 +113,7 @@ jobs:
           set -euo pipefail
           mkdir -p "$HOME/.local/share"
           cp -R "$GITHUB_WORKSPACE" "$HOME/.local/share/chezmoi"
-          "$HOME/.local/bin/chezmoi" init --promptBool 'Populate credentials=false,Headless=true'
+          "$HOME/.local/bin/chezmoi" init --promptBool 'Populate credentials=false,Headless=true,Use Claude Code CLI as SDK=false'
           # --force: the image has dotfiles of its own (~/.zshrc,
           # ~/.bash_profile), and with no TTY chezmoi cannot ask whether to
           # overwrite them.

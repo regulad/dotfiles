@@ -25,6 +25,17 @@ Windows Registry Editor Version 5.00
 [HKEY_CURRENT_USER\Environment]
 "CLAUDE_CODE_USE_POWERSHELL_TOOL"="1"
 
+; Claude must inherit this at launch: 2.1.332 overwrites an ENTRYPOINT from
+; settings.json. The API key stays in Claude's own settings, from Bitwarden.
+; This labels requests, but does not make the interactive payload match -p
+; or guarantee the usage index's classification (docs/claude-code.md).
+[HKEY_CURRENT_USER\Environment]
+{{- if and .populateCredentials (get . "claudeCodeUseCliAsSdk") }}
+"CLAUDE_CODE_ENTRYPOINT"="sdk-cli"
+{{- else }}
+"CLAUDE_CODE_ENTRYPOINT"=-
+{{- end }}
+
 ; Telemetry opt-outs, the same set .commonprofile exports (which says why
 ; there are so many, and why Claude Code's settings turn two of them off).
 [HKEY_CURRENT_USER\Environment]

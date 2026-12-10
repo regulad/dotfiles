@@ -103,6 +103,17 @@
        (permissions above). shell-hook.sh, in the hooks below, tells each
        session and subagent which interpreter its tool runs. */}}
   "env": {
+{{- /* An opt-in API key, local to Claude's settings rather than the shell.
+       The entrypoint must be set before startup (.commonprofile and
+       registry-user.reg): Claude 2.1.332 overwrites one from settings env.
+       modify_settings.json removes the managed key before merging, so
+       turning the option off restores normal auth selection.
+       get tolerates configs predating the init prompt. */}}
+{{- if and .populateCredentials (get . "claudeCodeUseCliAsSdk") }}
+{{-   $key := (bitwardenFields "item" "platform.claude.com").dotfiles.value }}
+{{-   if not $key }}{{ fail "platform.claude.com needs a non-empty Bitwarden custom field named dotfiles" }}{{ end }}
+    "ANTHROPIC_API_KEY": {{ $key | toJson }},
+{{- end }}
     "CLAUDE_CODE_ENABLE_TODO_TOOLS": "1",
     "DO_NOT_TRACK": "0",
     "DISABLE_TELEMETRY": "",

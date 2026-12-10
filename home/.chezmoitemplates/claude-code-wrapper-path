@@ -1,0 +1,8 @@
+{{- /* Version the Windows executable by its source: a running VS Code
+       session holds its image open, so an update must not overwrite it. */ -}}
+{{- if eq .chezmoi.os "windows" -}}
+{{- $hash := include "dot_local/share/claude-code-wrapper/launcher_windows.go" | sha256sum | trunc 12 -}}
+{{- joinPath .chezmoi.homeDir ".local" "bin" (printf "claude-code-wrapper-%s.exe" $hash) -}}
+{{- else -}}
+{{- joinPath .chezmoi.homeDir ".local" "bin" "claude-code-wrapper" -}}
+{{- end -}}

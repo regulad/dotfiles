@@ -10,7 +10,7 @@
 {{- $macosSeries := $facts.macos.series }}
 {{- $macosMajor := $facts.macos.major | int }}
 
-# The two questions `chezmoi init` asks. Each is asked once and kept in the
+# The questions `chezmoi init` asks. Each is asked once and kept in the
 # config (promptBoolOnce), so a later init keeps the answer; `chezmoi init
 # --prompt` asks again, and `--promptBool "<prompt>=<value>"` answers without
 # asking, as the Docker images, the CI applies and the WSL first boot do. The
@@ -41,6 +41,10 @@
 {{- else }}
 {{-   $populateCredentials = promptBoolOnce . "populateCredentials" "Populate credentials" }}
 {{- end }}
+
+# Claude Code's API-key mode and SDK entrypoint label. The key comes from
+# Bitwarden only when credentials are populated; see docs/claude-code.md.
+{{- $claudeCodeUseCliAsSdk := promptBoolOnce . "claudeCodeUseCliAsSdk" "Use Claude Code CLI as SDK" false }}
 
 encryption = "age"
 # chezmoi writes each script, rendered, to a file in the system's temporary
@@ -77,6 +81,7 @@ encryption = "age"
 [data]
     populateCredentials = {{ $populateCredentials }}
     useHeadless = {{ $headless }}
+    claudeCodeUseCliAsSdk = {{ $claudeCodeUseCliAsSdk }}
     homebrewPrefix = {{ $facts.homebrewPrefix | toJson }}
     nativeArch = {{ $facts.nativeArch }}
 [data.macos]

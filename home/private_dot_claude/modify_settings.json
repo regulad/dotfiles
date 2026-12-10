@@ -5,4 +5,15 @@
        default. "default" itself is sent as a model ID and fails
        (unrecognized_model, tried with --settings on 2.1.332). A model for
        one session is still `s` in /model, or --model. */ -}}
-{{- includeTemplate "json-config-merge" (dict "stdin" .chezmoi.stdin "managed" (includeTemplate "claude-settings.json" . | mustFromJson) "unset" (list "model")) -}}
+{{- /* ANTHROPIC_API_KEY is owned by claudeCodeUseCliAsSdk. Drop it before
+       merging so disabling the option removes its credential. Also remove
+       a settings-level ENTRYPOINT: startup overwrites it on 2.1.332, so the
+       option supplies it through the launch environment instead.
+       The other env keys remain machine state. */ -}}
+{{- $state := dict -}}
+{{- with trim .chezmoi.stdin }}{{ $state = fromJsonc . }}{{ end -}}
+{{- with get $state "env" -}}
+{{-   $_ := unset . "ANTHROPIC_API_KEY" -}}
+{{-   $_ := unset . "CLAUDE_CODE_ENTRYPOINT" -}}
+{{- end -}}
+{{- includeTemplate "json-config-merge" (dict "stdin" ($state | toJson) "managed" (includeTemplate "claude-settings.json" . | mustFromJson) "unset" (list "model")) -}}

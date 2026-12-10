@@ -280,7 +280,7 @@ jobs:
         run: |
           xcopy "%GITHUB_WORKSPACE%" "%USERPROFILE%\.local\share\chezmoi\" /E /I /H /Q /Y >nul
           if errorlevel 1 exit /b %ERRORLEVEL%
-          chezmoi init --promptBool "Populate credentials=false,Headless=true"
+          chezmoi init --promptBool "Populate credentials=false,Headless=true,Use Claude Code CLI as SDK=false"
           if errorlevel 1 exit /b %ERRORLEVEL%
           rem --force: no TTY to ask on about files the image already has.
           chezmoi apply --force --exclude encrypted

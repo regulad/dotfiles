@@ -533,7 +533,7 @@ jobs:
           XDG_RUNTIME_DIR="/run/user/$(id -u)"
           export XDG_RUNTIME_DIR
           eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
-          chezmoi init --prompt --promptBool 'Populate credentials=false,Headless=false'
+          chezmoi init --prompt --promptBool 'Populate credentials=false,Headless=false,Use Claude Code CLI as SDK=false'
           chezmoi apply --force --exclude encrypted
           APPLY
           sudo install -m 0755 "$work/apply.sh" "$work/scratch/tmp/wsl-package-apply.sh"

@@ -312,8 +312,8 @@ fi
 
 # Regenerate the config with populateCredentials = true. The image was built
 # without credentials, and init keeps a stored answer unless --prompt asks
-# again; Headless is answered too, since --prompt asks every question.
-chezmoi init --prompt --promptBool 'Populate credentials=true,Headless=false' || exit 1
+# again; the other questions are answered too, with SDK mode off initially.
+chezmoi init --prompt --promptBool 'Populate credentials=true,Headless=false,Use Claude Code CLI as SDK=false' || exit 1
 
 # age identity first -- everything encrypted depends on it. Its path is read
 # from the config just rendered, so it can't drift from .chezmoi.toml.tmpl,

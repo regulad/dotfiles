@@ -1,2 +1,4 @@
 {{- /* chezmoi:modify-template */ -}}
-{{- includeTemplate "json-config-merge" (dict "stdin" .chezmoi.stdin "managed" (includeTemplate "vscode-settings.json" . | mustFromJson)) -}}
+{{- /* This key is owned by claudeCodeUseCliAsSdk; removing it when disabled
+       restores the extension's normal launch path. Preserve all other state. */ -}}
+{{- includeTemplate "json-config-merge" (dict "stdin" .chezmoi.stdin "managed" (includeTemplate "vscode-settings.json" . | mustFromJson) "unset" (list "claudeCode.claudeProcessWrapper")) -}}

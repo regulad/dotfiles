@@ -70,7 +70,7 @@ export PATH="$PATH:$HOME/.local/bin"
 # sh -c "$(curl -fsLS get.chezmoi.io/lb)" -- -t v2.52.0   # macOS 10.15 Catalina
 
 # Initalize & run first-time dependency install, without credentials: init
-# asks its two questions once and keeps the answers, and --promptBool answers
+# asks its questions once and keeps the answers, and --promptBool answers
 # one here. The apply leaves out the encrypted files.
 chezmoi init regulad --promptBool "Populate credentials=false"
 chezmoi apply --exclude encrypted
@@ -93,7 +93,7 @@ chezmoi apply
 scoop install chezmoi git
 
 # Initalize & run first-time dependency install, without credentials: init
-# asks its two questions once and keeps the answers, and --promptBool answers
+# asks its questions once and keeps the answers, and --promptBool answers
 # one here. The apply leaves out the encrypted files.
 chezmoi init regulad --promptBool "Populate credentials=false"
 chezmoi apply --exclude encrypted
@@ -139,5 +139,6 @@ Longer write-ups live in `docs/`. chezmoi's source state is `home/`, which `.che
 - [Git hooks](docs/git-hooks.md) -- the hooks `init.templateDir` copies into every new repository: pre-commit's, Git LFS's pre-push, and patatt's.
 - [Containers](docs/containers.md) -- which engine each host runs (wslc, apple/container, colima, podman) and the Docker Desktop and macOS podman removal.
 - [MCP servers](docs/mcp-servers.md) -- where Claude Code's and Codex's MCP servers come from, how each signs in, and why ngrok's isn't set up.
+- [Claude Code](docs/claude-code.md) -- opt-in API-key authentication and SDK entrypoint labeling.
 - [Language servers](docs/language-servers.md) -- what each language server is set up with, and LTeX+'s shared settings, MDX included.
 - [Syncthing](docs/syncthing.md) -- the declarative mesh around aboriginal, how a machine joins, and which of Claude Code's state it carries.
