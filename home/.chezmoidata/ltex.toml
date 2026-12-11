@@ -22,6 +22,7 @@ enabled = ["markdown", "mdx", "latex", "restructuredtext", "asciidoc", "org", "t
 en-US = [
   "LTeX",       # LTeX+ itself
   "regulad",    # Parker's account and its repositories
+  "Wahle",      # Parker's surname, which his projects' privacy policies and license notices give
   "gitignore",  # git's ignore files, as in "the global gitignore"
   "dotfiles",   # a repository of one's configuration, as regulad/dotfiles
   "homelab",    # the infrastructure one runs at home, as regulad/homelab
