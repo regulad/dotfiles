@@ -58,11 +58,13 @@ def fixture(path, platform, arch, series, *, secondary=False, headless=False, po
 
 def cargo_install_line(entry):
     """The line run_after_550-cargo writes for a crate: a git entry installs by
-    --git and --rev, the rest by name, with --version where it is pinned."""
+    --git and --rev, the rest by name, with --version where it is pinned, and
+    either with --features where the entry names some."""
+    features = f' --features "{",".join(entry["features"])}"' if entry.get("features") else ""
     if "git" in entry:
-        return f'call :cargoinstall --git {entry["git"]} --rev {entry["rev"]} {entry["name"]} ||'
+        return f'call :cargoinstall --git {entry["git"]} --rev {entry["rev"]} {entry["name"]}{features} ||'
     version = f' --version {entry["version"]}' if "version" in entry else ""
-    return f'call :cargoinstall {entry["name"]}{version} ||'
+    return f'call :cargoinstall {entry["name"]}{version}{features} ||'
 
 
 def uv_spec(name):
