@@ -11,19 +11,8 @@
   },
   "mcpServers": {
 {{- if .populateCredentials }}
-    "nextcloud-caldav": {
-{{- if eq .chezmoi.os "windows" }}
-      "command": "{{ env "USERPROFILE" | replace "\\" "\\\\" }}\\scoop\\shims\\pnpx.EXE",
-{{- else }}
-      "command": "{{ .homebrewPrefix }}/bin/pnpx",
-{{- end }}
-      "args": ["caldav-mcp"],
-      "env": {
-        "CALDAV_BASE_URL": "https://nextcloud.regulad.xyz/remote.php/dav/calendars/{{ (bitwarden "item" "7bc3cc6e-0ae5-4140-98b8-c7b3f65c9d44").login.username }}/",
-        "CALDAV_USERNAME": "{{ (bitwarden "item" "7bc3cc6e-0ae5-4140-98b8-c7b3f65c9d44").login.username }}",
-        "CALDAV_PASSWORD": "{{ (index (bitwardenFields "item" "7bc3cc6e-0ae5-4140-98b8-c7b3f65c9d44") "caldav-mcp").value }}"
-      }
-    }
+{{- /* Nextcloud's calendars and tasks; the definition is in caldav-mcp.json. */}}
+    "nextcloud-caldav": {{ includeTemplate "caldav-mcp.json" . | mustFromJson | toJson }}
 {{- end }}
   }
 }

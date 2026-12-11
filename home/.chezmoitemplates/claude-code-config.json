@@ -180,7 +180,11 @@
       "headers": {
         "Authorization": {{ printf "Bearer %s" $memory.token.value | toJson }}
       }
-    }
+    },
+{{- /* Nextcloud's calendars and tasks, local through pnpx. The definition,
+       with its credentials, is in caldav-mcp.json, which Claude Desktop's
+       and Codex's configs include too. */}}
+    "nextcloud-caldav": {{ includeTemplate "caldav-mcp.json" . | mustFromJson | merge (dict "type" "stdio") | toJson }}
 {{- end }}
 {{- if and (eq .chezmoi.os "windows") (eq .chezmoi.arch "amd64") }},
 {{- /* Claude's own headless Ghidra: the pyghidra-mcp server that

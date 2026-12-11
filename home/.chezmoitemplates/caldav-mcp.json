@@ -1,0 +1,30 @@
+{{- /* The nextcloud-caldav MCP server (`caldav-mcp` on npm, langmail/caldav-mcp):
+       the events and tasks of every calendar in the account's calendar home
+       on nextcloud.regulad.xyz. Claude Desktop (claude-desktop-config.json),
+       Claude Code (claude-code-config.json) and Codex
+       (dot_codex/modify_private_config.toml) each include this definition,
+       inside their populateCredentials blocks. It signs in over HTTP Basic
+       with the Nextcloud item's username and its `caldav-mcp` field.
+
+       There is no --access flag, so it runs at the server's default,
+       `everything`: it lists, creates, updates and deletes events and tasks,
+       and an event with attendees can make Nextcloud email them. Calendars
+       that other accounts share sit outside the calendar home, and it lists
+       none of them without CALDAV_CALENDAR_HOMES. pnpx takes the newest
+       release once pnpm's dlx cache for it expires, as the other npx and uvx
+       servers here take theirs. */ -}}
+{{- $nextcloud := bitwarden "item" "7bc3cc6e-0ae5-4140-98b8-c7b3f65c9d44" -}}
+{{- $fields := bitwardenFields "item" "7bc3cc6e-0ae5-4140-98b8-c7b3f65c9d44" -}}
+{
+{{- if eq .chezmoi.os "windows" }}
+  "command": {{ joinPath (env "USERPROFILE") "scoop" "shims" "pnpx.EXE" | toJson }},
+{{- else }}
+  "command": {{ joinPath .homebrewPrefix "bin" "pnpx" | toJson }},
+{{- end }}
+  "args": ["caldav-mcp"],
+  "env": {
+    "CALDAV_BASE_URL": {{ printf "https://nextcloud.regulad.xyz/remote.php/dav/calendars/%s/" $nextcloud.login.username | toJson }},
+    "CALDAV_USERNAME": {{ $nextcloud.login.username | toJson }},
+    "CALDAV_PASSWORD": {{ (index $fields "caldav-mcp").value | toJson }}
+  }
+}

@@ -112,5 +112,13 @@
 {{- $config = $config | setValueAtPath "mcp_servers.jenkins" (dict
       "url" (printf "%s/mcp-server/mcp" .jenkins.url)
       "http_headers" (dict "Authorization" (printf "%s:%s" $jenkins.username $jenkins.token | b64enc | printf "Basic %s"))) -}}
+{{- /* Nextcloud's calendars and tasks, local through pnpx; the definition,
+       with its credentials, is in .chezmoitemplates/caldav-mcp.json. Codex
+       hands it the environment pnpm needs on its own (APPDATA and
+       LOCALAPPDATA on Windows, HOME elsewhere, in its DEFAULT_ENV_VARS as of
+       0.173.0), and a first start downloads the package, past Codex's
+       default 10 seconds, as Chrome DevTools' does. */ -}}
+{{- $config = $config | setValueAtPath "mcp_servers.nextcloud-caldav"
+      (includeTemplate "caldav-mcp.json" . | mustFromJson | merge (dict "startup_timeout_sec" 60)) -}}
 {{- end -}}
 {{- $config | toToml -}}
