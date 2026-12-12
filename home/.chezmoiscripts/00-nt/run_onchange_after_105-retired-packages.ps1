@@ -11,14 +11,15 @@
 # is new, and anything that failed (exit 1 at the end) is tried again on the
 # next apply. One failure does not stop the rest.
 #
-# 105: after 040-telnet-client and 100-winget, which install the replacements
-# two entries wait for; ahead of 110/115 for Docker Desktop (see there) and of
-# 210-scoop-update. On a fresh machine scoop is not there yet at 105, and
-# neither is anything of scoop's to remove.
+# 105: after 040-telnet-client, 100-winget and 104-rustup, which install the
+# replacements three entries wait for; ahead of 110/115 for Docker Desktop
+# (see there) and of 210-scoop-update. On a fresh machine scoop is not there
+# yet at 105, and neither is anything of scoop's to remove.
 #
 # An entry:
 #   Manager  'winget' or 'scoop'. scoop uninstalls with --purge, taking the
-#            package's persist directory with it.
+#            package's persist directory with it, and the shims the package
+#            left behind go too (Remove-StaleShims).
 #   Id       the winget package ID, or the scoop app name.
 #   Why      what replaced it, for the notice.
 #   Elevate  uninstall through sudo: a per-machine MSI, which a --silent
@@ -107,6 +108,18 @@ $Retired = @(
         Elevate = $true
         Close   = @('TeamViewer')
     }
+    @{
+        Manager     = 'scoop'
+        Id          = 'rust'
+        # One toolchain with its host's standard library alone, which can't
+        # take another target's, such as the aarch64-pc-windows-msvc one
+        # ChronoTV cross-compiles to. Interpolated rather than Join-Path, so
+        # an unset CARGO_HOME names a path that doesn't exist, and the entry
+        # waits, instead of failing the script.
+        Why         = "rustup's stable toolchain replaces it, with both Windows targets"
+        Requires    = "$([Environment]::GetEnvironmentVariable('CARGO_HOME', 'Machine'))\bin\rustup.exe"
+        RequiresWhy = '104-rustup installs rustup there'
+    }
 )
 
 $Failed = 0
@@ -135,6 +148,41 @@ function Test-Installed {
     return ($LASTEXITCODE -eq 0)
 }
 
+# The shims a retired scoop app left behind. `scoop uninstall` removes those
+# of the bins its installed manifest lists, and no update ever removes those
+# of bins an older version listed: scoop's rust left rustfmt, cargo-clippy and
+# cargo-fmt in scoop\shims, pointing into its deleted folder, ahead of
+# rustup's proxies on PATH (2026-12-11). So wherever a retired scoop app is
+# not installed, any shim that still names its folder goes: an exe's
+# name.shim (`path = "..."`) with its name.exe, and the .cmd, .ps1 and
+# extensionless sh shims scoop writes for scripts, which name their target in
+# their text.
+function Remove-StaleShims {
+    param([string]$Id)
+    $Shims = Join-Path $env:USERPROFILE 'scoop\shims'
+    $AppDir = (Join-Path $env:USERPROFILE "scoop\apps\$Id") + '\'
+    $Gone = @()
+    foreach ($File in @(Get-ChildItem -LiteralPath $Shims -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in '.shim', '.cmd', '.ps1', '' })) {
+        $Text = [IO.File]::ReadAllText($File.FullName)
+        if ($Text.IndexOf($AppDir, [StringComparison]::OrdinalIgnoreCase) -lt 0) { continue }
+        $Paths = @($File.FullName)
+        if ($File.Extension -eq '.shim') { $Paths += [IO.Path]::ChangeExtension($File.FullName, '.exe') }
+        foreach ($Path in $Paths) {
+            if (-not (Test-Path -LiteralPath $Path)) { continue }
+            Remove-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
+            if (Test-Path -LiteralPath $Path) {
+                Write-Host "warning: could not remove $Path, a shim of scoop's $Id; delete it by hand"
+            }
+            else {
+                $Gone += Split-Path -Leaf $Path
+            }
+        }
+    }
+    if ($Gone.Count) {
+        Write-Host "notice: removed the shims scoop's $Id left in $($Shims): $($Gone -join ', ')"
+    }
+}
+
 $HasManager = @{
     winget = [bool](Get-Command winget -ErrorAction SilentlyContinue)
     scoop  = [bool](Get-Command scoop -ErrorAction SilentlyContinue)
@@ -148,6 +196,7 @@ foreach ($Entry in $Retired) {
     }
     if (-not (Test-Installed $Entry)) {
         Write-Host "debug: $Label is not installed"
+        if ($Entry.Manager -eq 'scoop') { Remove-StaleShims $Entry.Id }
         continue
     }
     if ($Entry.Requires -and -not (Test-Path -LiteralPath $Entry.Requires)) {
@@ -187,6 +236,7 @@ foreach ($Entry in $Retired) {
         continue
     }
     Write-Host "notice: $Label uninstalled"
+    if ($Entry.Manager -eq 'scoop') { Remove-StaleShims $Entry.Id }
     foreach ($Path in @($Entry.Keep)) {
         if ($Path -and (Test-Path -LiteralPath $Path)) {
             Write-Host "notice: $Path is left in place; delete it by hand if it is no longer wanted"

@@ -77,6 +77,10 @@ On macOS the JDK is `openjdk@25`, linked into `/Library/Java/JavaVirtualMachines
 
 Ubuntu gets `openjdk-25-jdk` and its own `openjdk-21-jdk`, `openjdk-17-jdk` and `openjdk-8-jdk`. 11, which Ubuntu doesn't package, is `temurin-11-jdk` from Adoptium's apt repository ([Ubuntu apt sources](#ubuntu-apt-sources)). Fedora 44 packages only 25, `java-25-openjdk-devel`, so the four older ones are Adoptium's `temurin-<N>-jdk`, from its rpm repository. An atomic Fedora host gets brew's `openjdk@25`, and `openjdk@8` through `openjdk@21`. On both distributions the `java` alternative stays on 25, which has the highest priority. On macOS and Linux alike, `.commonprofile` points `JAVA_HOME` at 25. Where the JDK comes from brew on Linux, it also puts it first on `PATH`, since `openjdk@25` is keg-only there.
 
+### Rust and MSVC on Windows
+
+Windows builds for x64 and ARM64 alike, either one on the other, as ChronoTV does. `00-nt/104-rustup` installs rustup from winget's `Rustlang.Rustup` into `%CARGO_HOME%` on the Dev Drive, with the stable toolchain and the standard library for `x86_64-pc-windows-msvc` and `aarch64-pc-windows-msvc`, and has rustup keep the toolchain and itself current on every apply. It replaced scoop's `rust`, which can't add a target, on 2026-12-11; scoop's `rustup` points a per-user `CARGO_HOME` into scoop's `persist` directory, over the machine one. `00-nt/103-visual-studio-components` adds the latest MSVC build tools for x64 and ARM64 to the Visual Studio 2026 already installed, with one UAC prompt, and does nothing where both are there or no 2026 instance is: this repo doesn't install Visual Studio itself.
+
 ### Fedora packages
 
 Both kinds of Fedora, package-mode and atomic (Bluefin), take their packages from one list, `.chezmoidata/fedora-packages.toml`, which `.chezmoitemplates/fedora-packages.sh` renders for each host. Each entry is a dnf package and says how an atomic host, whose `/usr` belongs to its image, gets it instead:
