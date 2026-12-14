@@ -1,0 +1,319 @@
+#!/usr/bin/python3 -I
+# Serves org.freedesktop.Notifications on WSL's session bus and shows each
+# notification as a Windows toast, for wsl-notify-bridge.service. Nothing in
+# WSL owns the name otherwise (microsoft/WSL#2466), so every libnotify client,
+# notify-send and Claude Code's hooks through toastify (notify-hook.sh) among
+# them, had its notifications refused. Masked outside a genuine WSL distro in
+# .chezmoiignore; docs/wsl.md has the overview.
+#
+# Two halves joined by one pipe, as wsl-color-scheme is: this one owns the bus
+# name, and starts one Windows PowerShell 5.1 through interop to run
+# ~/.local/share/wsl-notify-bridge/toast-host.ps1, which shows the toasts
+# through WinRT and reports each one's clicks, dismissals and failures. They
+# exchange one JSON object per line; the host's header lists the messages.
+# The host is passed on its stdin, behind a short -EncodedCommand loader, as
+# the whole script would exceed a command line once encoded.
+#
+# The Desktop Notifications Specification, version 1.3, mapped to toasts:
+#   https://specifications.freedesktop.org/notification/1.3/protocol.html
+# - Each id is a toast's tag. A Notify with replaces_id shows its toast under
+#   the same tag, which Windows replaces in place.
+# - The "default" action is a click on the toast; up to five others are its
+#   buttons, by index, so that a key goes back exactly as it came.
+#   ActionInvoked, then NotificationClosed(2), unless the notification is
+#   resident: Windows takes a clicked toast away, so a resident one is shown
+#   again, quietly, in the notification center.
+# - A toast that times out stays in the notification center, which is the
+#   "persistence" capability, so it isn't closed then, unless it's transient.
+# - expire_timeout 0 and critical urgency keep the toast on screen until it's
+#   dismissed; a positive expire_timeout closes it with reason 1. Low urgency
+#   goes straight to the notification center, as GNOME does with it.
+# - No icons, no markup (body-markup isn't offered, so clients send plain
+#   text), and no sounds but suppress-sound.
+#
+# /usr/bin/python3 rather than a python3 on PATH, which may be brew's: the
+# D-Bus binding, dbus-fast, is the distro's package (python3-dbus-fast in
+# .chezmoidata/fedora-packages.toml and the system instance's 021-apt).
+# dbus-fast 4.0 (Ubuntu 26.04) is the oldest it has to run on; 5.0 (Fedora 44)
+# changed nothing it uses.
+
+import asyncio
+import base64
+import json
+import os
+import re
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Annotated, Any
+
+from dbus_fast import BusType, DBusError, ErrorType, NameFlag, RequestNameReply, Variant
+from dbus_fast.aio import MessageBus
+from dbus_fast.annotations import DBusInt32, DBusSignature, DBusStr, DBusUInt32
+from dbus_fast.service import ServiceInterface, dbus_method, dbus_signal
+
+BUS_NAME = "org.freedesktop.Notifications"
+OBJECT_PATH = "/org/freedesktop/Notifications"
+SPEC_VERSION = "1.3"
+
+# Located explicitly, as wsl-color-scheme locates it: systemd --user units get
+# no Windows PATH.
+POWERSHELL = "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe"
+HOST_SCRIPT = Path.home() / ".local/share/wsl-notify-bridge/toast-host.ps1"
+# Reads the host's script from the first line of stdin, base64 of its UTF-8,
+# and runs it with the same reader, so that nothing it read ahead is lost.
+LOADER = (
+    "$ProgressPreference = 'SilentlyContinue'; "
+    "try { "
+    "$u = New-Object Text.UTF8Encoding $false; "
+    "$i = New-Object IO.StreamReader ([Console]::OpenStandardInput()), $u; "
+    "$s = [ScriptBlock]::Create($u.GetString([Convert]::FromBase64String($i.ReadLine()))) "
+    "} catch { "
+    '[Console]::Error.WriteLine("error: toast host loader: $($_.Exception.Message)"); exit 1 '
+    "}; "
+    "& $s $i"
+)
+
+# NotificationClosed's reasons.
+EXPIRED, DISMISSED, CLOSED, UNDEFINED = 1, 2, 3, 4
+# A toast takes at most five buttons.
+MAX_BUTTONS = 5
+# What XML 1.0 can't carry; the toast's content is XML.
+NOT_XML = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff￾￿]")
+
+
+def log(level: str, message: str) -> None:
+    print(f"{level}: {message}", file=sys.stderr, flush=True)
+
+
+def xml_text(text: str) -> str:
+    return NOT_XML.sub("", text)
+
+
+def hint(hints: dict[str, Variant], key: str, default: Any) -> Any:
+    value = hints.get(key)
+    return default if value is None else value.value
+
+
+@dataclass
+class Notification:
+    show: dict[str, Any]
+    # The action keys of the toast's buttons, by index.
+    buttons: list[str]
+    resident: bool
+    transient: bool
+    timer: asyncio.TimerHandle | None = None
+
+
+class ToastHost:
+    def __init__(self, process: asyncio.subprocess.Process) -> None:
+        self.process = process
+
+    def send(self, message: dict[str, Any]) -> None:
+        # ASCII JSON, so nothing depends on how either side decodes it.
+        self.process.stdin.write(json.dumps(message).encode() + b"\n")
+
+
+class Notifications(ServiceInterface):
+    def __init__(self, host: ToastHost, distro: str) -> None:
+        super().__init__(BUS_NAME)
+        self.host = host
+        self.distro = distro
+        self.live: dict[int, Notification] = {}
+        self.next_id = 1
+
+    def allocate(self, replaces_id: int) -> int:
+        # "If replaces_id is not 0, the returned value is the same value as
+        # replaces_id." New ids are never 0 and skip ids still in use.
+        if replaces_id:
+            return replaces_id
+        while True:
+            notification_id = self.next_id
+            self.next_id = notification_id % 0xFFFFFFFF + 1
+            if notification_id not in self.live:
+                return notification_id
+
+    def forget(self, notification_id: int) -> Notification | None:
+        notification = self.live.pop(notification_id, None)
+        if notification and notification.timer:
+            notification.timer.cancel()
+        return notification
+
+    def close(self, notification_id: int, reason: int) -> bool:
+        if not self.forget(notification_id):
+            return False
+        self.host.send({"op": "close", "id": notification_id})
+        self.NotificationClosed(notification_id, reason)
+        return True
+
+    @dbus_method()
+    def GetCapabilities(self) -> Annotated[list[str], DBusSignature("as")]:
+        return ["actions", "body", "persistence"]
+
+    @dbus_method()
+    def GetServerInformation(self) -> Annotated[tuple[str, str, str, str], DBusSignature("ssss")]:
+        return ("wsl-notify-bridge", "regulad", "1", SPEC_VERSION)
+
+    @dbus_method()
+    def Notify(
+        self,
+        app_name: DBusStr,
+        replaces_id: DBusUInt32,
+        app_icon: DBusStr,
+        summary: DBusStr,
+        body: DBusStr,
+        actions: Annotated[list[str], DBusSignature("as")],
+        hints: Annotated[dict[str, Variant], DBusSignature("a{sv}")],
+        expire_timeout: DBusInt32,
+    ) -> DBusUInt32:
+        notification_id = self.allocate(replaces_id)
+        self.forget(notification_id)
+        # Key, label, key, label; a last key without its label is dropped.
+        pairs = list(zip(actions[0::2], actions[1::2], strict=False))
+        buttons = [(key, label) for key, label in pairs if key != "default"][:MAX_BUTTONS]
+        urgency = int(hint(hints, "urgency", 1))
+        show = {
+            "op": "show",
+            "id": notification_id,
+            "title": xml_text(summary) or xml_text(app_name) or self.distro,
+            "body": xml_text(body),
+            "app": xml_text(app_name),
+            "default": any(key == "default" for key, _ in pairs),
+            "actions": [xml_text(label) for _, label in buttons],
+            # Critical notifications "should only be closed when the user
+            # dismisses them".
+            "sticky": expire_timeout == 0 or urgency >= 2,
+            "popup": urgency != 0,
+            "silent": bool(hint(hints, "suppress-sound", False)),
+            "expires": max(expire_timeout, 0),
+        }
+        notification = Notification(
+            show=show,
+            buttons=[key for key, _ in buttons],
+            resident=bool(hint(hints, "resident", False)),
+            transient=bool(hint(hints, "transient", False)),
+        )
+        if expire_timeout > 0:
+            notification.timer = asyncio.get_running_loop().call_later(
+                expire_timeout / 1000, self.close, notification_id, EXPIRED
+            )
+        self.live[notification_id] = notification
+        self.host.send(show)
+        return notification_id
+
+    @dbus_method()
+    def CloseNotification(self, id: DBusUInt32) -> None:
+        # "If the notification no longer exists, an empty D-Bus Error message
+        # is sent back."
+        if not self.close(id, CLOSED):
+            raise DBusError(ErrorType.INVALID_ARGS, "")
+
+    @dbus_signal()
+    def NotificationClosed(self, id: int, reason: int) -> Annotated[tuple[int, int], DBusSignature("uu")]:
+        return (id, reason)
+
+    @dbus_signal()
+    def ActionInvoked(self, id: int, action_key: str) -> Annotated[tuple[int, str], DBusSignature("us")]:
+        return (id, action_key)
+
+    def on_host_event(self, event: dict[str, Any]) -> None:
+        kind = event.get("event")
+        if kind == "ready":
+            log("notice", f"showing {BUS_NAME} as Windows toasts from {self.distro}")
+            return
+        notification_id = event.get("id")
+        notification = self.live.get(notification_id)
+        if notification is None:
+            return
+        if kind == "activated":
+            arguments = event.get("arguments", "")
+            key = None
+            if arguments == "default":
+                key = "default"
+            elif arguments.startswith("action:") and arguments[7:].isdigit():
+                index = int(arguments[7:])
+                if index < len(notification.buttons):
+                    key = notification.buttons[index]
+            if key is not None:
+                self.ActionInvoked(notification_id, key)
+            if notification.resident:
+                self.host.send({**notification.show, "popup": False, "sticky": False})
+            else:
+                self.forget(notification_id)
+                self.NotificationClosed(notification_id, DISMISSED)
+        elif kind == "dismissed":
+            reason = event.get("reason")
+            if reason == "user":
+                self.forget(notification_id)
+                self.NotificationClosed(notification_id, DISMISSED)
+            elif reason == "timeout" and notification.transient:
+                self.close(notification_id, EXPIRED)
+        elif kind == "failed":
+            log("warning", f"notification {notification_id} failed to show: {event.get('error')}")
+            self.forget(notification_id)
+            self.NotificationClosed(notification_id, UNDEFINED)
+
+
+async def main() -> int:
+    # Set in wsl-notify-bridge.service: the user manager has no WSL
+    # variables of its own.
+    distro = os.environ.get("WSL_DISTRO_NAME", "")
+    if not distro:
+        log("error", "WSL_DISTRO_NAME isn't set; wsl-notify-bridge.service sets it")
+        return 1
+    try:
+        script = HOST_SCRIPT.read_bytes().removeprefix(b"\xef\xbb\xbf")
+    except OSError as error:
+        log("error", f"can't read the toast host: {error}")
+        return 1
+
+    # Base64 of UTF-16LE, which nothing in interop's argument quoting can
+    # mangle.
+    process = await asyncio.create_subprocess_exec(
+        POWERSHELL,
+        "-NoProfile",
+        "-NonInteractive",
+        "-EncodedCommand",
+        base64.b64encode(LOADER.encode("utf-16-le")).decode(),
+        stdin=asyncio.subprocess.PIPE,
+        stdout=asyncio.subprocess.PIPE,
+    )
+    host = ToastHost(process)
+    process.stdin.write(base64.b64encode(script) + b"\n")
+    # One toast identity per distro, named after it, so that two instances'
+    # toasts never meet, and are grouped apart in the notification center.
+    host.send({"op": "init", "aumid": f"regulad.WslNotifyBridge.{distro}", "name": distro})
+
+    # The name is taken before the host is ready, which takes it about 4 s
+    # (it compiles its event shim): requests wait in the pipe meanwhile, and
+    # the first notification, the one that started this, isn't held up.
+    bus = await MessageBus(bus_type=BusType.SESSION).connect()
+    service = Notifications(host, distro)
+    bus.export(OBJECT_PATH, service)
+    reply = await bus.request_name(BUS_NAME, NameFlag.DO_NOT_QUEUE)
+    if reply not in (RequestNameReply.PRIMARY_OWNER, RequestNameReply.ALREADY_OWNER):
+        log("error", f"{BUS_NAME} already has an owner on this session bus")
+        return 1
+
+    async def pump() -> None:
+        async for line in process.stdout:
+            try:
+                event = json.loads(line)
+            except ValueError:
+                log("warning", f"the toast host sent {line!r}")
+                continue
+            service.on_host_event(event)
+
+    pumping = asyncio.ensure_future(pump())
+    disconnected = asyncio.ensure_future(bus.wait_for_disconnect())
+    done, _ = await asyncio.wait({pumping, disconnected}, return_when=asyncio.FIRST_COMPLETED)
+    # Restart=on-failure starts it again.
+    if pumping in done:
+        log("error", "the toast host exited")
+    else:
+        log("error", "the session bus went away")
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(asyncio.run(main()))

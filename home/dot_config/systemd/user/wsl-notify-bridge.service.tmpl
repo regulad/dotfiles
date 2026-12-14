@@ -1,0 +1,19 @@
+# Shows freedesktop notifications as Windows toasts; ~/.local/bin/wsl-notify-bridge
+# says how. D-Bus starts it at the first notification
+# (~/.local/share/dbus-1/services/org.freedesktop.Notifications.service), so
+# nothing enables it; .chezmoiscripts/00-linux/151-wsl-desktop-session restarts
+# it when it changes. WSL only (.chezmoiignore).
+[Unit]
+Description=Show freedesktop notifications as Windows toasts
+
+[Service]
+Type=dbus
+BusName=org.freedesktop.Notifications
+ExecStart=%h/.local/bin/wsl-notify-bridge
+# The user manager has no WSL variables of its own, and the toasts are named
+# after the instance: its name as the apply that wrote this file saw it.
+Environment="WSL_DISTRO_NAME={{ env "WSL_DISTRO_NAME" }}"
+Restart=on-failure
+# As wsl-color-scheme.service, so that systemd's start limit, 5 starts in
+# 10 s, never ends the retries.
+RestartSec=10

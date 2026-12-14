@@ -122,6 +122,10 @@ en-US = [
   # Calendar and contact protocols (2026-12-11, from docs/mcp-servers.md):
   "CalDAV",      # RFC 4791: calendars and tasks over WebDAV, as Nextcloud serves them
   "CardDAV",     # RFC 6352: address books over WebDAV, CalDAV's counterpart for contacts
+  # Windows and WSL (2026-12-13, from docs/wsl.md):
+  "WSLg",           # WSL's support for Linux GUI apps, as in "WSLg's VS Code"
+  "WinRT",          # the Windows Runtime, the API that shows toasts among much else
+  "AppUserModelID", # the identity Windows knows an app by, in its toasts and taskbar
   # Names in the hookscripts' identifiers that Codebook flagged (IS_WSL,
   # HOMEBREW_PREFIX, CHEZMOI_*; 2026-12-04). LanguageTool knows all three
   # already; Codebook takes this list as its own (.chezmoitemplates/

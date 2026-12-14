@@ -1,0 +1,10 @@
+# D-Bus activation of wsl-notify-bridge.service: the session bus starts it when
+# a notification arrives and nothing owns the name. Exec is never run:
+# dbus-broker (Fedora) activates only through systemd, and dbus-daemon (Ubuntu)
+# takes SystemdService= whenever systemd is its activator. /bin/false, as
+# systemd's own org.freedesktop.systemd1.service has it. WSL only
+# (.chezmoiignore).
+[D-BUS Service]
+Name=org.freedesktop.Notifications
+Exec=/bin/false
+SystemdService=wsl-notify-bridge.service

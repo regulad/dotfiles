@@ -318,14 +318,17 @@ Library
 # Flatpak's per-app data, ~/.var/app; Vencord's settings for the Discord
 # Flatpak live there.
 .var
-# Linux-only helpers in ~/.local/bin: the agent relays, wsl-color-scheme and
-# wslview run inside a WSL distro, and veracrypt-hc-mount belongs to Bluefin's
-# VeraCrypt chain (02-bluefin). The linux branch below scopes each to its own
-# hosts.
+# Linux-only helpers in ~/.local/bin: the agent relays, wsl-color-scheme,
+# wsl-notify-bridge (with its toast host and D-Bus activation) and wslview run
+# inside a WSL distro, and veracrypt-hc-mount belongs to Bluefin's VeraCrypt
+# chain (02-bluefin). The linux branch below scopes each to its own hosts.
 .local/bin/wsl-npiperelay
 .local/bin/wsl-ssh-agent-relay
 .local/bin/wsl-gpg-agent-relay
 .local/bin/wsl-color-scheme
+.local/bin/wsl-notify-bridge
+.local/share/wsl-notify-bridge/
+.local/share/dbus-1/services/org.freedesktop.Notifications.service
 .local/bin/wslview
 .local/bin/wslpersist
 .local/bin/veracrypt-hc-mount
@@ -457,6 +460,12 @@ Library
 .config/xdg-desktop-portal/
 .local/share/themes/
 .local/bin/wsl-color-scheme
+# The session bus's notification server, 151's too: a native desktop has its
+# own, and this one shows Windows toasts.
+.config/systemd/user/wsl-notify-bridge.service
+.local/bin/wsl-notify-bridge
+.local/share/wsl-notify-bridge/
+.local/share/dbus-1/services/org.freedesktop.Notifications.service
 # BROWSER=wslview in .commonprofile; it hands URLs to Windows' default browser.
 .local/bin/wslview
 # The wslpersist volume (docs/wsl.md#wslpersist): its guard, and what attaches

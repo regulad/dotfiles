@@ -10,7 +10,9 @@
 #                           reaches a terminal: in the VS Code extension's
 #                           native panel (CLAUDE_CODE_ENTRYPOINT is
 #                           claude-vscode), which has no terminal, and in a
-#                           psmux pane before psmux 3.4.1 (see below)
+#                           psmux pane before psmux 3.4.1 (see below). In WSL
+#                           it reaches the session bus, where
+#                           wsl-notify-bridge shows it as a Windows toast.
 # Exactly one of the two acts for any session, so a toast is never doubled.
 # Title: a Notification's own title where it has one, else "Claude Code · "
 # and the working directory, with ~ for the home directory. Body: a
@@ -96,8 +98,16 @@ osc)
         '{terminalSequence: ("\u0007\u001b]777;notify;" + $t + ";" + $b + "\u0007")}'
     ;;
 desktop)
+    # On Linux the freedesktop app_name, which the notification server shows
+    # as its sender (wsl-notify-bridge as the toast's attribution). Not on
+    # macOS, where toastify looks an app name up as the bundle identifier to
+    # send as (its src/main.rs), which would change the sender.
+    case $(uname -s) in
+    Linux) set -- --app-name "Claude Code" ;;
+    *) set -- ;;
+    esac
     # -- so a body such as "- item" isn't read as an option.
-    toastify send -- "$title" "$body" >/dev/null 2>&1
+    toastify send "$@" -- "$title" "$body" >/dev/null 2>&1
     ;;
 esac
 exit 0

@@ -137,6 +137,10 @@ packages = [
     # something else's weak dependency. WSL's runs as 00-linux/151 sets it up.
     # An atomic host's portals are its image's.
     { name = "xdg-desktop-portal-gtk", brew = "", gui = true },
+    # The D-Bus binding of wsl-notify-bridge, WSL's notification server, which
+    # 00-linux/151 sets up too. Everywhere, as there is no WSL-only entry; an
+    # atomic host is never WSL, so it goes without.
+    { name = "python3-dbus-fast", brew = "" },
 
     # =+= SERIAL
     { name = "minicom", brew = "minicom" },

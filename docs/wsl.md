@@ -58,3 +58,15 @@ Linux tools working straight from `/mnt/d` are still far slower than on a Linux 
 ## `/tmp`
 
 Inside an instance, `/tmp` is a tmpfs, mounted by systemd's own `tmp.mount` as on a native Fedora or Ubuntu: it holds at most half the instance's memory and is emptied whenever the instance stops (`wsl --terminate`, `wsl --shutdown`, or WSL idling it out). Anything that must survive that goes in `/var/tmp`. WSL binds the WSLg X11 socket back onto `/tmp/.X11-unix` after the mount (its generated `wslg.service`). Images used to mask `tmp.mount`, which kept `/tmp` on the instance's disk; the system instance's `00-linux/003-wsl-tmp-tmpfs` unmasks it on an instance imported from one of those, and it takes effect at the instance's next boot.
+
+## Notifications
+
+Every Linux desktop notification goes to `org.freedesktop.Notifications` on the session bus, and nothing in WSL serves that name ([`microsoft/WSL#2466`](https://github.com/microsoft/WSL/issues/2466)). So `notify-send`, Chromium, and Claude Code's hooks in WSLg's VS Code (`toastify`, from `notify-hook.sh`) all had their notifications refused. `wsl-notify-bridge` serves the name and shows each notification as a Windows toast:
+
+- **`~/.local/bin/wsl-notify-bridge` owns the name**, in Python with `dbus-fast` (`python3-dbus-fast`). D-Bus starts its unit, `wsl-notify-bridge.service`, at the first notification (`~/.local/share/dbus-1/services/org.freedesktop.Notifications.service`), so nothing enables it.
+- **`~/.local/share/wsl-notify-bridge/toast-host.ps1` is its Windows half:** one Windows PowerShell 5.1, started through interop, which shows the toasts through WinRT and reports each one's clicks, dismissals, and failures back over the same pipe. Windows PowerShell can't subscribe to a WinRT event itself, so a few lines of C#, compiled as the host starts, relay them.
+- **Each instance is an app of its own on Windows:** an AppUserModelID registered for the user, `HKCU\Software\Classes\AppUserModelId\regulad.WslNotifyBridge.<distro>`, named after the instance, so Fedora's and Ubuntu's toasts never meet. The sending program's name is the toast's attribution line.
+- **It supports version 1.3 of the [specification](https://specifications.freedesktop.org/notification/1.3/)** but for icons, body markup, and sounds: actions (a click on the toast is the default action, and up to five others are its buttons), replacement, closing, expiry, urgency, persistence (a toast that times out stays in the notification center), and the `transient`, `resident` and `suppress-sound` hints. The script's header says how each maps to a toast.
+- **`00-linux/151-wsl-desktop-session`** reloads the session bus's service files and restarts the bridge whenever one of its files changes.
+
+[`ultrabig/WslNotifyd`](https://github.com/ultrabig/WslNotifyd) is the one earlier bridge that covers most of the specification. It wasn't taken: it runs on .NET 8, out of support since November 2026, and hasn't changed since March 2025; its Windows half connects back over gRPC on localhost, which needs WSL's `localhostForwarding`; its README says it doesn't support several instances running at once; and nobody packages it.

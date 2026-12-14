@@ -76,6 +76,9 @@ APT_PACKAGES=(
 	# sets it up.
 	xdg-desktop-portal-gtk
 {{- end }}
+	# The D-Bus binding of wsl-notify-bridge, WSL's notification server, which
+	# 00-linux/151 sets up too. Everywhere, as there is no WSL-only list.
+	python3-dbus-fast
 
 	# =+= SERIAL
 	minicom
