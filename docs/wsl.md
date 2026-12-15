@@ -70,3 +70,10 @@ Every Linux desktop notification goes to `org.freedesktop.Notifications` on the 
 - **`00-linux/151-wsl-desktop-session`** reloads the session bus's service files and restarts the bridge whenever one of its files changes.
 
 [`ultrabig/WslNotifyd`](https://github.com/ultrabig/WslNotifyd) is the one earlier bridge that covers most of the specification. It wasn't taken: it runs on .NET 8, out of support since November 2026, and hasn't changed since March 2025; its Windows half connects back over gRPC on localhost, which needs WSL's `localhostForwarding`; its README says it doesn't support several instances running at once; and nobody packages it.
+
+## Taskbar icons
+
+A Wayland window whose app ID contains a dot, such as VS Code's `com.microsoft.VSCode`, shows Tux on the Windows taskbar instead of its own icon, in WSLg 1.0.79 ([`microsoft/wslg#944`](https://github.com/microsoft/wslg/issues/944)). WSLg's Weston gives a Wayland window the icon of the `.desktop` entry that matches its app ID, but it files each entry under only the last dot-separated part of the file's name (`VSCode`), and looks the window up by its whole app ID, so a dotted app ID never matches. No `.desktop` file name can work around it, and a Wayland app has no way to hand WSLg an icon of its own. An X11 window does get its own icon, but VS Code stays a Wayland client (`XDG_SESSION_TYPE` in `.chezmoitemplates/registry-user.reg`) for its scaling. The Start-menu entries WSLg makes from the same `.desktop` files do have their icons.
+
+- [`app_list_key_from_file()`](https://github.com/microsoft/weston-mirror/blob/a7e35fdab455dce5774b43b8aff682f748307e31/rdprail-shell/app-list.c#L652-L678) files the entries.
+- [`shell_surface_set_window_icon()`](https://github.com/microsoft/weston-mirror/blob/a7e35fdab455dce5774b43b8aff682f748307e31/rdprail-shell/shell.c#L378-L472) looks a window up.
