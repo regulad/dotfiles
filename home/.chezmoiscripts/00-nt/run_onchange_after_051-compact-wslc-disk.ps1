@@ -21,9 +21,11 @@ if (-Not ([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdent
 # sparse, so it only grows: ext4 inside discards what it frees, and the VHDX
 # records those blocks as free, but its file keeps their space until something
 # compacts it. Optimize-VHD -Mode Pretrimmed does, from those records alone,
-# without reading the file (as MountDevDrive does for the Dev Drive,
-# 050-dev-drive): on 2026-12-05 it took a disk from 29.12 GB to 6.03 GB in six
-# seconds, after test image builds had filled C:.
+# without reading the file: on 2026-12-05 it took a disk from 29.12 GB to
+# 6.03 GB in six seconds, after test image builds had filled C:. The records
+# exist because wslc attaches the disk to its VM. A disk attached on the host,
+# as the Dev Drive is (050-dev-drive), never records what its file system
+# frees, so no compaction gives that back.
 #
 # It needs the disk detached. A session attaches its disk only while it runs,
 # and one runs only when something runs wslc, after logon, so at boot every
@@ -31,19 +33,38 @@ if (-Not ([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdent
 # opened exclusively first, and Optimize-VHD itself fails rather than compact
 # a disk in use.
 #
+# Optimize-VHD goes through the Virtual Machine Management service, which at
+# boot can still be starting when this task runs: on 2026-12-10, a minute
+# after two boots, it failed with "the object was not found ... Verify that
+# the Virtual Machine Management service on the computer is running". So the
+# task first waits, up to five minutes, for the service's
+# Msvm_ImageManagementService object, the one Optimize-VHD works through.
+#
 # Only the default place: a session's disk moves elsewhere when wslc's
 # settings name a session.storagePath, which none here do.
 #
 # Each boot's result goes to the Application event log, source
 # CompactWSLCDisk, which the task registers: event 1 a compaction and its
-# sizes, 2 one that failed, 3 a disk skipped because it was in use. Windows
+# sizes, 2 one that failed, 3 a disk skipped because it was in use, 4 a boot
+# where the Virtual Machine Management service never came up. Windows
 # PowerShell, which the task runs, has the *-EventLog cmdlets PowerShell 7
 # dropped.
 $BootScript = @'
 $Source = 'CompactWSLCDisk'
 if (-not [Diagnostics.EventLog]::SourceExists($Source)) { New-EventLog -LogName Application -Source $Source }
 
-$Disks = Get-ChildItem -Path 'C:\Users\*\AppData\Local\wslc\sessions\*\storage.vhdx' -File -Force -ErrorAction SilentlyContinue
+$Disks = @(Get-ChildItem -Path 'C:\Users\*\AppData\Local\wslc\sessions\*\storage.vhdx' -File -Force -ErrorAction SilentlyContinue)
+if ($Disks.Count -eq 0) { exit 0 }
+
+$Deadline = (Get-Date).AddMinutes(5)
+while (-not (Get-CimInstance -Namespace root\virtualization\v2 -ClassName Msvm_ImageManagementService -ErrorAction SilentlyContinue)) {
+    if ((Get-Date) -ge $Deadline) {
+        Write-EventLog -LogName Application -Source $Source -EventId 4 -EntryType Warning -Message 'The Virtual Machine Management service did not come up within 5 minutes of the task starting; not compacting'
+        exit 1
+    }
+    Start-Sleep -Seconds 5
+}
+
 foreach ($Disk in $Disks) {
     $Path = $Disk.FullName
     try {

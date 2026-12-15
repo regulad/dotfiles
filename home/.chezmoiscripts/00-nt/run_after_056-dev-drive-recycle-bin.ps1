@@ -6,10 +6,11 @@
 # Every other volume keeps its Recycle Bin.
 #
 # A recycled file is only moved, into D:\$RECYCLE.BIN, so it keeps its space
-# on D: and in the dynamic VHDX on C: until the bin is emptied, and only the
-# next boot's compaction (050's MountDevDrive task) gives that back to C:. A
-# deleted tree of repositories or package data is also hundreds of thousands
-# of files, each moved and recorded on its own.
+# on D: until the bin is emptied, and ReFS can't reuse that space for anything
+# else. Deleted or recycled, nothing gives the space back to C:: the dynamic
+# VHDX on C: keeps its high-water mark (050-dev-drive). A deleted tree of
+# repositories or package data is also hundreds of thousands of files, each
+# moved and recorded on its own.
 #
 # The setting is per user and per volume: NukeOnDelete under
 # HKCU\...\Explorer\BitBucket\Volume\{volume GUID}, the key Explorer keeps for

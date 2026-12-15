@@ -56,74 +56,82 @@ if ($letter -eq 'D' -and -not (Get-Volume -DriveLetter D).FileSystemLabel) {
     Set-Volume -DriveLetter D -NewFileSystemLabel "DevDrive"
 }
 
-# The MountDevDrive task: at every boot, as SYSTEM, compact the VHDX, then
-# mount it at D:, moving any other volume that holds D: to the first free
-# letter from F: on. Not E:, which is the RAM disk's: 216-ram-disk's
-# MountRamDisk task runs at the same boot and moves whatever holds E: aside
-# the same way, so the two never take each other's letter.
+# The MountDevDrive task: at every boot, as SYSTEM, mount the VHDX at D:,
+# moving any other volume that holds D: to the first free letter from F: on.
+# Not E:, which is the RAM disk's: 216-ram-disk's MountRamDisk task runs at
+# the same boot and moves whatever holds E: aside the same way, so the two
+# never take each other's letter.
 #
 # On battery too. A task's defaults are DisallowStartIfOnBatteries and
 # StopIfGoingOnBatteries, both true: a laptop booted unplugged would get no D:,
-# and one unplugged during the compaction would have it stopped short of the
+# and one unplugged at the wrong moment would have it stopped short of the
 # mount.
 #
-# Why compact here. The VHDX is dynamic and only grows: ReFS inside sends TRIM
-# when files are deleted (fsutil behavior query DisableDeleteNotify), and the
-# VHDX records those blocks as free, but its file on C: keeps their space
-# until something compacts it. WSL gives such space back live by making its
-# VHDXs sparse files and attaching them with sparse files allowed, through the
-# Host Compute Service. No supported tool does that for a disk mounted on the
-# host: Mount-VHD, diskpart and Disk Management all refuse a sparse VHDX
-# ("Virtual hard disk files must be uncompressed and unencrypted and must not
-# be sparse"), and getting past that would take an attach harness of our own,
-# around virtdisk flags Microsoft documents by name only. Optimize-VHD is
-# Microsoft's own, supported compaction, but it needs the VHDX detached (or
-# attached read-only), and the Dev Drive is attached read-write from boot to
-# shutdown. Boot, before this task mounts it, is the one time it is not. So
-# space freed on D: comes back at the next boot rather than live: most of the
-# benefit, through Microsoft-tested paths only.
+# Mount-DiskImage, from the Storage module, rather than Hyper-V's Mount-VHD:
+# Hyper-V's cmdlets go through the Virtual Machine Management service, which
+# at boot can still be starting when this task runs. On 2026-12-10 that held
+# D: back to a minute and a half after boot. Mount-DiskImage attaches without
+# it, so the task needs no part of Hyper-V.
 #
-# Pretrimmed is the mode for a detached VHDX: it reclaims the blocks the VHDX
-# already knows are free from those TRIMs (Quick turns into it anyway when the
-# disk is not attached read-only). Full would read the whole file at every boot
-# hunting for zeroed blocks, and the free-space query it adds only understands
-# NTFS, not the ReFS inside.
+# Nothing gives back to C: the space ReFS frees inside the VHDX, as of Windows
+# 11 build 26300 (ReFS 3.14), so the task compacts nothing, as Parker decided.
+# The VHDX is dynamic, and the file grows a 32 MiB block at a time; it can
+# only give back a whole block it has recorded as unmapped or zero. A disk
+# attached on the host, by Mount-VHD or Mount-DiskImage, records neither from
+# the file system inside it, NTFS or ReFS: not the TRIMs ReFS sends as files
+# are deleted, and not a retrim (Optimize-Volume -ReTrim). So Optimize-VHD
+# finds nothing to reclaim in any mode: Pretrimmed and Prezeroed on the
+# detached disk, Quick, Retrim and Full on one attached read-only, where the
+# free-space query of Quick understands only NTFS. All of them were tried on
+# scratch ReFS VHDXs, and earlier versions of this task compacted D: with
+# Pretrimmed at every boot without reclaiming a byte. Optimize Drives' slab
+# consolidation can only grow the file: the slabs it empties stay in the file,
+# and the data it moves can land in slabs the file doesn't hold yet. The file
+# keeps its high-water mark, short of rebuilding the VHDX.
 #
-# The cost is boot time: D: appears once the compaction finishes, so the first
-# boot after a lot was deleted takes longer to mount it. A failed compaction
-# never keeps D: from mounting. Each boot's result goes to the Application
-# event log, source MountDevDrive, which the task registers: event 1 the
-# compaction and its sizes, 2 a compaction that failed. No file: nothing a task
-# writes goes in C:\, where earlier versions kept C:\DevDrive.optimize.log;
-# this script deletes it. Windows PowerShell, which the task runs, has the
-# *-EventLog cmdlets PowerShell 7 dropped.
+# WSL gives such space back live by making its VHDXs sparse files and
+# attaching them with sparse files allowed, through the Host Compute Service.
+# No supported tool does that for a disk mounted on the host: Mount-VHD,
+# diskpart and Disk Management all refuse a sparse VHDX ("Virtual hard disk
+# files must be uncompressed and unencrypted and must not be sparse"), and
+# getting past that would take an attach harness of our own, around virtdisk
+# flags Microsoft documents by name only.
+#
+# Each boot's mount goes to the Application event log, source MountDevDrive,
+# which the task registers: event 3 the mount and how long after boot D:
+# appeared, 4 a mount that failed (1 and 2 were the compaction's). No file:
+# nothing a task writes goes in C:\, where earlier versions kept
+# C:\DevDrive.optimize.log; this script deletes it. Windows PowerShell, which
+# the task runs, has the *-EventLog cmdlets PowerShell 7 dropped.
 #
 # Already attached (the task run by hand mid-session) means there is nothing to
-# compact and nothing to mount; the task leaves it as it is, rather than moving
-# the Dev Drive itself off D: as "the volume holding D:".
+# mount; the task leaves it as it is, rather than moving the Dev Drive itself
+# off D: as "the volume holding D:".
 $BootScript = @'
 $Vhd = 'C:\DevDrive.vhdx'
+$Letter = 'D'
 $Source = 'MountDevDrive'
-if ((Get-DiskImage -ImagePath $Vhd).Attached) { exit 0 }
 if (-not [Diagnostics.EventLog]::SourceExists($Source)) { New-EventLog -LogName Application -Source $Source }
+if (-not (Test-Path -LiteralPath $Vhd)) {
+    Write-EventLog -LogName Application -Source $Source -EventId 4 -EntryType Error -Message "$Vhd does not exist; nothing to mount at ${Letter}:"
+    exit 1
+}
+if ((Get-DiskImage -ImagePath $Vhd).Attached) { exit 0 }
 
-$Before = (Get-Item -LiteralPath $Vhd).Length
-$Started = Get-Date
+$ErrorActionPreference = 'Stop'
 try {
-    Optimize-VHD -Path $Vhd -Mode Pretrimmed -ErrorAction Stop
-    $After = (Get-Item -LiteralPath $Vhd).Length
-    $Line = 'Optimize-VHD -Mode Pretrimmed: {0:N2} GiB -> {1:N2} GiB in {2:N0} s' -f ($Before / 1GB), ($After / 1GB), ((Get-Date) - $Started).TotalSeconds
-    Write-EventLog -LogName Application -Source $Source -EventId 1 -EntryType Information -Message $Line
+    $Free = 70..90 | ForEach-Object { [char]$_ } | Where-Object { -not (Get-Volume -DriveLetter $_ -ErrorAction SilentlyContinue) } | Select-Object -First 1
+    $Taken = Get-CimInstance Win32_Volume -Filter "DriveLetter='${Letter}:'"
+    if ($Taken) { Set-CimInstance -InputObject $Taken -Property @{ DriveLetter = "${Free}:" } }
+    $Partition = Mount-DiskImage -ImagePath $Vhd -PassThru | Get-Disk | Get-Partition | Where-Object { $_.Type -ne 'Reserved' }
+    if ($Partition.DriveLetter -ne $Letter) { $Partition | Set-Partition -NewDriveLetter $Letter }
+    $Uptime = (Get-Date) - (Get-CimInstance Win32_OperatingSystem).LastBootUpTime
+    Write-EventLog -LogName Application -Source $Source -EventId 3 -EntryType Information -Message ('Mounted {0} at {1}:, {2:N0} s after boot' -f $Vhd, $Letter, $Uptime.TotalSeconds)
 }
 catch {
-    Write-EventLog -LogName Application -Source $Source -EventId 2 -EntryType Warning -Message "Optimize-VHD failed, mounting anyway: $_"
+    Write-EventLog -LogName Application -Source $Source -EventId 4 -EntryType Error -Message "Mounting $Vhd at ${Letter}: failed: $_ ($($_.FullyQualifiedErrorId))"
+    exit 1
 }
-
-$Free = 70..90 | ForEach-Object { [char]$_ } | Where-Object { -not (Get-Volume -DriveLetter $_ -ErrorAction SilentlyContinue) } | Select-Object -First 1
-$Taken = Get-CimInstance Win32_Volume -Filter "DriveLetter='D:'"
-if ($Taken) { Set-CimInstance -InputObject $Taken -Property @{ DriveLetter = "${Free}:" } }
-$Partition = Mount-VHD -Path $Vhd -PassThru | Get-Disk | Get-Partition | Where-Object { $_.Type -ne 'Reserved' }
-if ($Partition.DriveLetter -ne 'D') { $Partition | Set-Partition -NewDriveLetter D }
 '@
 
 # Encoded rather than inline -Command, so the script needs no escaping and the
