@@ -126,6 +126,12 @@ en-US = [
   "WSLg",           # WSL's support for Linux GUI apps, as in "WSLg's VS Code"
   "WinRT",          # the Windows Runtime, the API that shows toasts among much else
   "AppUserModelID", # the identity Windows knows an app by, in its toasts and taskbar
+  # Storage (2026-12-15, from docs/dev-drive.md):
+  "ReFS",        # Microsoft's Resilient File System, which a Dev Drive is formatted with
+  "TiB",         # tebibyte, 2^40 bytes, beside GiB and MiB
+  "TRIMs",       # plural of TRIM, the command that tells a drive which blocks are free
+  "WinRE",       # the Windows Recovery Environment, and its partition
+  "deallocated", # of a drive's blocks, freed by a TRIM or an unmap
   # Names in the hookscripts' identifiers that Codebook flagged (IS_WSL,
   # HOMEBREW_PREFIX, CHEZMOI_*; 2026-12-04). LanguageTool knows all three
   # already; Codebook takes this list as its own (.chezmoitemplates/
