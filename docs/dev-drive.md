@@ -11,8 +11,6 @@ What follows holds for Windows 11 build 26300 with ReFS 3.14, measured on a mach
 - **Block cloning:** a copy within the volume shares clusters instead of copying them (Windows 11 24H2 and later).
 - **No 8.3 short names,** which ReFS doesn't create.
 
-On `C:`, the nearest thing to performance mode is a [contextual exclusion](https://learn.microsoft.com/defender-endpoint/microsoft-defender-antivirus-exclusions-overview#contextual-exclusions) with `ScanTrigger:OnAccess`. That isn't the same: files there aren't scanned on access at all, and only a full scan would reach them later.
-
 ## The dynamic VHDX's shortcomings
 
 - **The file only grows.** A dynamic VHDX allocates its file a 32 MiB block at a time, and nothing gives a block back (next item). The file stays at its high-water mark: 219.91 GiB for 114 GiB of data on the machine above. That mark is bounded only by the virtual size of 1 TiB, which is larger than `C:`.
@@ -21,11 +19,35 @@ On `C:`, the nearest thing to performance mode is a [contextual exclusion](https
 - **Optimize Drives can only make it bigger.** Its slab consolidation moves data into slabs the file may not hold yet, and the slabs it empties stay in the file. A retrim of `D:` changes nothing on `C:`.
 - **It can't be made smaller or fixed in place.** `Resize-VHD` shrinks a VHDX only down to its minimum size, which is the whole 1 TiB, because the partition fills the disk and [ReFS volumes can't shrink](https://learn.microsoft.com/windows-server/storage/refs/refs-overview#feature-comparison). `Convert-VHD -VHDType Fixed` copies into a new file of the full virtual size. Any smaller, or fixed, Dev Drive is a new one, with its files copied across.
 
-## What does pass TRIM
+## The alternatives and their tradeoffs
 
-- **A fixed-size VHDX, attached on the host the same way, passes its TRIMs down** as [file-level trims](https://learn.microsoft.com/windows-hardware/drivers/ifs/fsctl-file-level-trim). That is the mechanism Microsoft describes as letting "a virtual disk file ... remain allocated at a fixed size while trimming physical storage." This was measured with NTFS inside a 4 GiB fixed VHDX: the TRIMs of deleting 1 GiB of files, and of a retrim, each reached `C:`. Its file is allocated in full when it's created, so its size is fixed rather than growing, and it sits inside `C:`'s BitLocker like the dynamic one.
-- **A fixed VHD (the older format) sent no file-level trims.** Microsoft's [thin provisioning page](https://learn.microsoft.com/windows-hardware/drivers/storage/thin-provisioning#storage-space-reclamation-using-the-unmap-command) says a VHD sends DSM TRIM straight to the device, which NTFS's counters wouldn't count.
-- **A Dev Drive on its own partition** has ReFS send its TRIMs to the drive directly, with no file in between. It takes space shrunk from `C:`. BitLocker has to be turned on for it separately; it can unlock automatically because `C:` is BitLocker-protected. On a disk laid out like this one, it would sit between `C:` and the WinRE partition.
+| Option | TRIM reaches the SSD | Space it takes on `C:` | Its size afterward | BitLocker | Defender's performance mode |
+| --- | --- | --- | --- | --- | --- |
+| Dynamic VHDX (today) | No | As much as it has ever held | Grows to the virtual size, never shrinks | Through `C:` | Yes |
+| Fixed VHDX | Yes, as file-level trims | All of it, from creation | Fixed: can be grown, never shrunk | Through `C:` | Yes |
+| Partition | Yes, from ReFS directly | All of it, shrunk out of `C:` | Fixed: can grow only into free space after it, never shrink | A separate one | Yes |
+| No Dev Drive | Yes, from NTFS | What the files use | Shares `C:` | `C:`'s | No |
+
+- **A fixed VHDX:**
+  - **TRIM:** attached on the host the same way, it passes its TRIMs down as [file-level trims](https://learn.microsoft.com/windows-hardware/drivers/ifs/fsctl-file-level-trim). That is the mechanism Microsoft describes as letting "a virtual disk file ... remain allocated at a fixed size while trimming physical storage." This was measured with NTFS inside a 4 GiB fixed VHDX: the TRIMs of deleting 1 GiB of files, and of a retrim, each reached `C:`.
+  - **Speed:** Microsoft calls fixed the VHD kind with [the lowest CPU overhead](https://learn.microsoft.com/windows-server/administration/performance-tuning/role/hyper-v-server/storage-io-performance#virtual-files); a partition is faster still.
+  - **Growing it:** `Resize-VHD`, then extending the ReFS volume.
+  - **Switching takes a new VHDX and a copy of the files** (previous section). The new file needs its whole size free while the old one still holds its space: on the machine above, 131 GiB was free while the old file held 220 GiB, so data would have to be staged elsewhere and the old file deleted first.
+  - **A copy loses hard links.** Symbolic links and junctions stay links only with `robocopy /SL /SJ`, and the per-folder case sensitivity WSL sets isn't copied.
+  - **A CI runner** has to have that much room on its `C:` too.
+  - **The older VHD format sent no file-level trims.** Microsoft's [thin provisioning page](https://learn.microsoft.com/windows-hardware/drivers/storage/thin-provisioning#storage-space-reclamation-using-the-unmap-command) says a VHD sends DSM TRIM straight to the device, which NTFS's counters wouldn't count.
+- **A partition:**
+  - **TRIM:** ReFS's TRIMs go to the drive itself, with no file in between. A retrim of today's Dev Drive shows ReFS sending them, though Microsoft's ReFS feature table footnotes `Trim/Unmap` as "Storage Spaces only."
+  - **Speed:** Microsoft says a partition is generally faster than a VHD. `MountDevDrive` isn't needed, since a partition mounts and keeps its letter by itself.
+  - **Space** comes from shrinking `C:`, which unmovable files there can limit.
+  - **WinRE:** on a disk laid out like this one, the partition sits between `C:` and the WinRE partition, where Microsoft's procedure for growing WinRE expects free space. Growing WinRE then means making a new recovery partition elsewhere.
+  - **BitLocker** has to be turned on for it separately. It can unlock automatically because `C:` is BitLocker-protected, and its recovery key is one more to keep.
+- **No Dev Drive, everything on `C:`:**
+  - **Scanning:** Defender scans on access, synchronously. The nearest thing to performance mode is a [contextual exclusion](https://learn.microsoft.com/defender-endpoint/microsoft-defender-antivirus-exclusions-overview#contextual-exclusions) with `ScanTrigger:OnAccess`, which isn't the same: files there aren't scanned on access at all, and only a full scan would reach them later.
+  - **Block cloning goes,** along with the filter allow-list. `pnpm` and `uv` fall back to hard links, which NTFS has.
+  - **8.3 short names:** `C:` creates them. `fsutil 8dot3name set C: 1` stops that for new names; existing ones stay.
+  - **Last-access updates:** `C:` updates last-access times (`fsutil behavior query disablelastaccess` reports 2, system managed and enabled). `fsutil behavior set disablelastaccess 1` turns them off for every NTFS volume. Storage Sense's cleanup of the Downloads folder goes by last access.
+  - **WSL:** its `metadata` mount option works on NTFS, where [Microsoft says ReFS doesn't support it](https://learn.microsoft.com/windows/dev-drive/#does-dev-drive-work-with-wsl-project-files).
 
 ## Checking it
 
