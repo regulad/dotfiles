@@ -33,8 +33,16 @@ fi
 # Re-reads environment.d as well, for the services started from here on.
 systemctl --user daemon-reload
 # dbus-broker reads its service files only when it starts or is told to, so a
-# notification sent before the instance's next boot would find no server.
-busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus ReloadConfig
+# notification sent before the instance's next boot would find no server. A
+# session with no user bus has nothing to tell, and its bus reads them when it
+# starts: the WSL image's packaging chroot, where systemctl --user reaches
+# systemd through its private socket but busctl --user finds no bus, and where
+# the reload failed every package-wsl job from 4449384 on.
+if busctl --user status >/dev/null 2>&1; then
+	busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus ReloadConfig
+else
+	echo "notice: no user bus to reload; it reads the notification server's service file when it starts" >&2
+fi
 
 systemctl --user enable wslg-session.target wsl-color-scheme.service
 systemctl --user start wslg-session.target
