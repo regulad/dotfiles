@@ -4,6 +4,14 @@ setlocal enabledelayedexpansion
 REM The crates are .chezmoidata/cargo-tools.toml, shared with the unix
 REM scripts (.chezmoitemplates/rust-tooling.sh).
 
+REM The machine CARGO_HOME (registry-system.reg), read from the registry where
+REM this process lacks it, as 104-rustup reads it: on a first apply this chezmoi
+REM predates 000-registry's import, which reaches only processes started after
+REM it. Without it this fell back to ~\.cargo\bin, which 060-dev-caches had
+REM emptied into CARGO_HOME, and cargo resolved nowhere (every CI run from
+REM 9534585 on).
+if not defined CARGO_HOME for /f "delims=" %%i in ('powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "[Environment]::GetEnvironmentVariable('CARGO_HOME','Machine')"') do set "CARGO_HOME=%%i"
+
 if defined CARGO_HOME (
     set "CARGO_BIN=%CARGO_HOME%\bin"
 ) else (
