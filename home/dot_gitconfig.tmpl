@@ -72,6 +72,15 @@
 	sshCommand = "\"C:\\Windows\\System32\\OpenSSH\\ssh.exe\""
 {{- end }}
 {{- if eq .chezmoi.os "windows" }}
+	# A tracked symlink checks out as a symlink, as it does on macOS and Linux,
+	# not as a file holding its target's path, which is scoop's git's default
+	# (its etc/gitconfig). Creating one unelevated takes Developer Mode, which
+	# registry-system.reg turns on on every Windows host. A repository whose
+	# own config says false, as `git init` writes where creating a symlink
+	# failed, keeps that.
+	symlinks = true
+{{- end }}
+{{- if eq .chezmoi.os "windows" }}
 # Git for Windows verifies HTTPS with Windows' own chain engine instead of
 # OpenSSL and the ca-bundle.crt it ships. That bundle went on trusting emSign
 # ECC Root CA - G3 after the eMudhra misissuance (October 2026), while Windows
