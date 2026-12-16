@@ -70,6 +70,8 @@ $WingetPackages = @(
 {{- if not .useHeadless }}
     'uvncbvba.UltraVNC'
     'Posit.RStudio'
+    # RStudio runs on an R it doesn't install itself.
+    'RProject.R'
     'NirSoft.ShellExView'
     'NirSoft.USBDeview'
     'UrBackup.UrBackup.Client'
@@ -86,8 +88,10 @@ $WingetPackages = @(
     'Bitwarden.Bitwarden'
     'Jellyfin.JellyfinMediaPlayer'
     'Anthropic.Claude'
+    'OpenAI.ChatGPT'
     'WinSCP.WinSCP'
     'MHNexus.HxD'
+    'Microsoft.WinDbg'
     'VideoLAN.VLC'
     'Prusa3D.PrusaSlicer'
     'PuTTY.PuTTY'
@@ -100,10 +104,11 @@ $WingetPackages = @(
     'Mozilla.Firefox'
     'dotPDN.PaintDotNet'
     'GlavSoft.TightVNC'
-    'Autodesk.Fusion360'
+    'Autodesk.Fusion'
     'Wakatime.DesktopWakatime'
     'Logitech.GHUB'
     'Adobe.Acrobat.Reader.64-bit'
+    'TheDocumentFoundation.LibreOffice'
     'Audacity.Audacity'
     'CrystalDewWorld.CrystalDiskInfo'
     'CrystalDewWorld.CrystalDiskMark'
@@ -111,7 +116,11 @@ $WingetPackages = @(
     'Notepad++.Notepad++'
     'Meta.Oculus'
     'Parsec.Parsec'
+    # Parsec's virtual display, for streaming a desktop no monitor shows.
+    'Parsec.ParsecVDD'
     'winaero.tweaker'
+    'Microsoft.PowerToys'
+    'ArminOsaj.AutoDarkMode'
     'Nextcloud.NextcloudDesktop'
     'calibre.calibre'
     'Google.GoogleDrive'
@@ -122,12 +131,16 @@ $WingetPackages = @(
     'HandBrake.HandBrake'
     'LIGHTNINGUK.ImgBurn'
     'OBSProject.OBSStudio'
+    'exeldro.OBSAudioMonitor'
     'Libretro.RetroArch'
     'Valve.Steam'
     'eliboa.TegraRcmGUI'
+    # The Switch's USB installer and RCM loader, beside TegraRcmGUI.
+    'developersu.ns-usbloader'
     'KDE.Kdenlive'
     'EpicGames.EpicGamesLauncher'
     'TexasInstruments.TIConnect'
+    'Apple.iTunes'
     '9PKTQ5699M62' # iCloud
     '9PC3H3V7Q9CH' # Rufus
 {{- end }}
