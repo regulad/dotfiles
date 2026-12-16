@@ -178,6 +178,14 @@ REM "cmake  4.x", for make.
        stays a user package. Native x64 only: the driver has no ARM64 build and
        cannot run translated, so .nativeArch too, the gate .chezmoiignore.tmpl
        puts on 216. A template comment, as above. */}}
+{{- /* vb-cable is the regulad bucket's VB-CABLE, VB-Audio's virtual audio
+       cable, which winget has no package for. Its manifest runs upstream's
+       setup in an elevated Windows PowerShell of its own, one UAC prompt, so
+       it stays a user package; it leaves a device already on its driver
+       alone, without the prompt. It carries sound between desktop apps, so
+       useHeadless leaves it out, as it does the GUI apps. Native x64 only, as
+       aim-toolkit: the driver pack's one setup is x64. A template comment, as
+       above. */}}
 set user_packages=^
 maven ^
 tesseract ^
@@ -253,6 +261,9 @@ ghidra ^
 {{- end }}
 {{- if and (eq .chezmoi.arch "amd64") .nativeArch }}
 aim-toolkit ^
+{{- end }}
+{{- if and (not .useHeadless) (eq .chezmoi.arch "amd64") .nativeArch }}
+vb-cable ^
 {{- end }}
 less ^
 imagemagick ^
