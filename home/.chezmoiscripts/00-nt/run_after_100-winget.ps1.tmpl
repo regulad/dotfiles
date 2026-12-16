@@ -92,6 +92,15 @@ $WingetPackages = @(
     'WinSCP.WinSCP'
     'MHNexus.HxD'
     'Microsoft.WinDbg'
+    # The ADK's deployment tools and Windows PE, for building install and
+    # recovery media. Not with the SDKs above: the two take about 3.5 GB, most
+    # of it Windows PE, which headless hosts and the CI runner do without. The
+    # add-on's manifest depends on an ADK of at least its own version, so the
+    # ADK comes first. Each upgrade uninstalls the version before it
+    # (UpgradeBehavior: uninstallPrevious); a newer add-on will not install
+    # beside an older one it did not upgrade.
+    'Microsoft.WindowsADK'
+    'Microsoft.WindowsADK.WinPEAddon'
     'VideoLAN.VLC'
     'Prusa3D.PrusaSlicer'
     'PuTTY.PuTTY'
@@ -100,6 +109,8 @@ $WingetPackages = @(
     'VB-Audio.Voicemeeter.Potato'
     # Discord stable, with Vencord injected into it by 600-vencord.
     'Discord.Discord'
+    # Discord's public test build, beside stable.
+    'Discord.Discord.PTB'
     'Microsoft.VisualStudioCode'
     'Mozilla.Firefox'
     'dotPDN.PaintDotNet'
@@ -118,6 +129,9 @@ $WingetPackages = @(
     'Parsec.Parsec'
     # Parsec's virtual display, for streaming a desktop no monitor shows.
     'Parsec.ParsecVDD'
+    # One keyboard and mouse across machines (Barrier's successor). Its
+    # manifest depends on Apple.Bonjour, for finding the other machines.
+    'input-leap.input-leap'
     'winaero.tweaker'
     'Microsoft.PowerToys'
     'ArminOsaj.AutoDarkMode'
@@ -133,6 +147,9 @@ $WingetPackages = @(
     'OBSProject.OBSStudio'
     'exeldro.OBSAudioMonitor'
     'Libretro.RetroArch'
+    # Azahar, the 3DS emulator, as its MSYS2 build, the one installed here.
+    # AzaharEmu.Azahar is the MSVC build.
+    'AzaharEmu.Azahar.MSYS2'
     'Valve.Steam'
     'eliboa.TegraRcmGUI'
     # The Switch's USB installer and RCM loader, beside TegraRcmGUI.
