@@ -22,8 +22,9 @@
 #            left behind go too (Remove-StaleShims).
 #   Id       the winget package ID, or the scoop app name.
 #   Why      what replaced it, for the notice.
-#   Elevate  uninstall through sudo: a per-machine MSI, which a --silent
-#            uninstall cannot elevate by itself. One UAC prompt each.
+#   Elevate  uninstall through sudo: a per-machine install, such as an MSI,
+#            which a --silent uninstall cannot elevate by itself. One UAC
+#            prompt each.
 #   Close    processes to close first, whose files the uninstaller would
 #            otherwise fail to remove.
 #   Refuse   processes that block the uninstall instead: closing them would
@@ -119,6 +120,25 @@ $Retired = @(
         Why         = "rustup's stable toolchain replaces it, with both Windows targets"
         Requires    = "$([Environment]::GetEnvironmentVariable('CARGO_HOME', 'Machine'))\bin\rustup.exe"
         RequiresWhy = '104-rustup installs rustup there'
+    }
+    @{
+        Manager     = 'winget'
+        Id          = 'Git.Git'
+        # Git for Windows, machine-wide: its Program Files\Git\cmd on the
+        # machine PATH came before scoop's git, the one dot_gitconfig.tmpl
+        # configures.
+        Why         = "scoop's git replaces it; it came in as Swift.Toolchain's dependency, which 100-winget skips now"
+        # A per-machine Inno Setup install.
+        Elevate     = $true
+        Requires    = Join-Path $env:USERPROFILE 'scoop\apps\git\current\cmd\git.exe'
+        RequiresWhy = "the README's install puts scoop's git there before the first apply"
+    }
+    @{
+        Manager = 'winget'
+        Id      = 'DenoLand.Deno'
+        # A portable package that registered no command, so nothing on PATH
+        # was it.
+        Why     = "scoop's deno (200-scoop-install) is the one on PATH"
     }
 )
 

@@ -174,6 +174,24 @@ $InstallerOverrides = @{
     'EclipseAdoptium.Temurin.8.JDK'  = $OlderTemurin
 }
 
+# Packages installed without their manifests' dependencies, on install and
+# upgrade alike. winget's --skip-dependencies skips all of a package's
+# dependencies, so only a package whose every dependency comes from elsewhere
+# here belongs in this list. Each value names what is skipped.
+#
+# Swift's one dependency is Git for Windows (Git.Git), installed machine-wide.
+# Its Program Files\Git\cmd on the machine PATH would come before scoop's git,
+# the one this repo configures (dot_gitconfig.tmpl's $onWindowsScoop) and the
+# README installs before the first apply. SwiftPM runs whichever git is on
+# PATH. 105-retired-packages uninstalls a Git.Git that is already there.
+#
+# OpenAI.Codex is not on the list: it depends on winget's ripgrep and on
+# Microsoft.VCRedist.2015+.x64, which nothing else here installs. Its ripgrep
+# stays beside scoop's, which comes before it on PATH.
+$SkippedDependencies = @{
+    'Swift.Toolchain' = 'Git.Git'
+}
+
 $Uninstall = 'Software\Microsoft\Windows\CurrentVersion\Uninstall'
 $LinkDirs = @(
     (Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links')
@@ -262,11 +280,12 @@ foreach ($Package in $WingetPackages) {
     # sources stops on the agreement prompt, and here its output is discarded,
     # so it would sit there unseen. --disable-interactivity makes any other
     # prompt fail instead of wait.
-    $Override = @(if ($InstallerOverrides.ContainsKey($Package)) { '--override', $InstallerOverrides[$Package] })
+    $Options = @(if ($InstallerOverrides.ContainsKey($Package)) { '--override', $InstallerOverrides[$Package] })
+    $Options += @(if ($SkippedDependencies.ContainsKey($Package)) { '--skip-dependencies' })
     & winget list --id $Package --exact --accept-source-agreements --disable-interactivity *> $null
     if ($LASTEXITCODE -ne 0) {
         Write-Host "debug: winget installing $Package..."
-        & winget install --id $Package --silent --accept-source-agreements --accept-package-agreements --disable-interactivity @Override
+        & winget install --id $Package --silent --accept-source-agreements --accept-package-agreements --disable-interactivity @Options
         continue
     }
 
@@ -282,5 +301,5 @@ foreach ($Package in $WingetPackages) {
     }
 
     Write-Host "debug: winget updating $Package..."
-    & winget upgrade --id $Package --silent --accept-source-agreements --accept-package-agreements --disable-interactivity @Override
+    & winget upgrade --id $Package --silent --accept-source-agreements --accept-package-agreements --disable-interactivity @Options
 }

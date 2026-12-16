@@ -61,7 +61,7 @@ Remember to define the package in the correct hookscript under `.chezmoiscripts/
 
 ### Retiring a Windows package
 
-Taking a package out of `00-nt/100-winget`'s or `00-nt/200-scoop-install`'s list stops new installs, but it never uninstalls the package from a machine that already has it. To remove it there too, add an entry to the `$Retired` table in `00-nt/105-retired-packages`. That script re-runs whenever its text changes and skips anything not installed. An entry can close processes first, refuse while others run, wait for a replacement to be in place, uninstall through `sudo` (one UAC prompt, for a per-machine MSI), and name user data it leaves behind. The script's header documents each field.
+Taking a package out of `00-nt/100-winget`'s or `00-nt/200-scoop-install`'s list stops new installs, but it never uninstalls the package from a machine that already has it. To remove it there too, add an entry to the `$Retired` table in `00-nt/105-retired-packages`. That script re-runs whenever its text changes and skips anything not installed. An entry can close processes first, refuse while others run, wait for a replacement to be in place, uninstall through `sudo` (one UAC prompt, for a per-machine install such as an MSI), and name user data it leaves behind. The script's header documents each field.
 
 ### Phi Silica
 
