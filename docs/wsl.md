@@ -2,6 +2,8 @@
 
 Three Windows-side helpers in `~/.local/bin`, exposed to `cmd` by doskey macros in `.doskey.mac`, which run them under pwsh by full path, since `cmd` can't run a `.ps1` by name. At a PowerShell prompt, `~/.local/bin` on the user `PATH` (`00-nt/066-local-bin-path`) runs them directly, in that prompt's own PowerShell, so they work under Windows PowerShell 5.1 as well as pwsh 7.
 
+When WSL's service is stuck, every `wsl.exe` command that needs it waits forever without a word, and `wsl --version`, which doesn't need it, still answers. So the helpers, `wslpersist` and `00-nt/105-retired-packages` give `wsl --list` 60 s to answer, through the `.chezmoitemplates/wsl-distributions.ps1` partial. When it doesn't answer, they fail, saying to run `wsl --shutdown --force`, WSL's own way to end its VM while an operation is in progress, which its help warns can lose data, and to restart Windows if that hangs too. Killing `wslservice` instead gets `wsl.exe` answering again, but leaves the old VM running with its disks attached: attaching `wslpersist.vhdx` then fails with `ERROR_SHARING_VIOLATION`. On 2026-12-16, `hcsdiag kill` hung on that VM too, and only a restart of Windows freed it.
+
 `wsl-deploy [fedora|ubuntu]` installs the newest built image as `regulad-<flavor>`:
 
 ```console

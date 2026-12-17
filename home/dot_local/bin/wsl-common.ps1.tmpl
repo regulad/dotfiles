@@ -1,0 +1,7 @@
+# Functions the WSL helpers share, dot-sourced from beside them by
+# wsl-deploy.ps1, wsl-enter.ps1 and wsl-update.ps1. Those three are not
+# templates (wsl-update.ps1 holds chezmoi template syntax of its own), so this
+# file carries .chezmoitemplates' copy to them. It defines functions and does
+# nothing else.
+
+{{ template "wsl-distributions.ps1" . }}

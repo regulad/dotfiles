@@ -84,6 +84,9 @@ function Assert-NativeSuccess {
     if ($LASTEXITCODE -ne 0) { throw "$What failed with exit code $LASTEXITCODE" }
 }
 
+# Get-WslDistribution, which gives up on a stuck WSL service with an error.
+. (Join-Path $PSScriptRoot 'wsl-common.ps1')
+
 # --- preflight -------------------------------------------------------------
 
 if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
@@ -160,7 +163,7 @@ function Get-InstalledCommit {
     return $null
 }
 
-$installedAlready = (wsl.exe --list --quiet) -contains $distroName
+$installedAlready = (Get-WslDistribution) -contains $distroName
 
 if ($installedAlready) {
     $installedCommit = Get-InstalledCommit
@@ -401,7 +404,7 @@ try {
     # trusting the lookup from before the download, which takes long enough for
     # the instance to have been removed by hand in the meantime; and only an
     # instance the user was asked about above is ever unregistered.
-    if ($installedAlready -and ((wsl.exe --list --quiet) -contains $distroName)) {
+    if ($installedAlready -and ((Get-WslDistribution) -contains $distroName)) {
         Write-Step "unregistering $distroName"
         wsl.exe --unregister $distroName
         Assert-NativeSuccess "wsl --unregister $distroName"

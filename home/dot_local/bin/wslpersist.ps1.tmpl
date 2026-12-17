@@ -79,6 +79,8 @@ function Invoke-WslHost {
     if ($LASTEXITCODE -ne 0 -and -not $AllowFailure) { throw "$What failed with exit code ${LASTEXITCODE}: $out" }
 }
 
+{{ template "wsl-distributions.ps1" . }}
+
 $Name = '{{ .wslpersist.name }}'
 $Type = '{{ .wslpersist.type }}'
 $Options = '{{ .wslpersist.options }}'
@@ -86,7 +88,7 @@ $Vhd = Join-Path $env:LOCALAPPDATA "$Name.vhdx"
 $MountPoint = "/mnt/wsl/$Name"
 $Size = 1TB
 
-if ((wsl.exe --list --quiet) -notcontains $Distro) {
+if ((Get-WslDistribution) -notcontains $Distro) {
     throw "'$Distro' is not a registered WSL distribution"
 }
 

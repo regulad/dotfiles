@@ -50,6 +50,9 @@ $env:WSL_UTF8 = '1'
 
 function Write-Note { param([string]$Message) Write-Host "    $Message" -ForegroundColor DarkGray }
 
+# Get-WslDistribution, which gives up on a stuck WSL service with an error.
+. (Join-Path $PSScriptRoot 'wsl-common.ps1')
+
 $distroName = "regulad-$Flavor"
 
 # --- preflight -------------------------------------------------------------
@@ -59,7 +62,7 @@ if ($LASTEXITCODE -ne 0) {
     throw "WSL is not installed. Run .chezmoiscripts/00-nt/run_once_after_110-wsl-install.cmd, or 'wsl --install --no-distribution'."
 }
 
-if ((wsl.exe --list --quiet) -notcontains $distroName) {
+if ((Get-WslDistribution) -notcontains $distroName) {
     throw "'$distroName' is not installed. Deploy it first:  wsl-deploy $Flavor"
 }
 

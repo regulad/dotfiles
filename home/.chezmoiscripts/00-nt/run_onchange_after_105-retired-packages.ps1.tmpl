@@ -154,6 +154,8 @@ function Wait-Until {
     }
 }
 
+{{ template "wsl-distributions.ps1" . }}
+
 # `scoop list <name>` is a substring query (`act` lists actionlint too), hence
 # the anchored match on the name column; any version, since some are not
 # numbers (telnet's is msys-inetutils-1.7-1). scoop is a .ps1 shim that sets no
@@ -320,13 +322,21 @@ else {
 # 2. Its WSL distros. The uninstaller normally unregisters them; this catches
 #    the ones it leaves (docker-desktop-data is the pre-4.30 layout). wsl.exe
 #    writes UTF-16 unless WSL_UTF8 is exactly 1, which garbles the names for
-#    -contains under both PowerShell hosts.
+#    -contains under both PowerShell hosts. A stuck WSL service fails this step
+#    rather than hanging the apply, and the next apply tries it again.
 $env:WSL_UTF8 = '1'
 if ($DockerLeft) {
     Write-Host 'warning: leaving the docker-desktop WSL distros and per-user data alone while Docker Desktop is installed'
 }
 elseif (Get-Command wsl.exe -ErrorAction SilentlyContinue) {
-    $Distros = @(& wsl.exe --list --quiet 2>$null | ForEach-Object { $_.Trim() })
+    try {
+        $Distros = @(Get-WslDistribution)
+    }
+    catch {
+        Write-Host "error: $($_.Exception.Message)"
+        $Distros = @()
+        $Failed++
+    }
     foreach ($Distro in @('docker-desktop', 'docker-desktop-data')) {
         if ($Distros -contains $Distro) {
             Write-Host "notice: unregistering the $Distro WSL distro"
