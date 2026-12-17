@@ -41,3 +41,18 @@
 ;   https://github.com/microsoft/weston-mirror/blob/7fbf69314f8a74450c265650232f66f59a4e0630/compositor/main.c#L2852-L2884
 ;   https://github.com/microsoft/weston-mirror/blob/7fbf69314f8a74450c265650232f66f59a4e0630/libweston/backend-rdp/rdpdisp.c#L44-L68
 WESTON_RDP_FRACTIONAL_HI_DPI_SCALING_ROUNDUP=true
+;
+; Snapping. Win+Arrow and Snap Assist snap Linux windows: Windows resizes the
+; client's window and the client asks Weston to follow, which Weston does while
+; WESTON_RDP_WINDOW_SNAP_ARRANGE is on, as it is by default. Dragging a Linux
+; window to an edge or a corner does not snap it, since Weston moves the window
+; itself and Windows never sees the drag.
+;   https://github.com/microsoft/weston-mirror/blob/7fbf69314f8a74450c265650232f66f59a4e0630/compositor/main.c#L2888
+;   https://github.com/microsoft/weston-mirror/blob/7fbf69314f8a74450c265650232f66f59a4e0630/libweston/backend-rdp/rdprail.c#L323-L386
+; Not WESTON_RDPRAIL_SHELL_LOCAL_MOVE: it has Weston hand each title-bar drag
+; to the client's own move loop, which Windows could snap, but msrdc 1.2.7391
+; (WSLg 1.0.79) ignores the hand-off, so the drag stays Weston's and nothing
+; changes. Snap Assist works the same with it off. Drag-to-snap waits on msrdc:
+; microsoft/wslg#22.
+;   https://github.com/microsoft/weston-mirror/blob/7fbf69314f8a74450c265650232f66f59a4e0630/rdprail-shell/shell.c#L582-L595
+;   https://github.com/microsoft/wslg/issues/22
