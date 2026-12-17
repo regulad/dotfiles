@@ -22,11 +22,13 @@
     After importing, offers to make the new instance the default distribution.
 
 .NOTES
-    Reachable as `wsl-deploy` in cmd via the doskey macro in .doskey.mac.
-    ~/.local/bin is only put on PATH by .commonprofile, which is POSIX shells
-    only, so the macro invokes it by full path the same way c3/t3 do. Note
-    that .doskey.mac cannot carry a comment saying so -- doskey macro files
-    have no comment syntax, and REM is not one.
+    Reachable as `wsl-deploy` in cmd via the doskey macro in .doskey.mac,
+    which runs it under pwsh by full path, the same way c3/t3 do: cmd cannot
+    run a .ps1 by name. At a PowerShell prompt, ~/.local/bin on the user PATH
+    (00-nt/066-local-bin-path) runs it directly, in that prompt's own
+    PowerShell, so it has to work under Windows PowerShell 5.1 as well as
+    pwsh 7. Note that .doskey.mac cannot carry a comment saying so -- doskey
+    macro files have no comment syntax, and REM is not one.
 
 .EXAMPLE
     wsl-deploy                 # newest ubuntu image for this architecture
@@ -249,6 +251,13 @@ function Invoke-GhDownloadWithProgress {
     )
 
     $proc = Start-Process gh -ArgumentList $GhArgs -PassThru -NoNewWindow
+    # Touching Handle keeps ExitCode readable after the process exits, as in
+    # pyghidra-mcp-server.ps1. Windows PowerShell 5.1, which runs this when
+    # `wsl-deploy` is typed at its prompt (~/.local/bin is on PATH), hands back
+    # a Process object that holds no handle, and its ExitCode then reads $null:
+    # a 12.93 GB download that succeeded failed the deploy as "exit code ".
+    # pwsh 7.6's Start-Process takes the handle itself.
+    $null = $proc.Handle
     $started = Get-Date
     $lastBytes = 0L
     $lastTime = $started

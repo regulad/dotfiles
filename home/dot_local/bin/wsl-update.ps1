@@ -25,9 +25,10 @@
     changes on the Windows side are left out, with a note.
 
 .NOTES
-    Reachable as `wsl-update` in cmd via the doskey macro in .doskey.mac, which
-    invokes it by full path for the same reason wsl-deploy does: ~/.local/bin is
-    only put on PATH by .commonprofile, which is POSIX shells only.
+    Reachable as `wsl-update` in cmd via the doskey macro in .doskey.mac, and
+    at a PowerShell prompt through ~/.local/bin on the user PATH, in that
+    prompt's own PowerShell, Windows PowerShell 5.1 included, as wsl-deploy's
+    notes say.
 
 .EXAMPLE
     wsl-update                    # ubuntu: patch to HEAD, then a full apply

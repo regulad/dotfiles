@@ -1,6 +1,6 @@
 # WSL: `wsl-deploy`, `wsl-enter` and `wsl-update`
 
-Three Windows-side helpers in `~/.local/bin`, exposed to `cmd` by doskey macros in `.doskey.mac`. They invoke by full path on purpose: `~/.local/bin` is only put on `PATH` by `.commonprofile`, which is POSIX shells only.
+Three Windows-side helpers in `~/.local/bin`, exposed to `cmd` by doskey macros in `.doskey.mac`, which run them under pwsh by full path, since `cmd` can't run a `.ps1` by name. At a PowerShell prompt, `~/.local/bin` on the user `PATH` (`00-nt/066-local-bin-path`) runs them directly, in that prompt's own PowerShell, so they work under Windows PowerShell 5.1 as well as pwsh 7.
 
 `wsl-deploy [fedora|ubuntu]` installs the newest built image as `regulad-<flavor>`:
 
