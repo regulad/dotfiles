@@ -1,4 +1,14 @@
 {{- /* chezmoi:modify-template */ -}}
 {{- /* This key is owned by claudeCodeUseCliAsSdk; removing it when disabled
        restores the extension's normal launch path. Preserve all other state. */ -}}
-{{- includeTemplate "json-config-merge" (dict "stdin" .chezmoi.stdin "managed" (includeTemplate "vscode-settings.json" . | mustFromJson) "unset" (list "claudeCode.claudeProcessWrapper")) -}}
+{{- $unset := list "claudeCode.claudeProcessWrapper" -}}
+{{- /* Under WSL (detected as vscode-settings.json does), window.zoomLevel as
+       well: VS Code there takes its size from WSLg's per-monitor scale alone
+       (vscode-settings.json says why), so this removes the -1.58 earlier
+       versions of it set, and any zoom set there through Settings. Ctrl+= and
+       Ctrl+- still zoom one window without writing the setting
+       (window.zoomPerWindow, on by default). */ -}}
+{{- if ne (env "WSL_DISTRO_NAME") "" -}}
+{{-   $unset = append $unset "window.zoomLevel" -}}
+{{- end -}}
+{{- includeTemplate "json-config-merge" (dict "stdin" .chezmoi.stdin "managed" (includeTemplate "vscode-settings.json" . | mustFromJson) "unset" $unset) -}}

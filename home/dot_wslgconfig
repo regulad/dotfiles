@@ -24,7 +24,14 @@
 ; ROUNDUP rounds to the nearest whole number instead, (scale + 50) / 100: 2x on
 ; both, drawn at 2x and so sharp, though larger than Windows' own apps (200%
 ; against 175% and 150%). It still follows Windows, per monitor, recomputed
-; whenever the RDP client sends a new monitor layout.
+; whenever the RDP client sends a new monitor layout, as long as the monitors
+; sit side by side in one row, or stacked in one column, in Windows' display
+; arrangement. Any other layout, such as a laptop below one monitor with a
+; second monitor beside that one, puts every monitor at 1x, the laptop's too.
+; Apps get no factor of their own on top to bring 2x down toward Windows'
+; 175% (.chezmoitemplates/registry-user.reg says why).
+;   https://github.com/microsoft/weston-mirror/blob/7fbf69314f8a74450c265650232f66f59a4e0630/compositor/rdpdisp.c#L168-L253
+;   https://github.com/microsoft/weston-mirror/blob/7fbf69314f8a74450c265650232f66f59a4e0630/compositor/rdpdisp.c#L303-L318
 ;
 ; Not FRACTIONAL_HI_DPI_SCALING: Weston's output scale stays (int)1.75 = 1, so
 ; apps draw at 1x and the client stretches each window to 1.75x, the right size
