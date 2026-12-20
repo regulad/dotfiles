@@ -11,8 +11,15 @@
 #                     goes on every host: CLIs, SDKs and runtimes, drivers, the
 #                     tailnet and the sync daemon, the same split
 #                     00-macos/040-macos-casks makes.
+#   arch              only hosts whose .chezmoi.arch is listed.
+#   nativeArch        true: only where chezmoi runs on the processor's own
+#                     architecture (.nativeArch), not translated: a driver, or
+#                     a package whose installer refuses an Arm PC.
 #   source            the winget source it comes from (`--source`), where it
-#                     isn't one that winget searches by itself.
+#                     isn't one that winget searches by itself: a key of
+#                     [wingetPackages.sources], which 100-winget adds where a
+#                     package of this host needs it and it's missing, through
+#                     sudo, one UAC prompt.
 #   override          the installer arguments it's installed and upgraded
 #                     with, in place of the manifest's: a key of
 #                     [wingetPackages.overrides]. winget's --override replaces
@@ -199,7 +206,31 @@ packages = [
     { id = "9PKTQ5699M62", gui = true },
     # Rufus, from the Microsoft Store.
     { id = "9PC3H3V7Q9CH", gui = true },
+
+    # =+= regulad/winget-regulad
+    # Parker's own packages, every one left off headless hosts, as Parker
+    # decided: each serves a desktop (a Wi-Fi adapter, a microphone, OBS,
+    # vMix). Each comes after what it depends on here, so that the community's
+    # copy is the one installed, and the source's satisfies the dependency.
+    # Warlock and Koala install drivers, whose packages are x64 only and can't
+    # run translated; srtrelay-sync-frontend's and 30rock's installers refuse
+    # an Arm PC.
+    { id = "Regulad.Warlock", gui = true, arch = ["amd64"], nativeArch = true, source = "regulad" },
+    { id = "Regulad.Koala", gui = true, arch = ["amd64"], nativeArch = true, source = "regulad" },
+    # After OBS Studio, above. It has packages for x64 and ARM64.
+    { id = "Regulad.ChronoTV", gui = true, source = "regulad" },
+    { id = "Regulad.srtrelay-sync-frontend", gui = true, arch = ["amd64"], nativeArch = true, source = "regulad" },
+    { id = "Regulad.30rock", gui = true, arch = ["amd64"], nativeArch = true, source = "regulad" },
 ]
+
+# winget sources for `source`, by name: what `winget source add` takes.
+[wingetPackages.sources.regulad]
+# Parker's own (regulad/winget-regulad). Explicit, as Parker decided, so that
+# winget searches it only when a command names it: it carries copies of the
+# community packages its own depend on, which would otherwise be found twice.
+arg = "https://regulad.github.io/winget-regulad"
+type = "Microsoft.PreIndexed.Package"
+explicit = true
 
 # Installer arguments for `override`, by name.
 [wingetPackages.overrides]

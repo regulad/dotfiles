@@ -16,19 +16,30 @@
 # but for those whose installer closes programs of their own (`closes`).
 
 # The packages, from .chezmoidata/winget-packages.toml, which says what each
-# field means and why each package is there: this host's, in its order, each
-# with what it's installed and upgraded with.
+# field means and why each package is there: this host's (gui, arch,
+# nativeArch), in its order, each with what it's installed and upgraded with.
 $WingetPackages = @(
 {{- range $pkg := .wingetPackages.packages }}
-{{-   if not (and (get $pkg "gui") $.useHeadless) }}
+{{-   $arch := get $pkg "arch" }}
+{{-   if not (or (and (get $pkg "gui") $.useHeadless) (and $arch (not (has $.chezmoi.arch $arch))) (and (get $pkg "nativeArch") (not $.nativeArch))) }}
     @{ Id = '{{ $pkg.id }}'
-{{-     with get $pkg "source" }}; Source = '{{ . }}'{{ end }}
+{{-     with get $pkg "source" }}
+{{-       if not (hasKey $.wingetPackages.sources .) }}{{ fail (printf "winget-packages.toml: %s names the source %s, which [wingetPackages.sources] lacks" $pkg.id .) }}{{ end -}}
+; Source = '{{ . }}'{{ end }}
 {{-     with get $pkg "override" }}; Override = '{{ index $.wingetPackages.overrides . }}'{{ end }}
 {{-     with get $pkg "skipDependencies" }}; SkipDependencies = '{{ . }}'{{ end }}
 {{-     with get $pkg "closes" }}; Closes = @({{ range $i, $path := . }}{{ if $i }}, {{ end }}'{{ $path }}'{{ end }}){{ end }} }
 {{-   end }}
 {{- end }}
 )
+
+# The winget sources a package can name, from the same file's
+# [wingetPackages.sources], as `winget source add` takes them.
+$WingetSources = @{
+{{- range $name, $source := .wingetPackages.sources }}
+    '{{ $name }}' = @{ Arg = '{{ $source.arg }}'; Type = '{{ $source.type }}'; Explicit = ${{ if get $source "explicit" }}true{{ else }}false{{ end }} }
+{{- end }}
+}
 
 $Uninstall = 'Software\Microsoft\Windows\CurrentVersion\Uninstall'
 $LinkDirs = @(
@@ -102,9 +113,29 @@ function Get-ProcessesRunning([string[]]$Files) {
     }
 }
 
+# Each source a package of this host names, added where winget lacks it.
+# Adding one takes an administrator, so it goes through sudo, inline
+# (registry-system.reg): one UAC prompt, once per machine. A source still
+# missing after that leaves its packages alone for this apply.
+$Unavailable = @()
+foreach ($Name in @($WingetPackages | ForEach-Object { $_.Source } | Where-Object { $_ } | Sort-Object -Unique)) {
+    & winget source list --name $Name --disable-interactivity *> $null
+    if ($LASTEXITCODE -eq 0) { continue }
+    $Source = $WingetSources[$Name]
+    $Explicit = @(if ($Source.Explicit) { '--explicit' })
+    Write-Host "notice: adding the winget source $Name ($($Source.Arg)), which asks for elevation"
+    & sudo winget source add --name $Name --arg $Source.Arg --type $Source.Type @Explicit --accept-source-agreements --disable-interactivity
+    & winget source list --name $Name --disable-interactivity *> $null
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "warning: winget has no source $Name after adding it, so its packages are left alone; was the elevation prompt declined?"
+        $Unavailable += $Name
+    }
+}
+
 Write-Host 'debug: installing winget packages'
 foreach ($Package in $WingetPackages) {
     $Id = $Package.Id
+    if ($Package.Source -and $Unavailable -contains $Package.Source) { continue }
     # --accept-source-agreements on `list` too: on a host where winget has
     # never run (a fresh install, a CI runner) the first command to touch the
     # sources stops on the agreement prompt, and here its output is discarded,
