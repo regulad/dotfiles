@@ -38,6 +38,10 @@ FLATPAK_PACKAGES=(
 	# the sandboxes by 021-flatpak-media-config.sh.
 	io.mpv.Mpv
 	org.videolan.VLC
+{{- if eq .chezmoi.arch "amd64" }}
+	# OBS publishes its Flatpak on x86. ARM64 and WSL take the Fedora RPM.
+	flathub:com.obsproject.Studio
+{{- end }}
 	# Bitwarden desktop, for its SSH agent: .commonprofile points SSH_AUTH_SOCK
 	# at the socket it makes under ~/.var/app/com.bitwarden.desktop once the
 	# agent is turned on in its settings, which is left to the user. Until

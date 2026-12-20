@@ -41,6 +41,18 @@ channels = [
     { suite = "resolute", uri = "https://repo.regulad.xyz/repository/pam-rssh-ubuntu-resolute-testing", key = "pam-rssh-ubuntu-resolute-testing.asc" },
 ]
 
+# OBS's official Ubuntu PPA (https://obsproject.com/download), amd64 only.
+# Launchpad's signing fingerprint for ppa:obsproject/obs-studio is
+# BC7345F522079769F5BBE987EFC71127F425E228 (checked 2026-12-20).
+# On a new suite, use Ubuntu's obs-studio until the PPA publishes for it.
+[aptSources.obs-studio]
+components = ["main"]
+optional = true
+channels = [
+    { suite = "resolute", uri = "https://ppa.launchpadcontent.net/obsproject/obs-studio/ubuntu", key = "obs-studio.asc" },
+    { suite = "stonking", uri = "https://ppa.launchpadcontent.net/obsproject/obs-studio/ubuntu", key = "obs-studio.asc" },
+]
+
 # Adoptium's Temurin packages, for the one LTS JDK Ubuntu doesn't package
 # itself: 11 (00-linux/021-apt-packages). Its own repository, as
 # https://adoptium.net/installation/linux/ sets it up, and the same as

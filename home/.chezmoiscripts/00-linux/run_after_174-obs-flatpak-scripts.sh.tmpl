@@ -1,12 +1,15 @@
 {{ template "posix-preamble.sh" . }}
 
-# OBS can be installed as a Flatpak on any desktop distro. Check both
-# user and system installations, leaving native OBS to use ~/.config.
+# Flatpak accepts overrides before installation. On Fedora and Bluefin
+# 01-fedora/020-flatpak-packages installs OBS later in this same apply.
 app=com.obsproject.Studio
-if [ "$CONTAINERIZED" -eq 1 ] || [ "$IS_WSL" -eq 1 ] ||
-	! command -v flatpak &>/dev/null || ! flatpak info "$app" &>/dev/null; then
+if [ "$CONTAINERIZED" -eq 1 ] || [ "$IS_WSL" -eq 1 ] || ! command -v flatpak &>/dev/null; then
 	exit 0
 fi
+{{- if not (and (eq .chezmoi.arch "amd64") (has .chezmoi.osRelease.id (list "fedora" "bluefin"))) }}
+# Elsewhere, only configure a Flatpak the user already installed.
+flatpak info "$app" &>/dev/null || exit 0
+{{- end }}
 
 # Only scripts are shared. Profiles, scenes and credentials stay in the sandbox.
 scripts="$HOME/.config/obs-studio/scripts"

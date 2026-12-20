@@ -24,7 +24,7 @@
 #                 formula.
 #   gui           true: left off headless hosts.
 #   arch          only hosts whose .chezmoi.arch is listed.
-#   wsl           false: left off WSL.
+#   wsl           false: left off WSL. true: dnf installs it only in WSL.
 #   native        true: only on a machine of its own, not in WSL or a
 #                 container, so not in the Docker images either.
 #   allowErasing  true: dnf installs it on its own, with --allowerasing.
@@ -127,11 +127,11 @@ packages = [
     { name = "librsvg2", dnf = false, brew = "librsvg" },
 
     # =+= DESKTOP
-    # mpv and vlc are deliberately absent: on the Fedora family GUI media apps
-    # are flatpaks (io.mpv.Mpv, org.videolan.VLC), from
-    # 01-fedora/020-flatpak-packages, keeping exactly one install mechanism per
-    # app per platform.
-    #
+    # 01-fedora/020-flatpak-packages installs mpv, VLC and OBS. Flathub's
+    # com.obsproject.Studio has no ARM64 build, and WSL has no Flatpak.
+    { name = "obs-studio", gui = true, arch = ["arm64"], layer = true },
+    { name = "obs-studio", gui = true, arch = ["amd64"], wsl = true, brew = "" },
+
     # The desktop portal's GTK backend, with xdg-desktop-portal itself: the
     # Settings portal apps read light/dark from. It used to be here only as
     # something else's weak dependency. WSL's runs as 00-linux/151 sets it up.

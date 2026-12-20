@@ -4,12 +4,13 @@
 # (rpm-ostree, atomic Fedora), which also take the repositories from
 # fedora-sources.sh, root's alone, and the user's 00-linux/022-brew-packages
 # (brew, atomic Fedora). Entries with gui = true are left out on a headless
-# host, entries with an arch list on any other arch. wsl = false and
+# host, entries with an arch list on any other arch. wsl and
 # native = true are decided here when the script runs, from the preamble's
 # IS_WSL and CONTAINERIZED; an atomic host is neither, so brew's formulas don't
 # depend on them.
 {{- $dnf := list }}
 {{- $dnfOffWsl := list }}
+{{- $dnfWsl := list }}
 {{- $dnfNative := list }}
 {{- $dnfErasing := list }}
 {{- $layer := list }}
@@ -32,7 +33,9 @@
 {{-         $dnfErasing = append $dnfErasing $pkg.name }}
 {{-       else if get $pkg "native" }}
 {{-         $dnfNative = append $dnfNative $pkg.name }}
-{{-       else if and (hasKey $pkg "wsl") (not (get $pkg "wsl")) }}
+{{-       else if get $pkg "wsl" }}
+{{-         $dnfWsl = append $dnfWsl $pkg.name }}
+{{-       else if hasKey $pkg "wsl" }}
 {{-         $dnfOffWsl = append $dnfOffWsl $pkg.name }}
 {{-       else }}
 {{-         $dnf = append $dnf $pkg.name }}
@@ -71,11 +74,17 @@ FEDORA_BREW_FORMULAE=(
 	{{ . }}
 {{- end }}
 )
-# wsl = false: everywhere but WSL. native = true: on a machine of its own,
+# wsl: only on or off WSL. native = true: on a machine of its own,
 # neither WSL nor a container.
 if [ "$IS_WSL" -ne 1 ]; then
 	FEDORA_DNF_PACKAGES+=(
 {{- range $dnfOffWsl }}
+		{{ . }}
+{{- end }}
+	)
+else
+	FEDORA_DNF_PACKAGES+=(
+{{- range $dnfWsl }}
 		{{ . }}
 {{- end }}
 	)

@@ -65,6 +65,7 @@ APT_PACKAGES=(
 
 	# =+= DESKTOP
 	mpv
+	obs-studio
 	vlc
 	# Ships the goom/glspectrum/visual visualizers today, and is also the
 	# package where VLC's projectM plugin lives if Debian ever re-enables it
@@ -207,6 +208,11 @@ if [ "$IS_WSL" -ne 1 ] && [ "$CONTAINERIZED" -ne 1 ]; then
 	*) APT_PACKAGES+=(pam-rssh) ;;
 	esac
 fi
+
+{{- if and (not .useHeadless) (eq .chezmoi.arch "amd64") (eq .chezmoi.osRelease.id "ubuntu") }}
+# ChronoTV needs OBS 33. Ubuntu's archive ships 32 on 26.04 and 26.10.
+enable_apt_source obs-studio
+{{- end }}
 
 # JDK 11, the one LTS JDK Adoptium still supports that Ubuntu doesn't package,
 # from Adoptium's own repository (.chezmoidata/apt-sources.toml). A release it
