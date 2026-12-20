@@ -1,0 +1,215 @@
+# The winget packages that 00-nt/100-winget installs where missing and
+# upgrades on every apply (docs/hookscripts.md, "Packages"). How it treats a
+# package while something of it runs is in that script's header.
+#
+#   id                the winget package identifier.
+#   gui               true: left off headless hosts (.useHeadless): a GUI app,
+#                     for a host someone sits at. The windows-apply CI run is
+#                     headless: its runners have no one at the screen, no
+#                     Microsoft Store on Server, and nothing to gain from GUI
+#                     installers that depend on vendor sites. Everything else
+#                     goes on every host: CLIs, SDKs and runtimes, drivers, the
+#                     tailnet and the sync daemon, the same split
+#                     00-macos/040-macos-casks makes.
+#   source            the winget source it comes from (`--source`), where it
+#                     isn't one that winget searches by itself.
+#   override          the installer arguments it's installed and upgraded
+#                     with, in place of the manifest's: a key of
+#                     [wingetPackages.overrides]. winget's --override replaces
+#                     every argument it would otherwise pass the installer,
+#                     its silent switches included.
+#   skipDependencies  what --skip-dependencies leaves out, on install and
+#                     upgrade alike. It skips all of a package's dependencies,
+#                     so only a package whose every dependency comes from
+#                     elsewhere here takes it.
+#   closes            programs that its installer closes as it upgrades, by
+#                     path, environment variables expanded: it isn't upgraded
+#                     while one of them runs. A package with a real installer
+#                     that must not run under its own running programs, named
+#                     here since winget registered no commands for it.
+#
+# Not installed, though wanted:
+# - Syncthing.Syncthing: doesn't install the GUI; BillStewart's setup is
+#   pseudo-official and is used instead.
+# - Docker.DockerDesktop: replaced by WSL's own wslc (115-wsl-update enforces
+#   the WSL that ships it); 105-retired-packages uninstalls it.
+# - Microsoft.Sysinternals.ProcessExplorer: Microsoft.Sysinternals.Suite ships
+#   procexp too, and both register a `procexp` command; whichever installed
+#   last owns WinGet\Links\procexp.exe, and winget then refuses to upgrade the
+#   other ("Portable file has been modified").
+# - Oracle.VirtualBox: retired 2026-11-13; 105-retired-packages uninstalls it,
+#   leaving ~/VirtualBox VMs and ~/.VirtualBox in place.
+# - TeamViewer.TeamViewer: unused; retired 2026-12-08 over CVE-2026-125690
+#   (CVSS 10.0); 105-retired-packages uninstalls it.
+
+[wingetPackages]
+packages = [
+    # Interactive `codex` fails from this package since 0.157.1 ("the CLI
+    # package does not match this platform or executable"): its flat layout
+    # is not one the background server can install itself from. `codex
+    # --no-daemon` works meanwhile; https://github.com/openai/codex/issues/48366
+    # It isn't installed with --skip-dependencies: it depends on winget's
+    # ripgrep and on Microsoft.VCRedist.2015+.x64, which nothing else here
+    # installs. Its ripgrep stays beside scoop's, which comes before it on
+    # PATH.
+    { id = "OpenAI.Codex" },
+    # Its one dependency is Git for Windows (Git.Git), installed machine-wide.
+    # Its Program Files\Git\cmd on the machine PATH would come before scoop's
+    # git, the one this repo configures (dot_gitconfig.tmpl's
+    # $onWindowsScoop) and the README installs before the first apply.
+    # SwiftPM runs whichever git is on PATH. 105-retired-packages uninstalls a
+    # Git.Git that is already there.
+    { id = "Swift.Toolchain", skipDependencies = "Git.Git" },
+    { id = "dorssel.usbipd-win" },
+    { id = "Apple.AppleMobileDeviceSupport" },
+    { id = "KhronosGroup.VulkanSDK" },
+    { id = "WireGuard.WireGuard" },
+    { id = "Anthropic.ClaudeCode" },
+    { id = "GnuPG.Gpg4win" },
+    # albertony's npiperelay fork, not jstarks' original (scoop extras, frozen
+    # at 0.1.0 since 2020): its -a reaches Gpg4win's agent, whose sockets are
+    # Assuan socket files (a localhost port and a nonce) rather than named
+    # pipes. The WSL agent relays run it, both the GPG one and the SSH one
+    # (dot_local/bin/executable_wsl-npiperelay). x86 and x64 builds only; an
+    # ARM host runs the x64 one emulated.
+    { id = "albertony.npiperelay" },
+    # sops from here, not scoop: scoop's manifest pulls in scoop's own gpg
+    # beside Gpg4win (see 200-scoop-install).
+    { id = "SecretsOPerationS.SOPS" },
+    # Every Temurin LTS that Adoptium still supports
+    # (https://adoptium.net/support/, as of 2026-11-30: 25 until at least Sep
+    # 2033, 21 Sep 2031, 17 Jan 2029, 11 Jan 2032, 8 Dec 2032). 25, the newest,
+    # is the Java everything runs on: its installer, at the manifest's
+    # ADDLOCAL=ALL, puts it on PATH, gives it the .jar association and sets
+    # the machine JAVA_HOME, and 107-java-home keeps all three on it. The rest
+    # are installed without any of that (olderTemurin, below).
+    { id = "EclipseAdoptium.Temurin.25.JDK" },
+    { id = "EclipseAdoptium.Temurin.21.JDK", override = "olderTemurin" },
+    { id = "EclipseAdoptium.Temurin.17.JDK", override = "olderTemurin" },
+    { id = "EclipseAdoptium.Temurin.11.JDK", override = "olderTemurin" },
+    { id = "EclipseAdoptium.Temurin.8.JDK", override = "olderTemurin" },
+    { id = "Microsoft.DotNet.SDK.8" },
+    # Beside 8, not instead: the dotnet Claude Code plugin's C# language
+    # server runs through `dotnet dnx`, which the SDK has only from 10 on
+    # (810).
+    { id = "Microsoft.DotNet.SDK.10" },
+    { id = "OpenJS.NodeJS.LTS" },
+    # PowerShell's installer closes every running pwsh.exe as it upgrades: the
+    # shell an apply was started from, and in CI the step running `chezmoi
+    # apply` (windows-apply run 38653390692, the day 7.6.7 came out).
+    { id = "Microsoft.PowerShell", closes = ['%ProgramFiles%\PowerShell\7\pwsh.exe'] },
+    { id = "WinFsp.WinFsp" },
+    { id = "Microsoft.Sysinternals.Suite" },
+    { id = "7zip.7zip" },
+    { id = "Tailscale.Tailscale" },
+    { id = "BillStewart.SyncthingWindowsSetup" },
+
+    # =+= GUI
+    { id = "uvncbvba.UltraVNC", gui = true },
+    { id = "Posit.RStudio", gui = true },
+    # RStudio runs on an R it doesn't install itself.
+    { id = "RProject.R", gui = true },
+    { id = "NirSoft.ShellExView", gui = true },
+    { id = "NirSoft.USBDeview", gui = true },
+    { id = "UrBackup.UrBackup.Client", gui = true },
+    { id = "qBittorrent.qBittorrent", gui = true },
+    { id = "Logseq.Logseq", gui = true },
+    { id = "Telerik.Fiddler.Classic", gui = true },
+    { id = "WiresharkFoundation.Wireshark", gui = true },
+    { id = "Microsoft.WindowsTerminal", gui = true },
+    { id = "Element.Element", gui = true },
+    { id = "JetBrains.Toolbox", gui = true },
+    { id = "Zoom.Zoom.EXE", gui = true },
+    { id = "PrismLauncher.PrismLauncher", gui = true },
+    { id = "OpenWhisperSystems.Signal", gui = true },
+    { id = "Bitwarden.Bitwarden", gui = true },
+    { id = "Jellyfin.JellyfinMediaPlayer", gui = true },
+    { id = "Anthropic.Claude", gui = true },
+    { id = "OpenAI.ChatGPT", gui = true },
+    { id = "WinSCP.WinSCP", gui = true },
+    { id = "MHNexus.HxD", gui = true },
+    { id = "Microsoft.WinDbg", gui = true },
+    # The ADK's deployment tools and Windows PE, for building install and
+    # recovery media. Not with the SDKs above: the two take about 3.5 GB, most
+    # of it Windows PE, which headless hosts and the CI runner do without. The
+    # add-on's manifest depends on an ADK of at least its own version, so the
+    # ADK comes first. Each upgrade uninstalls the version before it
+    # (UpgradeBehavior: uninstallPrevious); a newer add-on will not install
+    # beside an older one it did not upgrade.
+    { id = "Microsoft.WindowsADK", gui = true },
+    { id = "Microsoft.WindowsADK.WinPEAddon", gui = true },
+    { id = "VideoLAN.VLC", gui = true },
+    { id = "Prusa3D.PrusaSlicer", gui = true },
+    { id = "PuTTY.PuTTY", gui = true },
+    { id = "REALiX.HWiNFO", gui = true },
+    { id = "BitSum.ProcessLasso", gui = true },
+    { id = "VB-Audio.Voicemeeter.Potato", gui = true },
+    # Discord stable, with Vencord injected into it by 600-vencord.
+    { id = "Discord.Discord", gui = true },
+    # Discord's public test build, beside stable.
+    { id = "Discord.Discord.PTB", gui = true },
+    { id = "Microsoft.VisualStudioCode", gui = true },
+    { id = "Mozilla.Firefox", gui = true },
+    { id = "dotPDN.PaintDotNet", gui = true },
+    { id = "GlavSoft.TightVNC", gui = true },
+    { id = "Autodesk.Fusion", gui = true },
+    { id = "Wakatime.DesktopWakatime", gui = true },
+    { id = "Logitech.GHUB", gui = true },
+    { id = "Adobe.Acrobat.Reader.64-bit", gui = true },
+    { id = "TheDocumentFoundation.LibreOffice", gui = true },
+    { id = "Audacity.Audacity", gui = true },
+    { id = "CrystalDewWorld.CrystalDiskInfo", gui = true },
+    { id = "CrystalDewWorld.CrystalDiskMark", gui = true },
+    { id = "Mozilla.Thunderbird", gui = true },
+    { id = "Notepad++.Notepad++", gui = true },
+    { id = "Meta.Oculus", gui = true },
+    { id = "Parsec.Parsec", gui = true },
+    # Parsec's virtual display, for streaming a desktop no monitor shows.
+    { id = "Parsec.ParsecVDD", gui = true },
+    # One keyboard and mouse across machines (Barrier's successor). Its
+    # manifest depends on Apple.Bonjour, for finding the other machines.
+    { id = "input-leap.input-leap", gui = true },
+    { id = "winaero.tweaker", gui = true },
+    { id = "Microsoft.PowerToys", gui = true },
+    { id = "ArminOsaj.AutoDarkMode", gui = true },
+    { id = "Nextcloud.NextcloudDesktop", gui = true },
+    { id = "calibre.calibre", gui = true },
+    { id = "Google.GoogleDrive", gui = true },
+    { id = "WinDirStat.WinDirStat", gui = true },
+    { id = "IDRIX.VeraCrypt", gui = true },
+    { id = "Inkscape.Inkscape", gui = true },
+    { id = "Google.Chrome.EXE", gui = true },
+    { id = "HandBrake.HandBrake", gui = true },
+    { id = "LIGHTNINGUK.ImgBurn", gui = true },
+    { id = "OBSProject.OBSStudio", gui = true },
+    { id = "exeldro.OBSAudioMonitor", gui = true },
+    { id = "Libretro.RetroArch", gui = true },
+    # Azahar, the 3DS emulator, as its MSYS2 build, the one installed here.
+    # AzaharEmu.Azahar is the MSVC build.
+    { id = "AzaharEmu.Azahar.MSYS2", gui = true },
+    { id = "Valve.Steam", gui = true },
+    { id = "eliboa.TegraRcmGUI", gui = true },
+    # The Switch's USB installer and RCM loader, beside TegraRcmGUI.
+    { id = "developersu.ns-usbloader", gui = true },
+    { id = "KDE.Kdenlive", gui = true },
+    { id = "EpicGames.EpicGamesLauncher", gui = true },
+    { id = "TexasInstruments.TIConnect", gui = true },
+    { id = "Apple.iTunes", gui = true },
+    # iCloud, from the Microsoft Store.
+    { id = "9PKTQ5699M62", gui = true },
+    # Rufus, from the Microsoft Store.
+    { id = "9PC3H3V7Q9CH", gui = true },
+]
+
+# Installer arguments for `override`, by name.
+[wingetPackages.overrides]
+# The Temurins older than 25 get their files, and the JavaSoft keys Windows
+# programs find a particular Java by (SOFTWARE\JavaSoft\JDK\<major>, and Java
+# Development Kit\1.8 for 8), and nothing else. Their manifests' ADDLOCAL=ALL
+# would also put each on PATH, point the machine JAVA_HOME at it and give it
+# the .jar association, so whichever installed or upgraded last would take all
+# three from Temurin 25. Feature names from the MSIs' Feature tables (8, 11,
+# 17 and 21 alike), as https://adoptium.net/installation/windows/ lists them;
+# the three left out are children of FeatureMain, which naming it alone does
+# not install.
+olderTemurin = "/quiet /norestart ADDLOCAL=FeatureMain,FeatureOracleJavaSoft"

@@ -51,17 +51,18 @@ Windows updates tend to put such workarounds back. A Windows one can be a `run_o
 `useHeadless` (the `Headless` question `chezmoi init` asks once) leaves out what only works with someone at the screen: GUI apps, and what exists only to serve one, like visualizer presets, browser and mail-client setup, pinentry dialogs and Explorer shell extensions. The Docker images and the macOS and Windows CI applies are headless. A WSL instance never is, whatever the answer: `.chezmoi.toml.tmpl` turns it off wherever `WSL_DISTRO_NAME` is set, so WSL gets the GUI apps, VS Code included.
 
 - A hookscript that is GUI-only as a whole is masked in `.chezmoiignore.tmpl`'s Head block.
-- A GUI package in a list it shares with CLI tools sits in `{{ if not .useHeadless }}` within that list: 040's casks, 100's winget packages, 200's scoop apps, and the apt, dnf and brew lists.
+- A GUI package in a hookscript's list it shares with CLI tools sits in `{{ if not .useHeadless }}` within that list: 040's casks, 200's scoop apps, and the apt and brew lists.
+- A GUI package in a `.chezmoidata` list has `gui = true` on its entry: winget's (`winget-packages.toml`) and Fedora's (`fedora-packages.toml`).
 
 In a `run_once_` or `run_onchange_` script, or a template one renders, explain such a gate in a template comment (`{{/* */}}`), not a shell one. The rendered text is the script's hash, so a desktop that renders it exactly as before does not run it again.
 
 ## Packages: winget/scoop/apt/pkg/brew/pnpm/uv/whatever
 
-Remember to define the package in the correct hookscript under `.chezmoiscripts/00-macos/`, `.chezmoiscripts/00-linux/` or `.chezmoiscripts/00-nt/`. Python (uv), JavaScript (pnpm), Rust (cargo) and Go tools are the exception: they go in `.chezmoidata/{python,pnpm,cargo,go}-tools.toml`, which the hookscripts of every platform read ([Tooling](tooling.md)). So do the Fedora family's packages, in `.chezmoidata/fedora-packages.toml` ([below](#fedora-packages)), and the repositories Ubuntu's come from beyond its own, in `.chezmoidata/apt-sources.toml` ([below](#ubuntu-apt-sources)).
+Remember to define the package in the correct hookscript under `.chezmoiscripts/00-macos/`, `.chezmoiscripts/00-linux/` or `.chezmoiscripts/00-nt/`. Python (uv), JavaScript (pnpm), Rust (cargo) and Go tools are the exception: they go in `.chezmoidata/{python,pnpm,cargo,go}-tools.toml`, which the hookscripts of every platform read ([Tooling](tooling.md)). So do the Fedora family's packages, in `.chezmoidata/fedora-packages.toml` ([below](#fedora-packages)), Windows' winget packages, in `.chezmoidata/winget-packages.toml`, which `00-nt/100-winget` installs and upgrades, and the repositories Ubuntu's come from beyond its own, in `.chezmoidata/apt-sources.toml` ([below](#ubuntu-apt-sources)).
 
 ### Retiring a Windows package
 
-Taking a package out of `00-nt/100-winget`'s or `00-nt/200-scoop-install`'s list stops new installs, but it never uninstalls the package from a machine that already has it. To remove it there too, add an entry to the `$Retired` table in `00-nt/105-retired-packages`. That script re-runs whenever its text changes and skips anything not installed. An entry can close processes first, refuse while others run, wait for a replacement to be in place, uninstall through `sudo` (one UAC prompt, for a per-machine install such as an MSI), and name user data it leaves behind. The script's header documents each field.
+Taking a package out of winget's list (`.chezmoidata/winget-packages.toml`) or `00-nt/200-scoop-install`'s stops new installs, but it never uninstalls the package from a machine that already has it. To remove it there too, add an entry to the `$Retired` table in `00-nt/105-retired-packages`. That script re-runs whenever its text changes and skips anything not installed. An entry can close processes first, refuse while others run, wait for a replacement to be in place, uninstall through `sudo` (one UAC prompt, for a per-machine install such as an MSI), and name user data it leaves behind. The script's header documents each field.
 
 ### Phi Silica
 
