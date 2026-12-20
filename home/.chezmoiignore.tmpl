@@ -116,6 +116,8 @@ AppData/Roaming/xdg.data/com.vercel.cli
 
 # Head
 {{- if .useHeadless }}
+# The Windows package list skips OBS Studio on headless hosts.
+AppData/Roaming/obs-studio
 # Vencord and the Discord it is injected into.
 AppData/Roaming/Vencord
 Library/Application Support/Vencord
