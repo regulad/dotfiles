@@ -342,7 +342,9 @@ Library/Application Support/obs-studio/global.ini
 .chezmoiscripts/02-bluefin/*
 .config/systemd/
 .config/user-tmpfiles.d/
-# ~/.ssh/agent's symlink points into /run/user, which is Linux's alone.
+# ~/.ssh/agent, a symlink to ssh-agent/ in the user's runtime directory, on
+# every Linux host (docs/containers.md, "Agents' sockets"): /run/user is
+# Linux's alone.
 .ssh/agent
 # Desktop environment variables on Linux, plus WSL's portal and GTK themes.
 .config/environment.d/
@@ -471,15 +473,6 @@ Library/Application Support/obs-studio/global.ini
 # it withholds a credential rather than writing one out.
 .config/systemd/user/tailscale-ephemeral.service
 .secrets/tailscale-authkey
-# ~/.ssh/agent, a symlink to ssh-agent/ in the user's runtime directory, and
-# the rule that makes that directory, in containers and WSL alone, by the same
-# test: where OpenSSH 10.1 and later puts agents' sockets, which a
-# container's read-only home can't take (docs/containers.md, "Special
-# cases"). A hardware host keeps OpenSSH's own directory, which its home can
-# take, and where its SELinux policy lets sshd make the socket
-# (docs/atomic-sshd-selinux.md); neither containers nor WSL run SELinux.
-.ssh/agent
-.config/user-tmpfiles.d/ssh-agent.conf
 {{-     end }}
 {{-     if eq (env "WSL_DISTRO_NAME") "" }}
 # mask out the WSL-only scriptlets unless running inside a genuine WSL2 distro.
