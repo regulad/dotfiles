@@ -29,7 +29,7 @@ def warn(key, message):
         warnings[key] = message
 
 
-def fetch(api):
+def fetch(api, prefix):
     """The only work on the background thread. Never call OBS from here."""
     with urlopen(api + "/streams", timeout=2) as response:
         body = response.read(MAX_BODY + 1)
@@ -45,7 +45,8 @@ def fetch(api):
         name = stream.get("name") if isinstance(stream, dict) else None
         if not isinstance(name, str) or not name or "\0" in name:
             raise ValueError("invalid stream name")
-        names.add(name)
+        if name.startswith(prefix):
+            names.add(name)
     return names
 
 
@@ -147,6 +148,7 @@ class Relay:
             self.password = ""
         else:
             warnings.pop("password", None)
+        self.prefix = obs.obs_data_get_string(settings, "prefix")
         self.scene = obs.obs_data_get_string(settings, "scene")
         self.interval = max(1, obs.obs_data_get_int(settings, "interval"))
         self.mute = obs.obs_data_get_bool(settings, "mute")
@@ -183,7 +185,8 @@ class Relay:
                 stream = tile_stream(obs.obs_sceneitem_get_source(item))
                 if not stream:
                     continue
-                if stream in tiles:
+                # A changed filter takes effect without waiting for reconnects.
+                if stream in tiles or not stream.startswith(self.prefix):
                     obs.obs_sceneitem_remove(item)
                     changed = True
                 else:
@@ -233,7 +236,7 @@ class Relay:
         now = monotonic()
         if now >= self.next_poll:
             self.next_poll = now + self.interval
-            self.request = pool.submit(fetch, self.api)
+            self.request = pool.submit(fetch, self.api, self.prefix)
 
 
 def poll():
@@ -243,8 +246,8 @@ def poll():
 
 def script_description():
     return (
-        "<b>ChronoTV relay tiles</b><br>Shows every stream on an srtrelay as a "
-        "ChronoTV Receiver, tiled in the scene you pick. ChronoTV's clock slide "
+        "<b>ChronoTV relay tiles</b><br>Tiles srtrelay streams as ChronoTV "
+        "Receivers in the scene you pick. ChronoTV's clock slide "
         "sets how far behind real time they all are."
     )
 
@@ -262,6 +265,10 @@ def script_properties():
     )
     obs.obs_property_set_long_description(
         password, "Use play/<stream>/<password>, or leave empty for play/<stream>"
+    )
+    prefix = obs.obs_properties_add_text(props, "prefix", "Stream prefix", obs.OBS_TEXT_DEFAULT)
+    obs.obs_property_set_long_description(
+        prefix, "Match the start of each stream name, including case. Leave blank for all streams."
     )
     scene = obs.obs_properties_add_list(
         props, "scene", "Scene", obs.OBS_COMBO_TYPE_LIST, obs.OBS_COMBO_FORMAT_STRING

@@ -92,7 +92,10 @@ Load `~/.config/obs-studio/scripts/chronotv-relay-tiles.py` from **Tools →
 Scripts** in the collection that should show the relay. It needs the ChronoTV
 Receiver plugin and only Python's standard library. One worker polls
 `/streams`. An OBS timer updates the scene after a successful response.
-Three consecutive misses remove a tile. A failed request leaves the tiles alone.
+Leave **Stream prefix** blank for all streams, or enter a case-sensitive
+prefix such as `cam-` to select `cam-1` and `cam-2`. The next successful poll
+removes excluded tiles. Matching streams keep their tiles until three
+consecutive misses. A failed request leaves the tiles alone.
 
 To migrate an existing collection, close OBS, back up the collection JSON,
 and change the script filename from `chronotv-relay-tiles.lua` to
