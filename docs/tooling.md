@@ -88,6 +88,18 @@ Check the loaded version under **Tools → Scripts → Python Settings**.
   and store the path in `global.ini`. OBS 31 and newer use `user.ini`.
 * Linux uses the Python runtime linked into its OBS build.
 
+Load `~/.config/obs-studio/scripts/chronotv-relay-tiles.py` from **Tools →
+Scripts** in the collection that should show the relay. It needs the ChronoTV
+Receiver plugin and only Python's standard library. One worker polls
+`/streams`. An OBS timer updates the scene after a successful response.
+Three consecutive misses remove a tile. A failed request leaves the tiles alone.
+
+To migrate an existing collection, close OBS, back up the collection JSON,
+and change the script filename from `chronotv-relay-tiles.lua` to
+`chronotv-relay-tiles.py` under `modules` → `scripts-tool`. This keeps the
+settings and existing receivers. Keep collection files and backups local
+because they can contain the play password.
+
 ## Provider audit, 2026-10-17
 
 The audit inspected Homebrew/core's Git trees and formula definitions at every
