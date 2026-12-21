@@ -1,11 +1,11 @@
 """Tile an srtrelay's streams in OBS. ChronoTV handles timing and playback."""
 
 import json
-from collections import Counter
+from collections import Counter, namedtuple
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack, contextmanager
 from http.client import HTTPException
-from math import ceil
+from math import ceil, sqrt
 from time import monotonic
 from urllib.parse import quote, urlsplit
 from urllib.request import urlopen
@@ -30,7 +30,7 @@ def warn(key, message):
 
 
 def fetch(api, prefix):
-    """The only work on the background thread. Never call OBS from here."""
+    """Read and filter the stream list on the worker thread."""
     with urlopen(api + "/streams", timeout=2) as response:
         body = response.read(MAX_BODY + 1)
     if len(body) > MAX_BODY:
@@ -101,30 +101,131 @@ def aim_tile(item, url):
         obs.obs_source_update(source, update)
 
 
-def grid(n, width, height):
-    """Largest centered 16:9 boxes, preferring more columns on ties."""
+def aspect(item):
+    source = obs.obs_sceneitem_get_source(item)
+    w, h = obs.obs_source_get_width(source), obs.obs_source_get_height(source)
+    return w / h if w and h else 16 / 9
+
+
+def pixels(size):
+    # OBS snaps scene transforms to half pixels. Round down so adjacent panes fit.
+    return max(0.5, int(2 * size + 1e-7) / 2)
+
+
+Plan = namedtuple("Plan", "area fairness weights sizes cuts")
+
+
+def mixed_rows(width, height, ratios, tolerance, margin):
+    """Search relative pane sizes. One weight per aspect ratio is the square root of area."""
+
+    def fit(weights, required=0):
+        boxes = [(weights[r] * sqrt(r), weights[r] / sqrt(r)) for r in ratios]
+        area = sum(w * h for w, h in boxes)
+        # A wider or taller layout cannot reach the required coverage even at best scale.
+        limit = sqrt(area / required) if required > 0 else float("inf")
+        # Margins are fixed pixels. A row of k panes needs k+1 gaps including the edges.
+        best = [[(0, 0, ())]]
+        for end in range(1, len(boxes) + 1):
+            choices = []
+            w = h = 0
+            for start in reversed(range(end)):
+                w += boxes[start][0]
+                available = width - (end - start + 1) * margin
+                if available <= 0 or w > available * limit:
+                    break
+                row_width = w * (width / available)
+                h = max(h, boxes[start][1])
+                choices.extend(
+                    (max(row_width, x), h + y, cuts + (end,))
+                    for x, y, cuts in best[start]
+                    if h + y <= (height - (len(cuts) + 2) * margin) * limit
+                )
+            # A shorter layout can still need more vertical gaps.
+            row = []
+            for x, y, cuts in sorted(choices):
+                if not any(
+                    py <= y and (not margin or len(prev) <= len(cuts)) for _, py, prev in row
+                ):
+                    row.append((x, y, cuts))
+            if not row:
+                return None
+            best.append(row)
+        scale, cuts = max(
+            (min(width / x, (height - (len(cuts) + 1) * margin) / y), cuts) for x, y, cuts in row
+        )
+        sizes = [(pixels(w * scale), pixels(h * scale)) for w, h in boxes]
+        # SCALE_INNER fits the video uniformly within the rounded bounds.
+        visible = [min(w / r, h) ** 2 * r for (w, h), r in zip(sizes, ratios)]
+        total = sum(visible)
+        if total >= required:
+            return Plan(total, min(visible) / max(visible), weights, sizes, cuts)
+        return None
+
+    def refine(plan, floor=None):
+        # First maximize coverage, then minimize the area spread within the allowance.
+        def score(p):
+            return (p.area, p.fairness) if floor is None else (p.fairness, p.area)
+
+        # Halve the step in log space each pass to bound the work per aspect ratio.
+        for i in range(1, 13):
+            step = 2 ** (0.5**i)
+            for ratio, size in plan.weights.items():
+                for factor in (step, 1 / step):
+                    weights = plan.weights | {ratio: size * factor}
+                    trial = fit(weights, plan.area if floor is None else floor)
+                    if trial and score(trial) > score(plan):
+                        plan = trial
+        return plan
+
+    # Start from equal areas, equal heights and equal widths.
+    seeds = [fit({r: r**k for r in ratios}) for k in (0, 0.5, -0.5)]
+    plans = [refine(seed) for seed in seeds]
+    peak = max(plans, key=lambda p: (p.area, p.fairness))
+    if not tolerance:
+        return peak
+    floor = peak.area - width * height * tolerance / 100
+    if seeds[0].area >= floor:
+        return seeds[0]
+    eligible = (p for p in plans + seeds if p.area >= floor)
+    return max((refine(p, floor) for p in eligible), key=lambda p: (p.fairness, p.area))
+
+
+def grid(width, height, ratios, tolerance, margin):
+    """Fit ordered rows to the canvas, centering shorter panes in each row."""
+    n = len(ratios)
     if not n:
-        return
-    w = 0
-    for c in range(1, n + 1):
-        r = ceil(n / c)
-        size = min(width / c, height / r * 16 / 9)
-        if size >= w - 1e-6:
-            cols, rows, w = c, r, size
-    h = w * 9 / 16
-    top = (height - rows * h) / 2
-    for i in range(n):
-        row, col = divmod(i, cols)
-        left = (width - min(cols, n - row * cols) * w) / 2
-        # Round shared edges together, including on odd-sized canvases.
-        x, y = int(left + col * w + 0.5), int(top + row * h + 0.5)
-        right, bottom = int(left + (col + 1) * w + 0.5), int(top + (row + 1) * h + 0.5)
-        yield x, y, right - x, bottom - y
+        return []
+    grids = [(c, ceil(n / c)) for c in range(1, n + 1)]
+    # If the requested gaps cannot fit, leave at least one pixel per cell.
+    max_margin = max(min((width - c) // (c + 1), (height - k) // (k + 1)) for c, k in grids)
+    margin = max(0, min(margin, max_margin))
+    if len(set(ratios)) == 1:
+        r = ratios[0]
+        h, cols = max(
+            (min((width - (c + 1) * margin) / c / r, (height - (k + 1) * margin) / k), c)
+            for c, k in grids
+        )
+        sizes = [(pixels(h * r), pixels(h))] * n
+        cuts = (*range(cols, n, cols), n)
+    else:
+        plan = mixed_rows(width, height, ratios, tolerance, margin)
+        sizes, cuts = plan.sizes, plan.cuts
+
+    rows = [sizes[i:j] for i, j in zip((0, *cuts), cuts)]
+    heights = [max(h for w, h in row) for row in rows]
+    y = int(height - sum(heights) - (len(rows) - 1) * margin) / 2
+    boxes = []
+    for row, tallest in zip(rows, heights):
+        x = int(width - sum(w for w, h in row) - (len(row) - 1) * margin) / 2
+        for w, h in row:
+            boxes.append((x, y + int(tallest - h) / 2, w, h))
+            x += w + margin
+        y += tallest + margin
+    return boxes
 
 
-def lay_out(tiles, layout):
-    width, height, streams = layout
-    for stream, (x, y, w, h) in zip(streams, grid(len(streams), width, height)):
+def lay_out(tiles, streams, boxes):
+    for stream, (x, y, w, h) in zip(streams, boxes):
         item = tiles[stream]
         pos, bounds = obs.vec2(), obs.vec2()
         obs.vec2_set(pos, x, y)
@@ -149,11 +250,13 @@ class Relay:
         else:
             warnings.pop("password", None)
         self.prefix = obs.obs_data_get_string(settings, "prefix")
+        self.tolerance = obs.obs_data_get_int(settings, "tolerance")
+        self.margin = obs.obs_data_get_int(settings, "margin")
         self.scene = obs.obs_data_get_string(settings, "scene")
         self.interval = max(1, obs.obs_data_get_int(settings, "interval"))
         self.mute = obs.obs_data_get_bool(settings, "mute")
         self.missing = Counter()
-        self.layout = self.request = None
+        self.layout = self.request = self.plan = None
         self.next_poll = 0
 
     def url(self, stream):
@@ -163,7 +266,7 @@ class Relay:
             stream_id += "/" + self.password
         return f"srt://{self.srt}?streamid={quote(stream_id)}"
 
-    def reconcile(self, streams):
+    def reconcile(self, streams=None, boxes=None):
         if not obs.obs_source_get_display_name(RECEIVER):
             warn("receiver", "ChronoTV isn't loaded. No receiver is available to tile.")
             return
@@ -192,33 +295,49 @@ class Relay:
                 else:
                     tiles[stream] = item
 
-            for stream in tiles.keys() - streams:
-                self.missing[stream] += 1
-                if self.missing[stream] >= GRACE_POLLS:
-                    obs.script_log(obs.LOG_INFO, f'Removing tile for "{stream}"')
-                    obs.obs_sceneitem_remove(tiles.pop(stream))
-                    del self.missing[stream]
-                    changed = True
-            for stream in sorted(streams):
-                self.missing.pop(stream, None)
-                url = self.url(stream)
-                if stream not in tiles:
-                    item = add_tile(scene, stream, url, self.mute)
-                    if not item:
-                        continue
-                    tiles[stream] = item
-                    changed = True
-                aim_tile(tiles[stream], url)
+            if streams is not None:
+                for stream in tiles.keys() - streams:
+                    self.missing[stream] += 1
+                    if self.missing[stream] >= GRACE_POLLS:
+                        obs.script_log(obs.LOG_INFO, f'Removing tile for "{stream}"')
+                        obs.obs_sceneitem_remove(tiles.pop(stream))
+                        del self.missing[stream]
+                        changed = True
+                for stream in sorted(streams):
+                    self.missing.pop(stream, None)
+                    url = self.url(stream)
+                    if stream not in tiles:
+                        item = add_tile(scene, stream, url, self.mute)
+                        if not item:
+                            continue
+                        tiles[stream] = item
+                        changed = True
+                    aim_tile(tiles[stream], url)
 
-            # Preserve manual moves until the canvas or the set of tiles changes.
+            # Recheck the scene after the worker finishes. Only plain numbers leave OBS.
             video = obs.obs_video_info()
-            if tiles and obs.obs_get_video_info(video):
-                layout = video.base_width, video.base_height, tuple(sorted(tiles))
-                if changed or layout != self.layout:
-                    lay_out(tiles, layout)
-                    self.layout = layout
+            if not tiles or not obs.obs_get_video_info(video):
+                return
+            names = tuple(sorted(tiles))
+            ratios = tuple(aspect(tiles[name]) for name in names)
+            layout = video.base_width, video.base_height, names, ratios
+            if changed or layout != self.layout:
+                if self.plan:
+                    self.plan.cancel()
+                    self.plan = None
+                self.layout = layout
+                args = video.base_width, video.base_height, ratios, self.tolerance, self.margin
+                if len(set(ratios)) > 1:
+                    self.plan = pool.submit(grid, *args)
+                    return
+                boxes = grid(*args)
+            if boxes is not None:
+                lay_out(tiles, names, boxes)
 
     def poll(self):
+        if self.plan and self.plan.done():
+            plan, self.plan = self.plan, None
+            self.reconcile(boxes=plan.result())
         if self.request:
             if not self.request.done():
                 return
@@ -275,12 +394,23 @@ def script_properties():
     )
     for name in obs.obs_frontend_get_scene_names() or []:
         obs.obs_property_list_add_string(scene, name, name)
+    margin = obs.obs_properties_add_int(props, "margin", "Margin (px)", 0, 4096, 1)
+    obs.obs_property_set_long_description(
+        margin, "Minimum space around each tile. Adjacent tiles share one margin."
+    )
+    tolerance = obs.obs_properties_add_int(props, "tolerance", "Coverage tolerance (%)", 0, 100, 1)
+    obs.obs_property_set_long_description(
+        tolerance,
+        "Allow this many percentage points less canvas coverage for more equal pane areas.",
+    )
     obs.obs_properties_add_int(props, "interval", "Ask the relay every (s)", 1, 60, 1)
     obs.obs_properties_add_bool(props, "mute", "Mute new tiles")
     return props
 
 
 def script_defaults(settings):
+    obs.obs_data_set_default_int(settings, "margin", 1)
+    obs.obs_data_set_default_int(settings, "tolerance", 5)
     obs.obs_data_set_default_int(settings, "interval", 3)
     obs.obs_data_set_default_bool(settings, "mute", True)
 
@@ -290,6 +420,8 @@ def script_update(settings):
     # A running request can finish, but its old Relay can no longer be polled.
     if relay and relay.request:
         relay.request.cancel()
+    if relay and relay.plan:
+        relay.plan.cancel()
     relay = None
     api = obs.obs_data_get_string(settings, "api").strip().rstrip("/")
     if not api:

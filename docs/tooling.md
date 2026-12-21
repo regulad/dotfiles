@@ -97,6 +97,18 @@ prefix such as `cam-` to select `cam-1` and `cam-2`. The next successful poll
 removes excluded tiles. Matching streams keep their tiles until three
 consecutive misses. A failed request leaves the tiles alone.
 
+Tiles keep their aspect ratios and stream order. Streams with the same
+aspect ratio share one pane size. The script assumes 16:9 until the receiver
+reports dimensions, then checks for changes on each successful poll.
+**Margin (px)** sets the minimum gap between tiles and around the canvas.
+Adjacent tiles share a single gap. The default is 1 px. Set it to 0 for
+no added spacing. Oversized margins shrink to keep every tile on screen.
+
+For mixed ratios, the worker searches ordered rows for high canvas coverage.
+**Coverage tolerance (%)** lets it trade up to that many percentage points
+of the best coverage found for more equal pane areas. The default is 5.
+Set it to 0 to prioritize coverage or 100 to aim for equal areas.
+
 To migrate an existing collection, close OBS, back up the collection JSON,
 and change the script filename from `chronotv-relay-tiles.lua` to
 `chronotv-relay-tiles.py` under `modules` → `scripts-tool`. This keeps the
