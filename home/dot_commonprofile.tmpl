@@ -464,18 +464,6 @@ export UV_HTTP_TIMEOUT=300
 # in registry-user.reg.
 export CLASSPATH_PREFIX="$HOME/.config/ltex-plus/rules"
 
-# The directory behind ~/.ssh/agent, where OpenSSH 10.1 and later puts
-# agents' sockets: in containers and WSL a symlink to ssh-agent/ in the user's
-# runtime directory (dot_ssh/symlink_agent.tmpl; docs/containers.md, "Special
-# cases"), which OpenSSH before 10.6 doesn't make. The user's manager makes it
-# as it starts (user-tmpfiles.d/ssh-agent.conf), except on WSL, which masks
-# the manager's tmpfiles units; this makes it there, before keychain's
-# ssh-agent below needs it. Without a session's runtime directory, as in an
-# image build, there is nothing to make it in.
-if [ -L "$HOME/.ssh/agent" ] && [ ! -d "$HOME/.ssh/agent/" ]; then
-  mkdir -m 0700 "$(readlink "$HOME/.ssh/agent")" 2>/dev/null || true
-fi
-
 # keychain is the fallback for a host with no agent socket. Never where the
 # case above pinned the agent's path without probing (_agent_pinned): WSL's
 # relay and Bitwarden's Flatpak are the agent there even before their socket

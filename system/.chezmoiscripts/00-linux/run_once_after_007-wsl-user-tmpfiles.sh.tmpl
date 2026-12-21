@@ -1,0 +1,33 @@
+{{ template "posix-preamble-system.sh" . }}
+# The user manager's systemd-tmpfiles-setup.service inside a WSL instance
+# (masked outside a genuine WSL distro in system/.chezmoiignore.tmpl), which
+# applies ~/.config/user-tmpfiles.d each time the manager starts: the
+# directory behind ~/.ssh/agent among them (user-tmpfiles.d/ssh-agent.conf;
+# docs/containers.md, "Special cases").
+#
+# The WSL tarball used to mask it, in /etc/systemd/user
+# (.github/workflows/wsl-package.yml), following Microsoft's list of units
+# known to cause issues in WSL, which names it "for both system and user
+# units" without saying why. The issue WSL documents is the system unit's:
+# systemd's x11.conf emptied /tmp/.X11-unix, where WSL binds WSLg's X11
+# socket, which WSL now mounts read-only and covers with a
+# /run/tmpfiles.d/x11.conf of its own. The user manager's rules are only the
+# user's own and those in /usr/share/user-tmpfiles.d (Fedora's: systemd's
+# varlink registry in the runtime directory), none of which touches a path WSL
+# mounts. So the tarball no longer masks it, as Parker decided, and this
+# unmasks it on an instance imported from one that did; its cleanup units,
+# which delete what has aged, stay masked.
+#
+# run_once_: the mask lives in the instance's own /etc and nothing puts it
+# back, and a deliberate mask afterwards is left alone. The user apply's
+# 150-user-services enables it and runs it.
+if [ "$IS_WSL" -ne 1 ]; then
+	echo "notice: not a WSL session, leaving the user manager's units alone" >&2
+	exit 0
+fi
+if [ "$(systemctl --global is-enabled systemd-tmpfiles-setup.service 2>/dev/null || true)" = masked ]; then
+	echo "notice: unmasking the user manager's systemd-tmpfiles-setup.service" >&2
+	systemctl --global unmask systemd-tmpfiles-setup.service
+else
+	echo "debug: the user manager's systemd-tmpfiles-setup.service isn't masked" >&2
+fi
