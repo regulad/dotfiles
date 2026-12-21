@@ -25,7 +25,7 @@
        compatibility data, with no sign-in. Mozilla labels it experimental and
        keeps queries for first-party analytics unless this header is sent, as
        its README says. The repo carries no marketplace, so there is no plugin
-       to install. Codex's entry is in dot_codex/modify_private_config.toml. */}}
+       to install. Codex's entry is in codex-config.toml. */}}
     "mdn": {
       "type": "http",
       "url": "https://mcp.mdn.mozilla.net/",
@@ -40,7 +40,7 @@
        there is no token for Bitwarden to carry, and Linktree offers no plugin
        for Claude Code or Codex. So it is configured by its URL alone and left
        signed out, as Figma's is, until /mcp signs a machine in. Codex's entry
-       is in dot_codex/modify_private_config.toml. */}}
+       is in codex-config.toml. */}}
     "linktree": {
       "type": "http",
       "url": "https://mcp.linktr.ee/mcp"
@@ -59,7 +59,7 @@
        A different path or query would make two servers, the plugin's
        signing in with OAuth. Unscoped, as the CLIs are: the token's own
        access is the limit. The same server for Codex, which has no plugin
-       to match, is in dot_codex/modify_private_config.toml. */}}
+       to match, is in codex-config.toml. */}}
 {{- $sentry := bitwardenFields "item" "sentry.io" }}
     "sentry": {
       "type": "http",
@@ -76,7 +76,7 @@
        this definition stands in for the plugin's OAuth copy. Supabase's
        read_only and project_ref switches are query parameters, which would
        break that match; the token's own access is the limit instead. Codex's
-       entry is in dot_codex/modify_private_config.toml. */}}
+       entry is in codex-config.toml. */}}
 {{- $supabase := bitwardenFields "item" "supabase.com" }}
     "supabase": {
       "type": "http",
@@ -91,7 +91,7 @@
        (X-MCP-Toolsets): workflow runs and job logs, and a search of GitHub's
        docs, which `gh` has no command for. Everything else stays with `gh`.
        The configured Authorization header keeps Claude Code from an OAuth
-       sign-in. Codex's entry is in dot_codex/modify_private_config.toml. */}}
+       sign-in. Codex's entry is in codex-config.toml. */}}
 {{- $github := bitwardenFields "item" "b05e2c79-05ca-430c-9221-789ec9bc5564" }}
     "github": {
       "type": "http",
@@ -112,7 +112,7 @@
        X-Goog-Api-Key and never in the URL. Configured directly, not
        through Google's google-cloud-developer plugin (google/skills),
        whose other skills are Google Cloud tooling. Codex's entry is in
-       dot_codex/modify_private_config.toml. */}}
+       codex-config.toml. */}}
 {{- $devknowledge := bitwardenFields "item" "developers.google.com" }}
     "google-developer-knowledge": {
       "type": "http",
@@ -139,7 +139,7 @@
        file encrypted here. The entry sits in the Bitwarden block only
        because .chezmoiignore.tmpl leaves .secrets/ out without credentials.
        The write tools stay off (no --allow-write). Codex's entry is in
-       dot_codex/modify_private_config.toml. */}}
+       codex-config.toml. */}}
     "google-analytics": {
       "type": "stdio",
       "command": "uvx",
@@ -155,7 +155,7 @@
        as HTTP Basic. The account's Jenkins permissions are the limit: the
        server lists createPipeline and replayBuild, which declare no
        permission, and Jenkins refuses both for it. Codex's entry is in
-       dot_codex/modify_private_config.toml. */}}
+       codex-config.toml. */}}
 {{- $jenkins := include .jenkins.secret | decrypt | fromJson }}
     "jenkins": {
       "type": "http",
@@ -172,7 +172,7 @@
        without a claude.ai login gets it too. The token is the
        memory.regulad.xyz item's token field, copied there from homelab's
        SOPS (memory_client_token); rotate both together. Codex's entry is in
-       dot_codex/modify_private_config.toml. */}}
+       codex-config.toml. */}}
 {{- $memory := bitwardenFields "item" "memory.regulad.xyz" }}
     "memory": {
       "type": "http",

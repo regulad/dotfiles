@@ -9,7 +9,7 @@ Claude Code and Codex get their MCP servers from three places:
   `~/.local/state` on Linux and macOS ([containers.md](containers.md#special-cases)). Credentials come from
   Bitwarden, or age-encrypted in the source state, and the entries that need
   one are left out without `populateCredentials`.
-- Plugins: `.chezmoitemplates/claude-plugins.sh` and `codex-plugins.sh`.
+- Plugins: `.chezmoidata/claude-plugins.toml`, which `.chezmoitemplates/claude-plugins.sh` installs (`00-nt/810-claude-plugins.cmd` on Windows), and `codex-plugins.sh`.
 - claude.ai connectors, which this repository does not manage.
 
 The aim is that no machine signs in to anything by hand. A service whose

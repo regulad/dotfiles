@@ -2,7 +2,7 @@
        the events and tasks of every calendar in the account's calendar home
        on nextcloud.regulad.xyz. Claude Desktop (claude-desktop-config.json),
        Claude Code (claude-code-config.json) and Codex
-       (dot_codex/modify_private_config.toml) each include this definition,
+       (codex-config.toml) each include this definition,
        inside their populateCredentials blocks. It signs in over HTTP Basic
        with the Nextcloud item's username and its `caldav-mcp` field.
 

@@ -259,9 +259,13 @@ unset _state _hist _old _new
 # CLAUDE_CONFIG_DIR is what moves its .claude.json, which it rewrites by
 # renaming a temporary file into place beside it, out of $HOME, which a
 # dotfiles container keeps read-only (docs/containers.md), and in with the rest.
-# The same as .chezmoitemplates/claude-plugins.sh's and
-# claude-plugin-update.sh's; keep them together.
+# .chezmoitemplates/claude-plugin-update.sh names it too, for the plugins a
+# host had in it before the seed below; keep them together.
 export CLAUDE_CONFIG_DIR="$HOME/.local/state/claude"
+# Claude Code's plugins, from a seed that dotfiles builds and updates at each
+# apply, and that Claude Code reads without writing to
+# (.chezmoidata/claude-plugins.toml, .chezmoitemplates/claude-plugin-seed.sh).
+export CLAUDE_CODE_PLUGIN_SEED_DIR="$HOME/{{ .claudePlugins.seed }}"
 
 # IPython's directory, in the XDG state directory rather than ~/.ipython,
 # which stays the profiles' managed copy, linked in by 005-state-links
