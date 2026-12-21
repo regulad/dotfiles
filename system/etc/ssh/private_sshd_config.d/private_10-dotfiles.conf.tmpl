@@ -19,3 +19,19 @@ AllowUsers {{ .system.user }}
 PermitRootLogin no
 PasswordAuthentication no
 KbdInteractiveAuthentication no
+# Forwarded agents' sockets in ssh-agent/ in the user's runtime directory,
+# /run/user/<uid>, which pam_systemd makes before the session starts, and sshd
+# its ssh-agent/, rather than OpenSSH's default ~/.ssh/agent: a container
+# keeps the home directory read-only (docs/containers.md, "Special cases"),
+# and sshd then turns forwarding off ("couldn't create listener socket").
+# AgentSocketPath is OpenSSH 10.6's, and an sshd that doesn't know it refuses
+# to start, so it is set only where sshd's own version is 10.6 or later
+# (Fedora 45's 10.6p1, not Ubuntu 26.04's 10.2p1). openssh-server comes with
+# the image's bootstrap, before any apply, so the version read here is the
+# one that runs. Where it is older, the symlink at ~/.ssh/agent
+# (dot_ssh/symlink_agent.tmpl) takes the socket to the same directory, which
+# the user's manager has made by then (user-tmpfiles.d/ssh-agent.conf).
+{{- $sshd := output "sh" "-c" `sshd -V 2>&1 | sed -n 's/^OpenSSH_\([0-9]*\)\.\([0-9]*\).*/\1 \2/p' | head -n 1` | trim | splitList " " }}
+{{- if and (eq (len $sshd) 2) (or (gt (atoi (index $sshd 0)) 10) (and (eq (atoi (index $sshd 0)) 10) (ge (atoi (index $sshd 1)) 6))) }}
+AgentSocketPath user:/run/user/%U/ssh-agent
+{{- end }}

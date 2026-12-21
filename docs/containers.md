@@ -78,7 +78,7 @@ At run time, a container made from a dotfiles image writes only to these, each o
 - `/dev/shm`;
 - the copies of those directories under the Homebrew prefix, as the tmpfs on `/home/linuxbrew/.linuxbrew/var/log` is.
 
-`/dev` itself is the runtime's device file system, which the rule leaves to it, as are the files the runtime mounts in every container, `/etc/hostname`, `/etc/hosts` and `/etc/resolv.conf`. Everything else stays read-only: `~/.config`, `~/.local/share`, the rest of the home directory and the rest of the image. The one exception is a [special case](#special-cases) of the rule's own, a symlink into one of its directories.
+`/dev` itself is the runtime's device file system, which the rule leaves to it, as are the files the runtime mounts in every container, `/etc/hostname`, `/etc/hosts` and `/etc/resolv.conf`. Everything else stays read-only: `~/.config`, `~/.local/share`, the rest of the home directory and the rest of the image. The exceptions are the rule's own [special cases](#special-cases), each a symlink into one of its directories.
 
 Each of those directories but `/var/lib` can be empty when the container starts: a tmpfs, or a new volume or bind mount, hides the image's copy, and only Podman's tmpfs and a new named volume copy it up. So nothing the image needs at run time lives only in one of them: what a service or a tool writes there, it or something that runs before it makes again. `/var/lib` has to start with the image's copy, for the machine ID's empty file ([above](#the-dotfiles-image)), which PID 1 opens before anything could make it.
 
@@ -113,6 +113,13 @@ A special case is a directory outside the rule's that a tool writes as it runs, 
 
 - **The move:** `00-linux/005-podman-storage`, before the apply writes any file, moves a host's storage from the old path to the new one, as chezmoi would otherwise replace the directory with the symlink by deleting it. It stops the apply when both paths hold something, when they are on different file systems, or while containers are running, and stops `podman.socket` before it moves anything.
 - **The directory:** chezmoi makes `~/.local/state/containers` (`dot_local/state/private_containers`), and the user's manager makes it again where a mount hides it (`user-tmpfiles.d/containers.conf`): Podman can't make its storage behind a dangling symlink.
+
+##### Agents' sockets
+
+OpenSSH 10.1 and later puts agents' sockets in `~/.ssh/agent`: ssh-agent's own, and those sshd makes for a forwarded agent. In a read-only home sshd can't, and turns forwarding off ("couldn't create listener socket"). So in containers and WSL, `~/.ssh/agent` is a symlink to `/run/user/<uid>/ssh-agent` (`dot_ssh/symlink_agent.tmpl`), and the image's sshd puts forwarded agents' sockets there itself where it can: `AgentSocketPath user:/run/user/%U/ssh-agent`, which OpenSSH 10.6 added, in the system instance's `sshd` drop-in, set only where `sshd -V` reads 10.6 or later, as an unknown option keeps sshd from starting. Fedora 45 has 10.6p1; Ubuntu 26.04's 10.2p1 takes the symlink.
+
+- **The directory:** OpenSSH before 10.6 makes nothing behind the symlink, which only has to exist (it takes the `EEXIST` of its `mkdir` as success). The user's manager makes it as it starts (`user-tmpfiles.d/ssh-agent.conf`), which is before sshd sets up a session's forwarding, as logind answers `pam_systemd` only once the manager is up. WSL masks the manager's `tmpfiles` units, as Microsoft advises (`wsl-package.yml`), so `.commonprofile` makes it there at each login.
+- **Not on a hardware host,** whose home is writable, and whose SELinux policy lets sshd make the socket in `~/.ssh` ([atomic-sshd-selinux.md](atomic-sshd-selinux.md)): neither containers nor WSL run SELinux. The test is `tailscale-ephemeral.service`'s, in `.chezmoiignore.tmpl`.
 <!-- LTeX: rules#=A_INFINITIVE -->
 
 #### The boot test

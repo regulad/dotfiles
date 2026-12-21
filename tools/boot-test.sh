@@ -58,6 +58,7 @@ pass() { say "ok: $*"; }
 cleanup() {
 	podman rm -f -t 0 "$tag-a" "$tag-b" "$tag-c" >/dev/null 2>&1
 	podman volume rm -f "$tag-a-var-lib" "$tag-b-var-lib" >/dev/null 2>&1
+	[ -z "${SSH_AGENT_PID:-}" ] || ssh-agent -k >/dev/null 2>&1
 	rm -rf "$work"
 }
 trap cleanup EXIT
@@ -68,6 +69,10 @@ trap cleanup EXIT
 # can't take another.
 ssh-keygen -q -t ed25519 -N '' -C boot-test -f "$work/key"
 install -m 0644 "$work/key.pub" "$work/authorized_keys"
+# An agent of the test's own, holding that key, for the agent forwarding
+# check (check_container).
+eval "$(ssh-agent -s -a "$work/agent.sock")" >/dev/null
+ssh-add -q "$work/key" 2>/dev/null || fail "the test's key couldn't be added to its agent"
 
 uid=$(podman run --rm --entrypoint id "$image" -u "$user" 2>/dev/null)
 gid=$(podman run --rm --entrypoint id "$image" -g "$user" 2>/dev/null)
@@ -145,6 +150,16 @@ ssh_user() { # port command...
 	ssh -F /dev/null -i "$work/key" -p "$port" -o BatchMode=yes -o ConnectTimeout=20 \
 		-o StrictHostKeyChecking=accept-new -o "UserKnownHostsFile=$work/known_hosts" \
 		"$user@127.0.0.1" "$@"
+}
+
+# As ssh_user, with the test's agent forwarded; SSH_FLAGS, if set, are more
+# options for ssh (as -v), which can't follow the destination.
+ssh_agent_user() { # port command...
+	local port=$1
+	shift
+	# shellcheck disable=SC2086 # SSH_FLAGS is a list of options
+	ssh -A ${SSH_FLAGS:-} -F /dev/null -i "$work/key" -p "$port" -o BatchMode=yes -o ConnectTimeout=20 \
+		-o "UserKnownHostsFile=$work/known_hosts" "$user@127.0.0.1" "$@"
 }
 
 # As ssh_user, with a terminal: what's on standard input reaches the remote
@@ -301,6 +316,18 @@ check_container() { # name port label
 		fail "$label: $user logged in without a key"
 	else
 		pass "$label: a login without a key is refused"
+	fi
+	# Agent forwarding: sshd's socket for the agent goes to ssh-agent/ in the
+	# user's runtime directory, as the home may be read-only
+	# (docs/containers.md, "Special cases"), and the session's ssh-add reaches
+	# the test's agent through it.
+	# shellcheck disable=SC2016 # expanded by the remote shell
+	out=$(ssh_agent_user "$port" 'echo "$SSH_AUTH_SOCK"; ssh-add -l' 2>/dev/null)
+	if printf '%s\n' "$out" | grep -q 'boot-test'; then
+		pass "$label: the forwarded agent answers, at $(printf '%s\n' "$out" | grep '^/' | tail -n 1)"
+	else
+		fail "$label: the forwarded agent doesn't answer in a session: $(printf '%s\n' "$out" | tail -n 2 | tr '\n' ' ')"
+		SSH_FLAGS=-v ssh_agent_user "$port" true 2>&1 | grep -i 'agent' | tail -n 5
 	fi
 	state=$(ssh_user "$port" 'timeout 120 systemctl --user is-system-running --wait' 2>/dev/null | tail -n 1)
 	if [ "$state" = running ]; then
