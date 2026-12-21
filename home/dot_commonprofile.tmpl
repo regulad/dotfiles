@@ -232,6 +232,29 @@ fi
 export NODE_COMPILE_CACHE="$HOME/.cache/node-compile-cache"
 mkdir -p $NODE_COMPILE_CACHE
 
+# The REPLs' and less's histories, in the XDG state directory rather than in a
+# dot file each in $HOME, which a dotfiles container keeps read-only
+# (docs/containers.md, "Writes at run time"); zsh's and bash's are .zshrc's and
+# .bashrc's. None of them makes its file's directory, and a mount over
+# ~/.local/state hides any chezmoi would make, so it is made here. A history
+# kept where it was before moves, once, if there is none in its place yet.
+# PYTHON_HISTORY is read from Python 3.13 on. less 608 and later keep
+# lesshst there already, where the directory exists; this names the same file
+# for older ones.
+_state="${XDG_STATE_HOME:-$HOME/.local/state}"
+export PYTHON_HISTORY="$_state/python/history"
+export NODE_REPL_HISTORY="$_state/node/repl_history"
+export LESSHISTFILE="$_state/lesshst"
+for _hist in .python_history:"$PYTHON_HISTORY" .node_repl_history:"$NODE_REPL_HISTORY" .lesshst:"$LESSHISTFILE"; do
+    _old="$HOME/${_hist%%:*}"
+    _new="${_hist#*:}"
+    [ -d "${_new%/*}" ] || mkdir -p "${_new%/*}"
+    if [ ! -e "$_new" ] && [ -f "$_old" ]; then
+        mv "$_old" "$_new"
+    fi
+done
+unset _state _hist _old _new
+
 # legacy
 export ANDROID_HOME="$ANDROID_SDK_ROOT"
 
@@ -296,6 +319,19 @@ fi
 
 # GO
 export PATH="$HOME/go/bin:$PATH"
+# The module cache, in the XDG cache directory rather than ~/go/pkg/mod, which
+# a dotfiles container keeps read-only (docs/containers.md, "Writes at run
+# time"). The same as .chezmoitemplates/go-tooling.sh's, which installs the
+# tools; keep the two together.
+export GOMODCACHE="${XDG_CACHE_HOME:-$HOME/.cache}/go/mod"
+
+# Ansible's local temporary files, in the XDG cache directory rather than
+# ~/.ansible/tmp, for the same reason; Ansible makes the directory. An
+# environment variable, as no project's ansible.cfg sets it (regulad/homelab's
+# doesn't), and Ansible reads only the first configuration file it finds, so
+# ~/.ansible.cfg would apply only outside a project. Its control sockets'
+# directories, which projects do set, are ~/.ansible.cfg's.
+export ANSIBLE_LOCAL_TEMP="${XDG_CACHE_HOME:-$HOME/.cache}/ansible/tmp"
 
 # Theos, the iOS toolchain. Set unconditionally, and deliberately *before*
 # anything installs it: bin/install-theos only leaves shell rc files alone when

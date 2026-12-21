@@ -80,6 +80,24 @@ set autowrite          " Automatically save before commands like :next and :make
 set hidden             " Hide buffers when they are abandoned
 set mouse=a            " Enable mouse usage (all modes)
 
+" Vim's viminfo, in the XDG state directory rather than ~/.viminfo, which a
+" dotfiles container keeps read-only (docs/containers.md, "Writes at run
+" time); Vim 9.1's XDG support moves the vimrc, not this. Vim doesn't make the
+" directory, and a mount over ~/.local/state can hide chezmoi's. The old file
+" moves, once, if there's none here yet. Not in Neovim, which sources this
+" file (nvim/legacy.vim) and takes 'viminfofile' for its ShaDa file, already in
+" its own state directory; nor on Windows, where Vim keeps ~/_viminfo.
+if !has('nvim') && !has('win32')
+    let s:state = (empty($XDG_STATE_HOME) ? expand('~/.local/state') : $XDG_STATE_HOME) . '/vim'
+    if !isdirectory(s:state)
+        call mkdir(s:state, 'p', 0700)
+    endif
+    if !filereadable(s:state . '/viminfo') && filereadable(expand('~/.viminfo'))
+        call rename(expand('~/.viminfo'), s:state . '/viminfo')
+    endif
+    let &viminfofile = s:state . '/viminfo'
+endif
+
 " Stuff to run once:
 " :call coc#util#install()
 

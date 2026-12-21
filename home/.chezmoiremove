@@ -85,3 +85,10 @@ go/bin/osc52pty
 # so the old copy is a second plaintext key at rest with nothing reading it.
 # Safe to prune from this file once every machine has applied once.
 key.txt
+
+# ~/.zcompdump was the completion dump of .commonrc's compinit, which now
+# writes oh-my-zsh's in the XDG cache directory instead (docs/containers.md,
+# "Writes at run time"), so nothing reads or rewrites the old one. Safe to
+# prune from this file once every machine has applied once.
+.zcompdump
+.zcompdump.zwc
