@@ -71,20 +71,22 @@ state_link() { # path target kind mode busy stop
 }
 
 # A file or directory inside a target that is a symlink to a managed copy
-# elsewhere. What a host had there before, moved with its directory, is the
-# managed copy's predecessor: a file becomes the managed copy where there is
-# none yet, so that what a tool wrote into it stays for chezmoi's modify_
-# scripts to merge into, and is replaced where there is; a directory, which
-# may hold something of the host's own, is kept beside the link.
+# elsewhere. A regular file in the link's place is the newer of the two: what
+# a host had there before, moved with its directory, or the tool's own
+# rewrite, as Claude Code and Codex save a file by renaming a new one over
+# it, which replaces the symlink. So it becomes the managed copy, and chezmoi,
+# which writes the files after this, merges dotfiles' part back into it (the
+# modify_ scripts) or writes it again. A directory, which may hold something
+# of the host's own, is kept beside the link.
 state_link_file() { # target name source
 	local link="$HOME/$1/$2" source="$HOME/$3"
 	mkdir -p "${link%/*}"
 	if [ -L "$link" ]; then
 		[ "$(readlink "$link")" != "$source" ] || return 0
-	elif [ -f "$link" ] && [ ! -e "$source" ]; then
+	elif [ -f "$link" ]; then
 		mkdir -p "${source%/*}"
-		mv "$link" "$source"
-		echo "notice: moved $link to $source, which it is a symlink to now" >&2
+		mv -f "$link" "$source"
+		echo "notice: moved $link to $source, which it is a symlink to again" >&2
 	elif [ -d "$link" ]; then
 		if [ -e "$link.before-link" ]; then
 			echo "error: $link is a directory, and $link.before-link is taken; move one aside, then apply again" >&2
