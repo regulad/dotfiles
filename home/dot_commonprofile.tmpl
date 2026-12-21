@@ -234,7 +234,7 @@ mkdir -p $NODE_COMPILE_CACHE
 
 # The REPLs' and less's histories, in the XDG state directory rather than in a
 # dot file each in $HOME, which a dotfiles container keeps read-only
-# (docs/containers.md, "Writes at run time"); zsh's and bash's are .zshrc's and
+# (docs/containers.md); zsh's and bash's are .zshrc's and
 # .bashrc's. None of them makes its file's directory, and a mount over
 # ~/.local/state hides any chezmoi would make, so it is made here. A history
 # kept where it was before moves, once, if there is none in its place yet.
@@ -254,6 +254,14 @@ for _hist in .python_history:"$PYTHON_HISTORY" .node_repl_history:"$NODE_REPL_HI
     fi
 done
 unset _state _hist _old _new
+
+# Python's bytecode caches, in a tree of their own in the XDG cache directory
+# rather than in a __pycache__ beside each module, which in a dotfiles
+# container is read-only for every Python but a project's: brew's and uv's
+# interpreters compile parts of their standard library as they first import
+# them (docs/containers.md). Python makes the tree, and reads only this one, so
+# it compiles what it imports again, once.
+export PYTHONPYCACHEPREFIX="${XDG_CACHE_HOME:-$HOME/.cache}/python"
 
 # legacy
 export ANDROID_HOME="$ANDROID_SDK_ROOT"
@@ -320,9 +328,9 @@ fi
 # GO
 export PATH="$HOME/go/bin:$PATH"
 # The module cache, in the XDG cache directory rather than ~/go/pkg/mod, which
-# a dotfiles container keeps read-only (docs/containers.md, "Writes at run
-# time"). The same as .chezmoitemplates/go-tooling.sh's, which installs the
-# tools; keep the two together.
+# a dotfiles container keeps read-only (docs/containers.md). The same as
+# .chezmoitemplates/go-tooling.sh's, which installs the tools; keep the two
+# together.
 export GOMODCACHE="${XDG_CACHE_HOME:-$HOME/.cache}/go/mod"
 
 # Ansible's local temporary files, in the XDG cache directory rather than
@@ -463,7 +471,13 @@ export CLASSPATH_PREFIX="$HOME/.config/ltex-plus/rules"
 # .github/workflows/wsl-package.yml).
 if [ -z "${_agent_pinned:-}" ] && { [ -z "${SSH_AUTH_SOCK:-}" ] || [ ! -S "${SSH_AUTH_SOCK:-}" ]; }; then
   if command -v keychain >/dev/null 2>&1; then
-    eval "$(keychain --eval --quiet --noask)"
+    # Its files, and from keychain 3.0 the agent's socket, in the XDG state
+    # directory rather than ~/.keychain, which a dotfiles container keeps
+    # read-only (docs/containers.md); keychain makes the directory. --absolute
+    # takes --dir as the directory itself, rather than the one to put a
+    # .keychain in, and has to come first in keychain 2.x (2.8.5 is Ubuntu
+    # 26.04's).
+    eval "$(keychain --eval --quiet --noask --absolute --dir "${XDG_STATE_HOME:-$HOME/.local/state}/keychain")"
   else
     echo "warning: no Bitwarden SSH agent socket found, and keychain is not installed; SSH_AUTH_SOCK not set" >&2
   fi

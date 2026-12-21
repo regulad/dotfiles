@@ -5,8 +5,9 @@
 # when 021-apt-packages installs it, and systemd copies that ID into an empty
 # /etc/machine-id at boot (it reads the D-Bus file first, unless that is a
 # symlink), so every container made from the image would share it. A script
-# rather than a symlink entry, and the last one, as the package writes the
-# file after the entries, and replaces a symlink with a file of its own.
+# rather than a symlink entry, and one of the last, after the package scripts,
+# as the package writes the file after the entries, and replaces a symlink
+# with a file of its own.
 #
 # run_after_, every image build: one test where there is nothing to do, as on
 # Fedora, whose dbus-broker writes no such file.

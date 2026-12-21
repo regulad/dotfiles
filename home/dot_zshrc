@@ -30,7 +30,7 @@ fi
 # The history, in the XDG state directory, and oh-my-zsh's cache, completion
 # dump included, in the XDG cache directory, rather than ~/.zsh_history and
 # ~/.oh-my-zsh/cache, which a dotfiles container keeps read-only
-# (docs/containers.md, "Writes at run time"). Set before oh-my-zsh, which
+# (docs/containers.md). Set before oh-my-zsh, which
 # sets HISTFILE only where it's empty and makes the cache directory itself.
 # zsh doesn't make the history's, and a mount over ~/.local/state can hide
 # chezmoi's. The old history moves, once, if there's none here yet.

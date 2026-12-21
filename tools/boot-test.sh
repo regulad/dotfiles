@@ -73,10 +73,9 @@ uid=$(podman run --rm --entrypoint id "$image" -u "$user" 2>/dev/null)
 gid=$(podman run --rm --entrypoint id "$image" -g "$user" 2>/dev/null)
 [ -n "$uid" ] && [ -n "$gid" ] || fail "$user is not in $image"
 
-# Where a container may write as it runs (docs/containers.md, "Writes at run
-# time"), each on a volume or a tmpfs; everything else is the image's, and
-# read-only. /dev is the runtime's. Under the Homebrew prefix, the same
-# directories again.
+# Where a container may write as it runs (docs/containers.md), each on a
+# volume or a tmpfs; everything else is the image's, and read-only. /dev is
+# the runtime's. Under the Homebrew prefix, the same directories again.
 brew_prefix=/home/linuxbrew/.linuxbrew
 writable_dirs=(
 	"$home/.local/state" "$home/.cache"
@@ -185,7 +184,7 @@ EOF
 		cd /tmp
 		timeout 60 claude -p "Reply with ok." </dev/null
 		timeout 60 codex exec --skip-git-repo-check "Reply with ok." </dev/null
-		timeout 120 ansible localhost -c local -m ping
+		timeout 120 ansible localhost -c local -m ping </dev/null 2>&1 | cat
 		timeout 120 podman info >/dev/null
 		timeout 60 gh auth status
 		timeout 300 chezmoi status

@@ -1,0 +1,43 @@
+{{ template "posix-preamble.sh" . }}
+# Moves rootless Podman's storage, ~/.local/share/containers, to
+# ~/.local/state/containers, where this apply then points a symlink at the old
+# path (dot_local/share/symlink_containers; docs/containers.md, "Podman's
+# storage"). chezmoi replaces a directory with a symlink by deleting it,
+# contents and all, without asking (000-wslpersist), so the move comes first,
+# before any file is written, and the apply stops here when it can't be made.
+# Podman keeps the path it was configured with, the old one, so its database
+# finds its storage where it was.
+
+old="$HOME/.local/share/containers"
+new="${XDG_STATE_HOME:-$HOME/.local/state}/containers"
+
+if [ -L "$old" ] || [ ! -e "$old" ]; then
+	echo "debug: Podman's storage is in $new already" >&2
+	exit 0
+fi
+# The .keep an earlier apply wrote (dot_local/state/private_containers) is all
+# an otherwise empty one holds.
+if [ -e "$new" ] && [ -n "$(find "$new" -mindepth 1 -maxdepth 1 ! -name .keep -print -quit)" ]; then
+	echo "error: $old and $new both hold something; move what $old holds into $new, or delete one, then apply again" >&2
+	exit 1
+fi
+mkdir -p "${new%/*}"
+# A rename, not a copy: across file systems, mv would copy storage that only
+# Podman's own tools copy correctly.
+if [ "$(stat -c %d "$old")" != "$(stat -c %d "${new%/*}")" ]; then
+	echo "error: $old and ${new%/*} are on different file systems; move Podman's storage by hand, then apply again" >&2
+	exit 1
+fi
+if command -v podman >/dev/null 2>&1 && [ -n "$(podman ps --quiet 2>/dev/null)" ]; then
+	echo "error: Podman has containers running, whose storage $old is; stop them (podman stop --all), then apply again" >&2
+	exit 1
+fi
+# The socket would start Podman again with the old path half moved.
+systemctl --user stop podman.socket podman.service 2>/dev/null || true
+
+if [ -d "$new" ]; then
+	rm -f "$new/.keep"
+	rmdir "$new"
+fi
+mv "$old" "$new"
+echo "notice: moved Podman's storage from $old to $new; the apply puts a symlink at $old" >&2

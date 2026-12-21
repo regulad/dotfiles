@@ -78,23 +78,46 @@ At run time, a container made from a dotfiles image writes only to these, each o
 - `/dev/shm`;
 - the copies of those directories under the Homebrew prefix, as the tmpfs on `/home/linuxbrew/.linuxbrew/var/log` is.
 
-`/dev` itself is the runtime's device file system, which the rule leaves to it, as are the files the runtime mounts in every container, `/etc/hostname`, `/etc/hosts` and `/etc/resolv.conf`. Everything else stays read-only: `~/.config`, `~/.local/share`, the rest of the home directory and the rest of the image.
+`/dev` itself is the runtime's device file system, which the rule leaves to it, as are the files the runtime mounts in every container, `/etc/hostname`, `/etc/hosts` and `/etc/resolv.conf`. Everything else stays read-only: `~/.config`, `~/.local/share`, the rest of the home directory and the rest of the image. The one exception is a [special case](#special-cases) of the rule's own, a symlink into one of its directories.
 
-Each of those directories but `/var/lib` can be empty when the container starts: a tmpfs, or a new volume or bind mount, hides the image's copy, and only Podman's tmpfs and a new named volume copy it up. So nothing the image needs at run time lives only in one of them: what a service or a tool writes there, it or something that runs before it makes again. `/var/lib` has to start with the image's copy, for the machine ID's file (above), which nothing can make before PID 1 reads it.
+Each of those directories but `/var/lib` can be empty when the container starts: a tmpfs, or a new volume or bind mount, hides the image's copy, and only Podman's tmpfs and a new named volume copy it up. So nothing the image needs at run time lives only in one of them: what a service or a tool writes there, it or something that runs before it makes again. `/var/lib` has to start with the image's copy, for the machine ID's empty file ([above](#the-dotfiles-image)), which PID 1 opens before anything could make it.
 
-- **The system:** the machine ID's file in `/var/lib`, and the host keys' directory, which `sshd-hostkeys.service` makes with `StateDirectory=`, as `systemd-logind` and the other units that keep state there make theirs.
+#### How the image keeps to it
+
+- **The system:**
+  - The machine ID's file in `/var/lib`, and the host keys' directory, which `sshd-hostkeys.service` makes with `StateDirectory=`, as `systemd-logind` and the other units that keep state there make theirs.
+  - What systemd would do to `/etc` at a container's boot, done to the image at the end of its build instead, by the system instance's image-only `00-linux/999-etc-at-boot`: the files `tmpfiles.d` copies into `/etc` where they're missing, as systemd's `etc.conf` copies `/etc/vconsole.conf` on Fedora, and `/etc/.updated` and `/var/.updated`, which `systemd-update-done` stamps. Without them, `ConditionNeedsUpdate=` holds at every boot, and `ldconfig.service` rewrites `/etc/ld.so.cache` in a container whose `/etc` is writable.
+  - Fedora's `selinux-autorelabel-mark.service` is masked in images: without SELinux, as in a container, it touches `/.autorelabel` at boot.
 - **The user's tools** keep what they write as they run in `$XDG_STATE_HOME` and `$XDG_CACHE_HOME`, on every host and not only in the image, each redirected by a setting of its own where its default is elsewhere:
   - ssh's `known_hosts`: `~/.local/state/ssh/known_hosts` (`dot_ssh/config.tmpl`). OpenSSH has no XDG mode of its own. The directory is managed, and a `user-tmpfiles.d` rule makes it again where a mount hides the image's.
   - The shells' histories: zsh's in `~/.local/state/zsh/history` and bash's in `~/.local/state/bash/history`, which `.zshrc` and `.bashrc` set as `HISTFILE`. oh-my-zsh's cache, its completion dump with it, in `~/.cache/oh-my-zsh` (`ZSH_CACHE_DIR`, set before it loads), which `.commonrc`'s `compinit` shares.
   - The REPLs' and less's histories, which `.commonprofile` exports: Python's (`PYTHON_HISTORY`, read from Python 3.13 on), Node's (`NODE_REPL_HISTORY`), and less's (`LESSHISTFILE`, the file less 608 and later use anyway).
+  - Python's bytecode caches, in `~/.cache/python` (`PYTHONPYCACHEPREFIX`, from `.commonprofile`), rather than a `__pycache__` beside each module: brew's and uv's interpreters compile parts of their standard library as they first import them. Python then reads only that tree, so it compiles what it imports again, once.
   - Vim's viminfo, in `~/.local/state/vim/viminfo` (`dot_vimrc`). Neovim keeps its ShaDa file, swap files and undo files in its own state directory already.
   - Go's module cache, in `~/.cache/go/mod` (`GOMODCACHE`, which `.commonprofile` and `go-tooling.sh` both export), and Go's telemetry off (`go telemetry off`, from `go-tooling.sh`): in its default mode every `go` command and `gopls` count what they do into `~/.config/go/telemetry`.
   - Ansible's temporary files, in `~/.cache/ansible/tmp` (`ANSIBLE_LOCAL_TEMP`, from `.commonprofile`), and its control sockets in `~/.cache/ansible`, from `~/.ansible.cfg`, which Ansible reads only where a project has no `ansible.cfg` of its own, as homelab's has.
+  - The files of keychain, and from keychain 3.0 its agent's socket, in `~/.local/state/keychain` (`--absolute --dir`, from `.commonprofile`), where a login with no agent forwarded starts one.
 
-  None of the histories' tools makes its file's directory, and a mount over `~/.local/state` hides any chezmoi makes: `.zshrc`, `.bashrc` and `dot_vimrc` make theirs as they start, and `.commonprofile` the REPLs' and less's at each login. Go and Ansible make theirs. A history found where its tool kept it before moves, once, while there is none in its place. Neovim's plugin manager, lazy.nvim, checks for plugin updates only where it can make them, which the image's read-only `~/.local/share` doesn't allow.
+  None of the histories' tools makes its file's directory, and a mount over `~/.local/state` hides any chezmoi makes: `.zshrc`, `.bashrc` and `dot_vimrc` make theirs as they start, and `.commonprofile` the REPLs' and less's at each login. Go, Ansible and Python make theirs. A history found where its tool kept it before moves, once, while there is none in its place.
+- **Neovim's plugins** are the image's, in a read-only `~/.local/share/nvim`. Its plugin manager, lazy.nvim, checks for plugin updates only where it can make them. The prebuilt fuzzy matcher that `blink.cmp` fetches into its plugin directory as it first loads is fetched by the plugin update (`vim-plugin-update.sh`), which waits for it, so that Neovim doesn't fetch it at run time.
 - **The mounts:** `/dev/shm` is a tmpfs in every container, and Podman's `--read-only` adds tmpfs on `/tmp`, `/run` and `/var/tmp`. Brew's `var/log` is where the units `brew services` writes, LanguageTool's, append their logs: a tmpfs with mode `1777`, sticky and writable by anyone as `/tmp` is. Podman's `--tmpfs` refuses `uid=` and `gid=` ([`podman-container-tools/podman#29979`](https://github.com/podman-container-tools/podman/issues/29979)), so it can't be a tmpfs of the user's.
 
-The boot test holds the image to it. Its read-only run mounts each of those directories but `/var/lib` empty, as tmpfs that copy nothing up and directories of the user's bound over `~/.local/state` and `~/.cache`, and `/var/lib` as a tmpfs with the image's copy (`read_only_args` in `tools/boot-test.sh`), and fails on each `Read-only file system` a session or the journal reports. Its first container is writable, and after a session's worth of use (`exercise`: an SSH login, the shells, editors and REPLs, the agents) `podman diff` must list nothing it wrote outside them (`writable_dirs`).
+#### Special cases
+
+A special case is a directory outside the rule's that a tool writes as it runs, which a symlink into the rule's directories serves, rather than a setting of the tool's. Each is here and in AGENTS.md.
+
+##### Podman's storage
+
+<!-- LTeX: rules-=A_INFINITIVE -->
+`~/.local/share/containers`, where rootless Podman keeps its storage, is a symlink to `~/.local/state/containers` on every Linux host (`dot_local/share/symlink_containers`). By XDG's reading its images and containers are data, not state; they go with state, as Parker decided, after rootful Podman, which keeps its storage in `/var/lib/containers`, the system's state directory, of which `~/.local/state` is the user's counterpart. Podman keeps the path it is configured with, the symlink's, so its database finds its storage where it was.
+
+- **The move:** `00-linux/005-podman-storage`, before the apply writes any file, moves a host's storage from the old path to the new one, as chezmoi would otherwise replace the directory with the symlink by deleting it. It stops the apply when both paths hold something, when they are on different file systems, or while containers are running, and stops `podman.socket` before it moves anything.
+- **The directory:** chezmoi makes `~/.local/state/containers` (`dot_local/state/private_containers`), and the user's manager makes it again where a mount hides it (`user-tmpfiles.d/containers.conf`): Podman can't make its storage behind a dangling symlink.
+<!-- LTeX: rules#=A_INFINITIVE -->
+
+#### The boot test
+
+`tools/boot-test.sh` holds every image build to the rule. Its read-only run mounts each of the rule's directories but `/var/lib` empty, as tmpfs that copy nothing up and directories of the user's bound over `~/.local/state` and `~/.cache`, and `/var/lib` as a tmpfs with the image's copy (`read_only_args`), and fails on each `Read-only file system` a session or the journal reports. Its first container is writable, and after a session's worth of use (`exercise`: an SSH login, the shells, editors and REPLs, the agents) `podman diff` must list nothing it wrote outside them (`writable_dirs`). A tool that writes somewhere new goes into `exercise`.
 
 ### The layered build
 

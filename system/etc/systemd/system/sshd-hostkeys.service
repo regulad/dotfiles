@@ -8,7 +8,7 @@ Before=sshd.service ssh.service
 Type=oneshot
 RemainAfterExit=yes
 # In /var/lib, which a container keeps on a volume or a tmpfs
-# (docs/containers.md, "Writes at run time"), or on a volume of its own:
+# (docs/containers.md), or on a volume of its own:
 # systemd makes the directory where it is missing. On a tmpfs, the keys are
 # made again at every boot. On a read-only root file system with neither,
 # systemd cannot make it, so this fails and sshd with it.

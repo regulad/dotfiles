@@ -139,6 +139,7 @@ en-US = [
   "nvim",        # Neovim's command, in its plugins' names, as lazy.nvim and coc.nvim
   "viminfo",     # Vim's file of history and marks, and its option
   "ShaDa",       # Neovim's shared data file, its counterpart to viminfo
+  "uv",          # Astral's Python package and project manager
   # Names in the hookscripts' identifiers that Codebook flagged (IS_WSL,
   # HOMEBREW_PREFIX, CHEZMOI_*; 2026-12-04). LanguageTool knows all three
   # already; Codebook takes this list as its own (.chezmoitemplates/

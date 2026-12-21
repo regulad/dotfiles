@@ -20,9 +20,9 @@ HISTSIZE=1000
 HISTFILESIZE=2000
 
 # The history, in the XDG state directory rather than ~/.bash_history, which
-# a dotfiles container keeps read-only (docs/containers.md, "Writes at run
-# time"). bash doesn't make the directory, and a mount over ~/.local/state can
-# hide chezmoi's. The old file moves, once, if there's no history here yet.
+# a dotfiles container keeps read-only (docs/containers.md). bash doesn't make
+# the directory, and a mount over ~/.local/state can hide chezmoi's. The old
+# file moves, once, if there's no history here yet.
 HISTFILE="${XDG_STATE_HOME:-$HOME/.local/state}/bash/history"
 [ -d "${HISTFILE%/*}" ] || mkdir -p "${HISTFILE%/*}"
 if [ ! -e "$HISTFILE" ] && [ -f "$HOME/.bash_history" ]; then

@@ -4,7 +4,7 @@ if [ -n "$ZSH_VERSION" ]; then
     setopt promptsubst
     # The dump oh-my-zsh keeps in its cache directory (.zshrc), or one in the
     # XDG cache directory without it, never ~/.zcompdump: $HOME is read-only
-    # in a dotfiles container (docs/containers.md, "Writes at run time").
+    # in a dotfiles container (docs/containers.md).
     if [ -z "${ZSH_COMPDUMP:-}" ]; then
         ZSH_COMPDUMP="${XDG_CACHE_HOME:-$HOME/.cache}/zsh/zcompdump-$ZSH_VERSION"
         [ -d "${ZSH_COMPDUMP%/*}" ] || mkdir -p "${ZSH_COMPDUMP%/*}"

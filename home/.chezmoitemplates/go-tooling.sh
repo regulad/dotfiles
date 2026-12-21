@@ -3,9 +3,9 @@
 export GOTOOLCHAIN=auto
 # Go's module cache, in the XDG cache directory rather than GOPATH's pkg/mod:
 # every build writes it, and a dotfiles container keeps ~/go read-only
-# (docs/containers.md, "Writes at run time"). .commonprofile exports the same
-# for every shell; keep the two together. The cache kept in GOPATH before goes,
-# once, as `go clean` takes it (its files are read-only).
+# (docs/containers.md). .commonprofile exports the same for every shell; keep
+# the two together. The cache kept in GOPATH before goes, once, as `go clean`
+# takes it (its files are read-only).
 export GOMODCACHE="${XDG_CACHE_HOME:-$HOME/.cache}/go/mod"
 old_mod_cache="$(go env GOPATH | cut -d: -f1)/pkg/mod"
 if [ -d "$old_mod_cache" ] && [ "$old_mod_cache" != "$GOMODCACHE" ]; then
@@ -57,9 +57,9 @@ go_tool_install {{ .module }}
 # Go's telemetry off, as .commonprofile's opt-outs turn off every other
 # tool's. In its default mode, local, every go command and gopls count what
 # they do into telemetry/ in Go's configuration directory, ~/.config/go here,
-# which a dotfiles container keeps read-only (docs/containers.md, "Writes at
-# run time"); off, they only read its mode file, which this writes there. From
-# Go 1.23, which an era-pinned Mac's may predate.
+# which a dotfiles container keeps read-only (docs/containers.md); off, they
+# only read its mode file, which this writes there. From Go 1.23, which an
+# era-pinned Mac's may predate.
 if go help telemetry >/dev/null 2>&1; then
 	go telemetry off
 else

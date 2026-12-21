@@ -49,7 +49,7 @@ require("lazy").setup({
   install = { colorscheme = { "habamax" } },
   -- Check for plugin updates where they can be made: the checker fetches each
   -- plugin's git repository, which a dotfiles container keeps read-only with
-  -- the rest of ~/.local/share (docs/containers.md, "Writes at run time"),
+  -- the rest of ~/.local/share (docs/containers.md),
   -- and the image takes its plugins as they were built.
   checker = { enabled = (vim.uv or vim.loop).fs_access(vim.fn.stdpath("data") .. "/lazy", "W") == true },
 })

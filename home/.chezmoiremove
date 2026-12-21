@@ -87,8 +87,8 @@ go/bin/osc52pty
 key.txt
 
 # ~/.zcompdump was the completion dump of .commonrc's compinit, which now
-# writes oh-my-zsh's in the XDG cache directory instead (docs/containers.md,
-# "Writes at run time"), so nothing reads or rewrites the old one. Safe to
-# prune from this file once every machine has applied once.
+# writes oh-my-zsh's in the XDG cache directory instead (docs/containers.md),
+# so nothing reads or rewrites the old one. Safe to prune from this file once
+# every machine has applied once.
 .zcompdump
 .zcompdump.zwc

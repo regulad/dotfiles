@@ -23,11 +23,14 @@
 #    UID change (systemd/systemd#34565), and upower, a weak dependency on
 #    Fedora, asks for polkit at every boot; upower and Ubuntu's tpm-udev,
 #    for power supplies and a TPM a container doesn't have (upower also
-#    fails read-only, its state directory in /var/lib); and the
+#    fails read-only, its state directory in /var/lib); the
 #    distributions' own host-key generators (Fedora's sshd-keygen@ and
 #    ssh-host-keys-migration, Ubuntu's sshd-keygen), which write to /etc/ssh,
-#    read-only in the container. A mask for a unit a distribution doesn't have
-#    is inert;
+#    read-only in the container; and Fedora's selinux-autorelabel-mark, which
+#    touches /.autorelabel at every boot without SELinux, as a container's is,
+#    so that a host relabels its files once SELinux is on again (a container
+#    writes nowhere but docs/containers.md's directories). A mask for a unit a
+#    distribution doesn't have is inert;
 #  - tailscaled's drop-in, ConditionVirtualization=!container: it needs
 #    CAP_NET_ADMIN and /dev/net/tun, neither of which a container gets by
 #    default, so in one it is skipped rather than failed, and the container is
@@ -39,14 +42,19 @@
 #    when the container is recreated; and 00-linux/999-dbus-machine-id, which
 #    makes /var/lib/dbus/machine-id, where Ubuntu's dbus package writes an ID
 #    systemd would copy into every container, a symlink to /etc/machine-id.
-#    The image carries no ID.
+#    The image carries no ID;
+#  - 00-linux/999-etc-at-boot, which does at the end of the build what
+#    systemd would do to /etc at a container's boot, which /etc being
+#    read-only stops (docs/containers.md).
 {{- if not .system.isImage }}
 .chezmoiscripts/00-linux/999-dbus-machine-id.sh
+.chezmoiscripts/00-linux/999-etc-at-boot.sh
 etc/machine-id
 etc/ssh
 etc/systemd/system/multi-user.target.wants
 etc/systemd/system/polkit.service
 etc/systemd/system/rtkit-daemon.service
+etc/systemd/system/selinux-autorelabel-mark.service
 etc/systemd/system/ssh.service.d
 etc/systemd/system/sshd.service.d
 etc/systemd/system/sshd-hostkeys.service

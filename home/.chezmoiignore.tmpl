@@ -321,6 +321,11 @@ Library/Application Support/obs-studio/global.ini
 .chezmoiscripts/02-bluefin/*
 .config/systemd/
 .config/user-tmpfiles.d/
+# Rootless Podman's storage, a symlink into ~/.local/state, and the directory
+# it points at: Podman runs on Linux alone (docs/containers.md), and
+# 00-macos/018-podman-remove deletes ~/.local/share/containers on a Mac.
+.local/share/containers
+.local/state/containers
 # Desktop environment variables on Linux, plus WSL's portal and GTK themes.
 .config/environment.d/
 .config/xdg-desktop-portal/

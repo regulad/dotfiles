@@ -81,8 +81,8 @@ set hidden             " Hide buffers when they are abandoned
 set mouse=a            " Enable mouse usage (all modes)
 
 " Vim's viminfo, in the XDG state directory rather than ~/.viminfo, which a
-" dotfiles container keeps read-only (docs/containers.md, "Writes at run
-" time); Vim 9.1's XDG support moves the vimrc, not this. Vim doesn't make the
+" dotfiles container keeps read-only (docs/containers.md); Vim 9.1's XDG
+" support moves the vimrc, not this. Vim doesn't make the
 " directory, and a mount over ~/.local/state can hide chezmoi's. The old file
 " moves, once, if there's none here yet. Not in Neovim, which sources this
 " file (nvim/legacy.vim) and takes 'viminfofile' for its ShaDa file, already in

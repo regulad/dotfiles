@@ -1,0 +1,33 @@
+{{ template "posix-preamble-system.sh" . }}
+# What systemd would do to /etc at a container's boot, done to the image at
+# the end of its build instead, in images alone (.chezmoiignore.tmpl): a
+# container writes nowhere but docs/containers.md's directories, and /etc isn't
+# one. run_after_, every image build, after the packages.
+#  - The files tmpfiles.d copies into /etc at boot where they're missing (C
+#    and C! lines, as systemd's etc.conf has for /etc/vconsole.conf), from
+#    /usr/share/factory: a read-only /etc fails each copy at every boot, and a
+#    writable one takes it, in the container's layer.
+#  - /etc/.updated and /var/.updated, which systemd-update-done stamps with
+#    /usr's time: without them, ConditionNeedsUpdate= holds at boot, and the
+#    units that update /etc from /usr (ldconfig.service, which writes
+#    /etc/ld.so.cache, among them) run in every container whose /etc is
+#    writable.
+
+paths=$(systemd-tmpfiles --cat-config 2>/dev/null | awk '$1 ~ /^C/ && $2 ~ /^\/etc\// { print $2 }' | sort -u)
+for path in $paths; do
+	if [ -e "$path" ]; then
+		echo "debug: $path is in the image already" >&2
+	elif systemd-tmpfiles --create --boot --prefix="$path" >/dev/null 2>&1 && [ -e "$path" ]; then
+		echo "notice: copied $path from tmpfiles.d's source, as a boot would" >&2
+	else
+		echo "warning: tmpfiles.d copies $path at boot, but couldn't here" >&2
+	fi
+done
+
+update_done=/usr/lib/systemd/systemd-update-done
+if [ -x "$update_done" ]; then
+	"$update_done"
+	echo "debug: stamped /etc/.updated and /var/.updated" >&2
+else
+	echo "warning: no $update_done; a container with a writable /etc updates it from /usr at boot" >&2
+fi
