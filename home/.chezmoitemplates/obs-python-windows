@@ -1,0 +1,4 @@
+{{- /* Match winget's native OBS even when chezmoi runs under Prism.
+       OBS 33.0.3's obs-scripting-python-import.c searches through 3.12. */ -}}
+{{- $x64 := and (eq .chezmoi.arch "amd64") .nativeArch -}}
+{{- printf "cpython-3.12-windows-%s-none" (ternary "x86_64" "aarch64" $x64) -}}

@@ -3,6 +3,11 @@ setlocal enabledelayedexpansion
 
 {{ template "uv-env.cmd" . }}
 
+{{- if not .useHeadless }}
+REM OBS embeds the DLL in uv's minor-version directory (obs-studio/modify_user.ini).
+uv python install --no-bin --no-registry {{ includeTemplate "obs-python-windows" . }} || exit /b 1
+{{- end }}
+
 echo debug: upgrading python tooling
 {{- /* The tools another script upgrades (upgradedBy in
        .chezmoidata/python-tools.toml), where this host gets them at all. */}}

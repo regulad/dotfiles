@@ -73,6 +73,21 @@ The installer explicitly invokes that uv even if an older Homebrew uv remains.
 MacPorts publishes [uv](https://packages.macports.org/uv/) and
 [Python 3.14](https://packages.macports.org/python314/) builds for older macOS.
 
+### OBS scripting
+
+OBS on Windows and macOS needs a [Python install path](https://docs.obsproject.com/scripting).
+On desktop hosts, chezmoi updates only `[Python]` → `Path64bit` in the OBS
+settings. Close OBS before applying so it can't overwrite the update on exit.
+Check the loaded version under **Tools → Scripts → Python Settings**.
+
+* Windows uses the native CPython 3.12 directory that `00-nt/501-python`
+  provisions through uv. The directory follows patch updates. OBS 33.0.3
+  [searches up to 3.12](https://github.com/obsproject/obs-studio/blob/33.0.3/shared/obs-scripting/obs-scripting-python-import.c#L26-L84).
+* On macOS 13 and newer, the native Homebrew install adds `python@3.12` for
+  OBS. The Catalina through Monterey casks use their existing Python formula
+  and store the path in `global.ini`. OBS 31 and newer use `user.ini`.
+* Linux uses the Python runtime linked into its OBS build.
+
 ## Provider audit, 2026-10-17
 
 The audit inspected Homebrew/core's Git trees and formula definitions at every

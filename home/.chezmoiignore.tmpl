@@ -273,6 +273,13 @@ Library
 # runs podman.
 .docker
 {{- else }}
+{{-   if lt .macos.major 13 }}
+# The Catalina through Monterey cask pins have OBS 28-30. OBS 31 moved
+# Python's path from global.ini to user.ini.
+Library/Application Support/obs-studio/user.ini
+{{-   else }}
+Library/Application Support/obs-studio/global.ini
+{{-   end }}
 {{-   if and (eq .chezmoi.arch "amd64") (eq .homebrewPrefix "/opt/homebrew") }}
 {{- /* An x86_64 chezmoi on an Apple Silicon host (the prefix was decided
        natively at init), e.g. one installed into the Rosetta brew and

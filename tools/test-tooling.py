@@ -47,6 +47,7 @@ def fixture(path, platform, arch, series, *, secondary=False, headless=False, po
         data.append('brewArch = "amd64"')
     data += [
         "[chezmoi]", f"os = {json.dumps(platform)}", f"arch = {json.dumps(arch)}",
+        'osRelease = { id = "ubuntu", versionCodename = "resolute" }',
         "[macos]", f"series = {json.dumps(series)}", f"major = {int(series.split('.')[0])}",
         "[brewMirror]", 'artifact_domain = "https://mirror.invalid"',
         'user = "test"', 'password = "test"',
@@ -84,15 +85,16 @@ def pnpm_entry(name):
     return next(e for e in TOOLS["pnpm"] if e["pnpm"] == name)
 
 
-def render(source, data, root=SRC):
+def render(source, data, root=SRC, *, stdin=None):
     """A template of the source state, home/, or with root=SYSTEM of the
     system instance's, system/ (docs/system-instance.md). Both render against
     home/: system/'s data and partials are symlinks to home/'s, which a
     Windows checkout keeps as plain files."""
     return run([
         "chezmoi", "--source", str(ROOT), "execute-template",
+        *(["--with-stdin"] if stdin is not None else []),
         "--override-data-file", str(data), "--file", str(root / source),
-    ]).stdout.replace("\r", "")
+    ], input=stdin).stdout.replace("\r", "")
 
 
 MOCKS = r'''
@@ -202,8 +204,10 @@ def main():
             fixture(data, platform, arch, series)
             package_source = ".chezmoitemplates/brew-packages-macos.sh" if platform == "darwin" else ".chezmoiscripts/00-linux/run_after_030-brew-extras.sh.tmpl"
             package = render(package_source, data)
+            obs_python = platform == "darwin" and int(series.split('.')[0]) >= 13
             for version in ("3.10", "3.11", "3.12", "3.13", "3.14", "3.15"):
-                assert ("python@" + version in package) == (version in versions[era]), (era, version)
+                expected = version in versions[era] or (obs_python and version == "3.12")
+                assert ("python@" + version in package) == expected, (era, version)
             scripts = [package]
             for kind, number in (("js", "070"), ("python", "100")):
                 host = "macos" if platform == "darwin" else "linux"
@@ -260,6 +264,13 @@ def main():
                 old_nvim = era in ("catalina", "bigsur", "monterey")
                 assert ('\n\tneovim ' in package) != old_nvim and ('\n\tneovim ' in macports) == old_nvim, era
                 ignored = render(".chezmoiignore.tmpl", data)
+                ini = "user.ini" if obs_python else "global.ini"
+                for name in ("global.ini", "user.ini"):
+                    assert (f"Library/Application Support/obs-studio/{name}" in ignored) == (name != ini)
+                obs = render(f"private_Library/private_Application Support/obs-studio/modify_{ini}", data, stdin="")
+                version = "3.12" if obs_python else versions[era][0]
+                prefix = "/opt/homebrew" if arch == "arm64" else "/usr/local"
+                assert obs == f"\ufeff[Python]\nPath64bit={prefix}/opt/python@{version}/Frameworks\n"
                 # Vencord's esbuild needs macOS 12 (.chezmoiignore.tmpl).
                 assert ('.chezmoiscripts/00-macos/080-vencord.sh' in ignored) == (int(series.split('.')[0]) < 12), series
                 assert '.chezmoiscripts/00-macos/160-install-vscode-ext.sh' not in ignored
@@ -273,6 +284,7 @@ def main():
             print(f"PASS {platform} {series}/{arch} ({era})")
         fixture(data, "darwin", "arm64", "26", secondary=True)
         rosetta = render(".chezmoitemplates/brew-packages-macos.sh", data)
+        assert "python@3.12" not in rosetta
         assert "python@3.14" in rosetta and "python@3.15" not in rosetta
         fixture(data, "darwin", "arm64", "26", headless=True)
         ignored = render(".chezmoiignore.tmpl", data)
@@ -281,6 +293,7 @@ def main():
         assert '.chezmoiscripts/00-macos/055-projectm-presets.sh' in ignored
         assert '.chezmoiscripts/00-macos/170-firefox-policies.sh' in render(".chezmoiignore.tmpl", data, SYSTEM)
         package = render(".chezmoitemplates/brew-packages-macos.sh", data)
+        assert "python@3.12" not in package
         assert 'pinentry-mac' not in package and '\tmpv\n' not in package
         agent = render("private_dot_gnupg/private_gpg-agent.conf.tmpl", data)
         assert 'pinentry-program /opt/homebrew/bin/pinentry\n' in agent and 'pinentry-mac' not in agent
@@ -288,7 +301,7 @@ def main():
             fixture(data, "linux", "amd64", "26", headless=headless)
             apt = render(".chezmoiscripts/00-linux/run_after_021-apt-packages.sh.tmpl", data, SYSTEM)
             dnf = render(".chezmoiscripts/00-linux/run_after_020-dnf-packages.sh.tmpl", data, SYSTEM)
-            for gui in ('\tmpv\n', '\tvlc\n', '\tvlc-plugin-visualization\n', '\tmesa-utils  #'):
+            for gui in ('\tmpv\n', '\tobs-studio\n', '\nenable_apt_source obs-studio\n', '\tvlc\n', '\tvlc-plugin-visualization\n', '\tmesa-utils  #'):
                 assert (gui in apt) != headless, gui
             assert ('\tglx-utils\n' in dnf) != headless and '\tvainfo  #' in apt and '\tlibva-utils\n' in dnf
             scoop = render(".chezmoiscripts/00-nt/run_once_after_200-scoop-install.cmd.tmpl", data)
@@ -322,7 +335,7 @@ def main():
             assert "ddg-search" in servers and ("ghidra" in servers) == on, (platform, arch)
             if on:
                 assert servers["ghidra"] == {"type": "http", "url": "http://127.0.0.1:18489/mcp"}
-            if platform != "linux":  # whose ignore wants osRelease, not in the fixture
+            if platform != "linux":  # The Linux ignore also runs systemd-detect-virt.
                 ignored = render(".chezmoiignore.tmpl", data)
                 assert ('.local/bin/pyghidra-mcp-server.ps1' in ignored) != on, (platform, arch)
                 assert ('.chezmoiscripts/00-nt/503-pyghidra-mcp.ps1' in ignored) != on, (platform, arch)
@@ -331,6 +344,16 @@ def main():
                 assert (f'-q "{uv_spec("pyghidra-mcp")}" ||' in python) == on, arch
                 # 503 upgrades it, so 501 leaves it out where it is installed.
                 upgrade = render(".chezmoiscripts/00-nt/run_after_501-python.cmd.tmpl", data)
+                machine = "x86_64" if arch == "amd64" else "aarch64"
+                runtime = f"cpython-3.12-windows-{machine}-none"
+                assert f"uv python install --no-bin --no-registry {runtime}" in upgrade
+                ini = "AppData/Roaming/obs-studio/modify_user.ini"
+                state = "\ufeff[Python]\nPath64bit=old\nPath32bit=keep\n[Other]\nPath64bit=keep\n"
+                updated = render(ini, data, stdin=state)
+                path = updated.splitlines()[1]
+                assert path.startswith("Path64bit=") and path.endswith("/" + runtime)
+                assert updated == state.replace("Path64bit=old", path)
+                assert render(ini, data, stdin=updated) == updated
                 assert ('if /i "%%T"=="pyghidra-mcp" set "SKIP=1"' in upgrade) == on, arch
                 assert ("uv tool upgrade --quiet --all" in upgrade) != on, arch
                 if on:

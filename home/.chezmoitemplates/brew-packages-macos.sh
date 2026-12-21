@@ -192,6 +192,9 @@ BREW_PACKAGES=(
 {{- range index .tooling.pythonVersions ($brewEra | default "mainline") }}
 	python@{{ . }}  # explicit versions shared with 100-python-tooling
 {{- end }}
+{{- if and .nativeArch (not .useHeadless) (ge .macos.major 13) }}
+	python@3.12  # OBS embeds this framework (obs-studio/modify_user.ini).
+{{- end }}
 
 	# =+= GO
 	go
