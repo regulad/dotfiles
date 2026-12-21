@@ -1,0 +1,38 @@
+# The special cases of docs/containers.md's rule, from
+# .chezmoidata/state-links.toml, made by the systemd --user manager's
+# systemd-tmpfiles-setup.service as it starts (%h is the home directory):
+# each target, its dirs and links, and the symlink at its path. The
+# state-links hookscript (005-state-links) makes them on every apply; this is
+# for a volume or bind mount over ~/.local/state or ~/.cache that hides
+# what it made, as a dotfiles container has, where a tool would otherwise find
+# its path dangling. What a host had at a path is the hookscript's to move.
+{{- $dirs := list }}
+{{- range .stateLinks }}
+{{-   if has "linux" (get . "os" | default (list "linux" "darwin")) }}
+{{-     if eq (get . "kind" | default "dir") "dir" }}
+{{-       $dirs = append $dirs (printf "d %%h/%s %s - - -" .target (get . "mode" | default "0700")) }}
+{{-     else }}
+{{-       $dirs = append $dirs (printf "d %%h/%s 0755 - - -" (dir .target)) }}
+{{-     end }}
+{{-   end }}
+{{- end }}
+{{- range ($dirs | uniq) }}
+{{ . }}
+{{- end }}
+{{- range .stateLinks }}
+{{-   if has "linux" (get . "os" | default (list "linux" "darwin")) }}
+{{-     $target := .target }}
+{{-     range (get . "dirs" | default list) }}
+d %h/{{ $target }}/{{ . }} 0755 - - -
+{{-     end }}
+{{-     range $name, $source := (get . "seed" | default dict) }}
+C %h/{{ $target }}/{{ $name }} - - - - %h/{{ $source }}
+{{-     end }}
+{{-     range $name, $source := (get . "links" | default dict) }}
+L %h/{{ $target }}/{{ $name }} - - - - %h/{{ $source }}
+{{-     end }}
+{{-     if get . "path" }}
+L %h/{{ .path }} - - - - %h/{{ .target }}
+{{-     end }}
+{{-   end }}
+{{- end }}

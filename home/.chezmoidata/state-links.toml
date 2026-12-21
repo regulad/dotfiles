@@ -1,0 +1,174 @@
+# The special cases of docs/containers.md's rule ("Writes at run time",
+# "Special cases"): where a tool writes, as it runs, to a path outside
+# ~/.local/state and ~/.cache, and has no setting of its own to move that
+# write, the path becomes a symlink into one of them. On every host the
+# entry's os names, not only in containers: the design is one for every
+# deployment, which a read-only container is the strictest of.
+#
+# Each entry:
+#   path    the tool's own path, relative to the home directory, which becomes
+#           a symlink to target. Absent where the tool takes a setting for its
+#           directory, which then names target, and only links are needed.
+#   target  where it really is, relative to the home directory: state in
+#           ~/.local/state, caches in ~/.cache.
+#   kind    "dir" (the default) or "file".
+#   os      the platforms it's on (default linux and darwin; Windows keeps
+#           each tool's own path, under %APPDATA% or the Dev Drive).
+#   mode    the target directory's mode (default 0700).
+#   busy    a command that prints something while moving the path would
+#           break a running program; the move then stops the apply.
+#   stop    a command run before the move, to stop what holds the path.
+#   dirs    directories to make inside the target.
+#   links   files or directories inside the target, each a symlink to a
+#           managed copy elsewhere (relative to the home directory), for the
+#           configuration a tool reads from beside its state.
+#   carry   files or directories inside the target, each moved there once
+#           from where a host kept it before (relative to the home
+#           directory), where there's nothing in its place yet.
+#   seed    files inside the target that a tool writes, each copied there
+#           from a managed starting point (relative to the home directory)
+#           where there is none, as in a fresh container's state.
+#
+# .chezmoitemplates/state-links.sh, run before the files by 00-linux and
+# 00-macos/005-state-links, moves what a host has at path to target, carries
+# what carry names, and makes target, its dirs, its links and the symlink at
+# path. The symlinks are the script's, not chezmoi's entries: chezmoi can't
+# hold a symlink and a directory for one path, and Windows keeps several of
+# these as directories (.gnupg, AppData/Roaming/gnupg's target).
+# dot_config/user-tmpfiles.d/state-links.conf.tmpl makes the targets, dirs
+# and links again as the user's manager starts, where a mount hides them.
+
+[[stateLinks]]
+# Rootless Podman's storage: images and containers, data by XDG's reading,
+# kept with state as rootful Podman keeps its in /var/lib/containers, the
+# system's state directory (Parker's decision). Podman keeps the path it is
+# configured with, the symlink's, so its database finds its storage.
+path = ".local/share/containers"
+target = ".local/state/containers"
+os = ["linux"]
+busy = "podman ps --quiet"
+stop = "systemctl --user stop podman.socket podman.service"
+
+[[stateLinks]]
+# WakaTime: wakatime-cli's internal configuration and offline queue, its log,
+# and the CLI binary editor plugins download, which WAKATIME_HOME would move
+# only together with ~/.wakatime.cfg, its configuration, which stays.
+path = ".wakatime"
+target = ".local/state/wakatime"
+
+[[stateLinks]]
+# GnuPG's home: keyrings, the trust database, lock files, random_seed, and on
+# a Mac gpg-agent's sockets. The default home's path stays, so the agent's
+# systemd sockets, which serve the default home alone, keep working. Its
+# configuration is managed in ~/.config/gnupg and linked in. Windows keeps
+# ~/.gnupg, which AppData/Roaming/gnupg points at.
+path = ".gnupg"
+target = ".local/state/gnupg"
+[stateLinks.links]
+"gpg.conf" = ".config/gnupg/gpg.conf"
+"gpg-agent.conf" = ".config/gnupg/gpg-agent.conf"
+"dirmngr.conf" = ".config/gnupg/dirmngr.conf"
+
+[[stateLinks]]
+# IPython's directory, IPYTHONDIR (.commonprofile): each profile's history
+# database, logs, security and pid files, and the session logs
+# ipython_config.py writes to logs/. IPython falls back to a temporary
+# directory, and drops the profiles with it, where its directory isn't
+# writable. No symlink: ~/.ipython stays the profiles' managed copy, on
+# Windows IPython's own directory, and their configuration and startup files
+# are linked in from it; a host's histories and logs there move once.
+target = ".local/state/ipython"
+mode = "0755"
+dirs = ["logs", "profile_default", "profile_sympy"]
+[stateLinks.links]
+"profile_default/ipython_config.py" = ".ipython/profile_default/ipython_config.py"
+"profile_default/ipython_kernel_config.py" = ".ipython/profile_default/ipython_kernel_config.py"
+"profile_default/startup" = ".ipython/profile_default/startup"
+"profile_sympy/ipython_config.py" = ".ipython/profile_sympy/ipython_config.py"
+"profile_sympy/ipython_kernel_config.py" = ".ipython/profile_sympy/ipython_kernel_config.py"
+"profile_sympy/startup" = ".ipython/profile_sympy/startup"
+[stateLinks.carry]
+"profile_default/history.sqlite" = ".ipython/profile_default/history.sqlite"
+"profile_sympy/history.sqlite" = ".ipython/profile_sympy/history.sqlite"
+"logs" = ".ipython/logs"
+
+[[stateLinks]]
+# Claude Code's home: sessions, transcripts, history, caches, credentials,
+# plugins and CLAUDE.md, which its own CLAUDE_CONFIG_DIR (.commonprofile)
+# moves only with its configuration, which dotfiles manages in
+# ~/.config/claude-code and links in. CLAUDE_CONFIG_DIR is set too, as it is
+# what moves .claude.json, which Claude Code rewrites by renaming a temporary
+# file beside it, into the target; a host's moves once, and dotfiles' slice of
+# it (.chezmoitemplates/claude-code-config.json) seeds a fresh one. The
+# symlink keeps ~/.claude for what doesn't read CLAUDE_CONFIG_DIR, the
+# Syncthing folder (docs/syncthing.md) and the hooks' commands among them.
+# Windows keeps ~/.claude and ~/.claude.json.
+path = ".claude"
+target = ".local/state/claude"
+[stateLinks.links]
+"settings.json" = ".config/claude-code/settings.json"
+"notify-hook.sh" = ".config/claude-code/notify-hook.sh"
+"shell-hook.sh" = ".config/claude-code/shell-hook.sh"
+"statusline-command.sh" = ".config/claude-code/statusline-command.sh"
+".stignore" = ".config/claude-code/stignore"
+[stateLinks.carry]
+".claude.json" = ".claude.json"
+[stateLinks.seed]
+".claude.json" = ".config/claude-code/claude.json"
+
+[[stateLinks]]
+# Codex's home: its sessions, history, SQLite databases, logs, plugins and
+# scratch, which CODEX_HOME would move only with config.toml, which Codex
+# writes too (projects' trust levels) and dotfiles merges into
+# (.chezmoitemplates/codex-config.toml, from ~/.config/codex), linked in.
+# Windows keeps ~/.codex.
+path = ".codex"
+target = ".local/state/codex"
+[stateLinks.links]
+"config.toml" = ".config/codex/config.toml"
+
+[[stateLinks]]
+# direnv's approvals (`direnv allow` and `direnv deny`), which it keeps in
+# $XDG_DATA_HOME/direnv with no setting of its own; they are state, like a
+# trust database.
+path = ".local/share/direnv"
+target = ".local/state/direnv"
+
+[[stateLinks]]
+# Codebook's dictionaries, which it downloads, and the metadata it rewrites
+# at every start: a cache, which Codebook keeps in $XDG_DATA_HOME/codebook/
+# cache with no setting of its own (crates/codebook-config/src/helpers.rs,
+# unix_cache_dir, at v0.4.1).
+path = ".local/share/codebook/cache"
+target = ".cache/codebook"
+mode = "0755"
+
+[[stateLinks]]
+# Cargo's registry index and crate sources, and its git checkouts, which a
+# build fetches: caches, which cargo keeps in CARGO_HOME with its binaries
+# and configuration, with no XDG split (rust-lang/cargo#1734).
+path = ".cargo/registry"
+target = ".cache/cargo/registry"
+mode = "0755"
+
+[[stateLinks]]
+path = ".cargo/git"
+target = ".cache/cargo/git"
+mode = "0755"
+
+[[stateLinks]]
+# Cargo's package cache locks and its last-use database (SQLite), which it
+# writes in CARGO_HOME itself around every fetch.
+path = ".cargo/.package-cache"
+target = ".cache/cargo/.package-cache"
+kind = "file"
+
+[[stateLinks]]
+path = ".cargo/.package-cache-mutate"
+target = ".cache/cargo/.package-cache-mutate"
+kind = "file"
+
+[[stateLinks]]
+path = ".cargo/.global-cache"
+target = ".cache/cargo/.global-cache"
+kind = "file"

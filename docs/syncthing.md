@@ -41,7 +41,7 @@ All of it comes from `.chezmoidata/syncthing.toml`.
 
   | Folder ID | Path (Linux / macOS / Windows) | Notes |
   |---|---|---|
-  | `claude` | `~/.claude` | Only `projects/`, `plans/` and `file-history/`, by `~/.claude/.stignore` (`private_dot_claude/dot_stignore`). Mode `700`. |
+  | `claude` | `~/.claude` | Only `projects/`, `plans/` and `file-history/`, by `~/.claude/.stignore` (`private_dot_claude/dot_stignore`). Mode `700`. On Linux and macOS `~/.claude` is a symlink to `~/.local/state/claude`, and `.stignore` one to `~/.config/claude-code/stignore` ([containers.md](containers.md#special-cases)). |
   | `local-config_rclone` | `~/.config/rclone` | `rclone.conf` holds the remotes' tokens: directory `700`, file `600`. |
   | `local-state_yt-dlp` | `~/.local/state/yt-dlp` | |
   | `prusaslicer` | `~/.config/PrusaSlicer` / `~/Library/Application Support/PrusaSlicer` / `%APPDATA%\PrusaSlicer` | |

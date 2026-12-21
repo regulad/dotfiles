@@ -6,6 +6,12 @@
 # forward. `claude plugin update` reports "restart required to apply", which is
 # expected here and applies on the next Claude Code start.
 
+# Claude Code's home, as .commonprofile sets it for every shell (keep the two
+# together; .chezmoidata/state-links.toml): an image's stages, and the first
+# apply after it moved, run without it, and the CLI would then record the
+# plugins in a new ~/.claude.json.
+export CLAUDE_CONFIG_DIR="$HOME/.local/state/claude"
+
 if ! command -v claude &>/dev/null; then
 	echo "notice: claude is not installed, skipping Claude Code plugin update" >&2
 	exit 0

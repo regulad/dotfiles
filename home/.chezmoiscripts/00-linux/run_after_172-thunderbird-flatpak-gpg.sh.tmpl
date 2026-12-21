@@ -50,6 +50,12 @@ if command -v flatpak &>/dev/null; then
 	while IFS= read -r app_id; do
 		flatpak override --user --socket=gpg-agent "$app_id"
 		flatpak override --user --filesystem=~/.gnupg:create "$app_id"
+		# ~/.gnupg is a symlink to ~/.local/state/gnupg, whose configuration
+		# files are symlinks into ~/.config/gnupg (.chezmoidata/
+		# state-links.toml): a sandbox resolves a symlink only to what it is
+		# granted, so both are granted too.
+		flatpak override --user --filesystem=~/.local/state/gnupg:create "$app_id"
+		flatpak override --user --filesystem=~/.config/gnupg:ro "$app_id"
 		flatpak override --user --env=MOZ_ALLOW_GPGME_TEST=1 "$app_id"
 	done < <(flatpak list --app --columns=application 2>/dev/null | grep -i '^org\.mozilla\.thunderbird')
 fi

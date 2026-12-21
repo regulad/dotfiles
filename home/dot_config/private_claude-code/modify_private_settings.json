@@ -1,0 +1,5 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- /* ~/.claude/settings.json's merge (private_dot_claude/modify_settings.json, Windows'),
+       written here on Linux and macOS, where ~/.claude's target links it in
+       (.chezmoidata/state-links.toml). */ -}}
+{{- includeTemplate "private_dot_claude/modify_settings.json" . -}}

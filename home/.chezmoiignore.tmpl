@@ -30,6 +30,7 @@ Library/Application Support/sops
 .npmrc
 
 .claude/settings.json
+.config/claude-code/settings.json
 .cline/data/settings/providers.json
 
 # Vencord's settings carry the WakaTime API key.
@@ -187,6 +188,18 @@ Library/Application Support/Vencord
 # Windows
 {{- if ne .chezmoi.os "windows" }}
 .chezmoiscripts/00-nt/*
+# GnuPG's home stays a directory on Windows alone, where AppData/Roaming/gnupg
+# points at it; elsewhere ~/.gnupg is a symlink into ~/.local/state, which
+# 005-state-links makes (.chezmoidata/state-links.toml), and its configuration
+# is ~/.config/gnupg's, linked in. The ciphertext imports below go with the
+# credentials either way. Codex's and Claude Code's homes likewise: a
+# directory on Windows, a symlink elsewhere, with their configuration in
+# ~/.config/codex and ~/.config/claude-code, and Claude Code's .claude.json in
+# its home's target, where CLAUDE_CONFIG_DIR keeps it.
+.gnupg
+.codex
+.claude
+.claude.json
 autorun.cmd
 .psmux
 .psmux.conf
@@ -224,6 +237,14 @@ Winaero Tweaker.ini
 repositories
 {{- end }}
 {{- else }}
+# GnuPG's, Codex's and Claude Code's configuration as Linux and macOS have
+# it, linked into ~/.gnupg's, ~/.codex's and ~/.claude's targets there, and
+# Claude Code's .claude.json in its target; Windows keeps them in those
+# directories themselves (above).
+.config/gnupg
+.config/codex
+.config/claude-code
+.local/state/claude
 .profile
 .bash_profile
 .bashrc
@@ -321,11 +342,6 @@ Library/Application Support/obs-studio/global.ini
 .chezmoiscripts/02-bluefin/*
 .config/systemd/
 .config/user-tmpfiles.d/
-# Rootless Podman's storage, a symlink into ~/.local/state, and the directory
-# it points at: Podman runs on Linux alone (docs/containers.md), and
-# 00-macos/018-podman-remove deletes ~/.local/share/containers on a Mac.
-.local/share/containers
-.local/state/containers
 # ~/.ssh/agent's symlink points into /run/user, which is Linux's alone.
 .ssh/agent
 # Desktop environment variables on Linux, plus WSL's portal and GTK themes.

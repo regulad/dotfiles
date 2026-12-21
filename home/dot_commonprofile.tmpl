@@ -255,6 +255,21 @@ for _hist in .python_history:"$PYTHON_HISTORY" .node_repl_history:"$NODE_REPL_HI
 done
 unset _state _hist _old _new
 
+# Claude Code's home, ~/.claude's target (.chezmoidata/state-links.toml):
+# CLAUDE_CONFIG_DIR is what moves its .claude.json, which it rewrites by
+# renaming a temporary file into place beside it, out of $HOME, which a
+# dotfiles container keeps read-only (docs/containers.md), and in with the rest.
+# The same as .chezmoitemplates/claude-plugins.sh's and
+# claude-plugin-update.sh's; keep them together.
+export CLAUDE_CONFIG_DIR="$HOME/.local/state/claude"
+
+# IPython's directory, in the XDG state directory rather than ~/.ipython,
+# which stays the profiles' managed copy, linked in by 005-state-links
+# (.chezmoidata/state-links.toml): IPython writes histories and logs there,
+# and falls back to a temporary directory, dropping the profiles, where it
+# can't.
+export IPYTHONDIR="$HOME/.local/state/ipython"
+
 # Python's bytecode caches, in a tree of their own in the XDG cache directory
 # rather than in a __pycache__ beside each module, which in a dotfiles
 # container is read-only for every Python but a project's: brew's and uv's
@@ -309,8 +324,26 @@ case ":$PATH:" in
   *":$_pnpm_bin:"*) ;;
   *) export PATH="$_pnpm_bin:$PATH" ;;
 esac
+# pnpm's content-addressable store, in the XDG cache directory rather than
+# $PNPM_HOME/store: every install writes it, and a dotfiles container keeps
+# ~/.local/share read-only (docs/containers.md). pnpm 11 and later read
+# pnpm_config_*, earlier ones npm_config_*, which npm itself warns about, so
+# only where pnpm is that old. The same as .chezmoitemplates/js-tooling.sh's,
+# which moves the global packages onto it; keep the two together.
+export pnpm_config_store_dir="${XDG_CACHE_HOME:-$HOME/.cache}/pnpm/store"
+case "${_pnpm_version%%.*}" in
+  '' | *[!0-9]*) ;;
+  *) if [ "${_pnpm_version%%.*}" -lt 11 ]; then export npm_config_store_dir="$pnpm_config_store_dir"; fi ;;
+esac
 unset _pnpm_version _pnpm_bin
 # pnpm end
+
+# Puppeteer's browsers, mermaid-cli's among them, in the XDG data directory
+# rather than ~/.cache/puppeteer: they are installed, and only read as a
+# program runs, and a mount over ~/.cache, as a dotfiles container has, hides
+# them. The same as .chezmoitemplates/js-tooling.sh's, which installs
+# mermaid-cli's; keep the two together.
+export PUPPETEER_CACHE_DIR="$HOME/.local/share/puppeteer"
 
 # deno
 export DENO_INSTALL="$HOME/.deno"

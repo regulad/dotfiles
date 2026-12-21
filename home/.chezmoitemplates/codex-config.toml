@@ -1,0 +1,142 @@
+{{- /* Codex's config.toml, as a modify template's body: written to
+       ~/.config/codex on Linux and macOS, where ~/.codex's target links it in
+       (.chezmoidata/state-links.toml), and to ~/.codex on Windows. The
+       chezmoi:modify-template marker is the callers'. */ -}}
+{{- /* Merge into CLI-owned state, preserving other settings and plugins. */ -}}
+{{- $config := dict -}}
+{{- if .chezmoi.stdin | trim -}}
+{{- $config = fromToml .chezmoi.stdin -}}
+{{- end -}}
+{{- $config = $config | setValueAtPath "tui.vim_mode_default" true -}}
+{{- /* Effort and approvals as the TUI's /model, /fast and /permissions set
+       them in Codex 0.179.0: xhigh effort; Fast mode, whose `fast` Codex
+       sends as the `priority` service tier; and "Approve for me", which a
+       turn's context records as on-request approvals that the auto-review
+       agent answers, on the built-in :workspace profile. Each apply puts
+       these back over what the TUI saved in between. `model` is dropped on
+       every apply, as Claude Code's is (private_dot_claude/
+       modify_settings.json), so new sessions start on Codex's own default
+       model rather than one /model saved. */ -}}
+{{- $_ := unset $config "model" -}}
+{{- $config = $config | setValueAtPath "model_reasoning_effort" "xhigh" -}}
+{{- $config = $config | setValueAtPath "service_tier" "fast" -}}
+{{- $config = $config | setValueAtPath "approval_policy" "on-request" -}}
+{{- $config = $config | setValueAtPath "approvals_reviewer" "auto_review" -}}
+{{- $config = $config | setValueAtPath "default_permissions" ":workspace" -}}
+{{- /* MDN's hosted server, with the analytics opt-out header; see Claude
+       Code's entry in .chezmoitemplates/claude-code-config.json. */ -}}
+{{- $config = $config | setValueAtPath "mcp_servers.mdn" (dict
+      "url" "https://mcp.mdn.mozilla.net/"
+      "http_headers" (dict "X-Moz-1st-Party-Data-Opt-Out" "1")) -}}
+{{- /* Linktree's hosted server, which takes OAuth only; see its Claude Code
+       entry. `codex mcp list` shows it as "Not logged in" until
+       `codex mcp login linktree` signs a machine in. */ -}}
+{{- $config = $config | setValueAtPath "mcp_servers.linktree" (dict "url" "https://mcp.linktr.ee/mcp") -}}
+{{- /* Chrome DevTools' MCP server. Claude Code has it from its plugin
+       (claude-plugins.sh), whose launch line needs Claude Code to fill in
+       ${CLAUDE_PLUGIN_DATA}, so Codex runs the server itself. Codex starts a
+       stdio server with only a short list of the environment's variables,
+       which leaves out .commonprofile's CHROME_DEVTOOLS_MCP_*: usage
+       statistics are off by the flag instead, update checks by the env here.
+       On Windows npx is a .cmd shim, run through cmd /c, and Chrome needs
+       SystemRoot and PROGRAMFILES, as the server's README sets them for
+       Codex. A first start downloads the package, which can take longer than
+       Codex's default 10 seconds. */ -}}
+{{- $devtoolsArgs := list "-y" "chrome-devtools-mcp@latest" "--no-usage-statistics" -}}
+{{- $devtools := dict "command" "npx" "args" $devtoolsArgs
+      "env" (dict "CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS" "1")
+      "startup_timeout_sec" 60 -}}
+{{- if eq .chezmoi.os "windows" -}}
+{{- $devtools = merge (dict "command" "cmd" "args" (concat (list "/c" "npx") $devtoolsArgs)
+      "env" (dict "CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS" "1" "SystemRoot" (env "SystemRoot") "PROGRAMFILES" (env "ProgramFiles"))) $devtools -}}
+{{- end -}}
+{{- $config = $config | setValueAtPath "mcp_servers.chrome-devtools" $devtools -}}
+{{- /* Mozilla's Firefox MCP server, with the launch line of its Claude Code
+       plugin (claude-plugins.sh): a profile of its own under ~/.firefox-mcp
+       (--auto-profile), never the everyday one. mozilla/firefox-mcp has no
+       Codex marketplace. On Windows npx goes through cmd /c, as the server's
+       README says, and SystemRoot and PROGRAMFILES are passed as Chrome's
+       are, for Firefox and its lookup under Program Files (untested without
+       them). A first start downloads the package, past Codex's default 10
+       seconds. */ -}}
+{{- $firefoxArgs := list "-y" "@mozilla/firefox-mcp@latest" "--auto-profile" "--tool-preset" "developer" "--pref" "remote.prefs.recommended=false" -}}
+{{- $firefox := dict "command" "npx" "args" $firefoxArgs "startup_timeout_sec" 60 -}}
+{{- if eq .chezmoi.os "windows" -}}
+{{- $firefox = merge (dict "command" "cmd" "args" (concat (list "/c" "npx") $firefoxArgs)
+      "env" (dict "SystemRoot" (env "SystemRoot") "PROGRAMFILES" (env "ProgramFiles"))) $firefox -}}
+{{- end -}}
+{{- $config = $config | setValueAtPath "mcp_servers.firefox" $firefox -}}
+{{- if and (eq .chezmoi.os "darwin") (ge (int .macos.major) 26) -}}
+{{- /* Xcode's MCP bridge (Xcode 26.3 on), the server Claude Code's xcode
+       plugin carries (claude-plugin-update.sh), gated on the same macOS.
+       Xcode itself arrives by hand; 00-macos/171-xcode-mcp-server turns on
+       the headless mode the bridge needs, and Xcode still asks about each
+       agent. The bridge starts Xcode Service when none
+       runs, which on overture took over 30 seconds to answer its first tool
+       listing: past Codex's default 10, as Chrome DevTools' first start is. */ -}}
+{{- $config = $config | setValueAtPath "mcp_servers.xcode" (dict "command" "xcrun" "args" (list "mcpbridge") "startup_timeout_sec" 60) -}}
+{{- end -}}
+{{- if .populateCredentials -}}
+{{- /* Sentry's hosted MCP server with the Bitwarden token, as Claude Code's
+       entry in .chezmoitemplates/claude-code-config.json explains. A
+       configured Authorization header comes before Codex's OAuth fallback. */ -}}
+{{- $sentry := bitwardenFields "item" "sentry.io" -}}
+{{- $config = $config | setValueAtPath "mcp_servers.sentry" (dict
+      "url" "https://mcp.sentry.dev/mcp"
+      "http_headers" (dict "Authorization" (printf "Sentry-Bearer %s" $sentry.token.value))) -}}
+{{- /* Supabase's, likewise; see its Claude Code entry. */ -}}
+{{- $supabase := bitwardenFields "item" "supabase.com" -}}
+{{- $config = $config | setValueAtPath "mcp_servers.supabase" (dict
+      "url" "https://mcp.supabase.com/mcp"
+      "http_headers" (dict "Authorization" (printf "Bearer %s" $supabase.token.value))) -}}
+{{- /* GitHub's, read-only and down to two toolsets; see its Claude Code
+       entry. */ -}}
+{{- $github := bitwardenFields "item" "b05e2c79-05ca-430c-9221-789ec9bc5564" -}}
+{{- $config = $config | setValueAtPath "mcp_servers.github" (dict
+      "url" "https://api.githubcopilot.com/mcp/"
+      "http_headers" (dict
+        "Authorization" (printf "Bearer %s" $github.dotfiles.value)
+        "X-MCP-Toolsets" "actions,github_support_docs_search"
+        "X-MCP-Readonly" "true")) -}}
+{{- /* Google's Developer Knowledge server, with the restricted API key; see
+       its Claude Code entry. Google's page says `codex mcp list` may show
+       it as not logged in, which does not affect it. */ -}}
+{{- $devknowledge := bitwardenFields "item" "developers.google.com" -}}
+{{- $config = $config | setValueAtPath "mcp_servers.google-developer-knowledge" (dict
+      "url" "https://developerknowledge.googleapis.com/mcp"
+      "http_headers" (dict "X-Goog-Api-Key" $devknowledge.token.value)) -}}
+{{- /* Google's Analytics server, local through uvx with the service
+       account key; see its Claude Code entry. Codex hands a stdio server
+       only a short list of the environment, so the key's path is set here,
+       and a first start downloads the package, past Codex's default 10
+       seconds, as Chrome DevTools' does. */ -}}
+{{- $config = $config | setValueAtPath "mcp_servers.google-analytics" (dict
+      "command" "uvx" "args" (list "analytics-mcp")
+      "env" (dict "GOOGLE_APPLICATION_CREDENTIALS" (joinPath .chezmoi.homeDir ".secrets" "google-analytics-mcp.json"))
+      "startup_timeout_sec" 60) -}}
+{{- /* The shared memory server: basic-memory behind regulad/homelab's
+       memory.regulad.xyz. Codex can't use the claude.ai connector, so it
+       sends the static client token, which homelab's ingress Caddy checks
+       before passing the request to basic-memory. The token is the
+       memory.regulad.xyz item's token field, copied there from homelab's
+       SOPS (memory_client_token); rotate both together. */ -}}
+{{- $memory := bitwardenFields "item" "memory.regulad.xyz" -}}
+{{- $config = $config | setValueAtPath "mcp_servers.memory" (dict
+      "url" "https://memory.regulad.xyz/mcp"
+      "http_headers" (dict "Authorization" (printf "Bearer %s" $memory.token.value))) -}}
+{{- /* Jenkins on ci.regulad.xyz, as svc-dotfiles over HTTP Basic; see its
+       Claude Code entry. */ -}}
+{{- $jenkins := include .jenkins.secret | decrypt | fromJson -}}
+{{- $config = $config | setValueAtPath "mcp_servers.jenkins" (dict
+      "url" (printf "%s/mcp-server/mcp" .jenkins.url)
+      "http_headers" (dict "Authorization" (printf "%s:%s" $jenkins.username $jenkins.token | b64enc | printf "Basic %s"))) -}}
+{{- /* Nextcloud's calendars and tasks, local through pnpx; the definition,
+       with its credentials, is in .chezmoitemplates/caldav-mcp.json. Codex
+       hands it the environment pnpm needs on its own (APPDATA and
+       LOCALAPPDATA on Windows, HOME elsewhere, in its DEFAULT_ENV_VARS as of
+       0.173.0), and a first start downloads the package, past Codex's
+       default 10 seconds, as Chrome DevTools' does. */ -}}
+{{- $config = $config | setValueAtPath "mcp_servers.nextcloud-caldav"
+      (includeTemplate "caldav-mcp.json" . | mustFromJson | merge (dict "startup_timeout_sec" 60)) -}}
+{{- end -}}
+{{- $config | toToml -}}

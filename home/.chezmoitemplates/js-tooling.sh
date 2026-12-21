@@ -24,6 +24,16 @@ case ":$PATH:" in
 esac
 mkdir -p "$PNPM_BIN"
 
+# pnpm's store in the XDG cache directory, and Puppeteer's browsers in the XDG
+# data directory, as .commonprofile has them for every shell (keep the two
+# together; docs/containers.md, "Writes at run time"): an image's stages run
+# without it.
+export pnpm_config_store_dir="${XDG_CACHE_HOME:-$HOME/.cache}/pnpm/store"
+if [ "$PNPM_MAJOR" -lt 11 ]; then
+	export npm_config_store_dir="$pnpm_config_store_dir"
+fi
+export PUPPETEER_CACHE_DIR="$HOME/.local/share/puppeteer"
+
 # The packages are .chezmoidata/pnpm-tools.toml, shared with
 # 00-nt/570-pnpm-tooling: brew's formula or cask where this era has one,
 # pnpm's package otherwise.
@@ -83,6 +93,33 @@ fi
 # Global removals can also run lifecycle scripts for retained dependencies.
 # Configure builds and go-ios' npm-style prefix before any pnpm transaction.
 PNPM_GLOBAL_DIR="$(pnpm root -g)"
+
+# Global packages installed from another store, $PNPM_HOME/store before it
+# moved, which pnpm refuses to work on from this one (ERR_PNPM_UNEXPECTED_STORE):
+# each records its store in its node_modules/.modules.yaml (pnpm 11 and later
+# keep one directory per package under $PNPM_HOME/global, earlier ones one for
+# them all). They are installed again, once, at the versions they have, and
+# the old store goes.
+if [ -d "$PNPM_HOME/global" ] \
+	&& grep -rhs --include=.modules.yaml '"\{0,1\}storeDir"\{0,1\}:' "$PNPM_HOME/global" \
+		| grep -vqF "$pnpm_config_store_dir"; then
+	pnpm_moved="$(python3 -c 'import json,sys; print("\n".join(sorted({name + "@" + dep.get("version", "latest") for project in json.loads(sys.argv[1]) for name, dep in project.get("dependencies", {}).items()})))' "$(pnpm list -g --depth 0 --json 2>/dev/null || echo '[]')")"
+	echo "notice: installing the global pnpm packages again from the store in $pnpm_config_store_dir: $(printf '%s\n' "$pnpm_moved" | tr '\n' ' ')" >&2
+	rm -rf "$PNPM_HOME/global"
+	PNPM_GLOBAL_DIR="$(pnpm root -g)"
+	mkdir -p "$PNPM_GLOBAL_DIR"
+	if [ "$PNPM_MAJOR" -ge 10 ]; then
+		pnpm -C "$PNPM_GLOBAL_DIR" config set --location project dangerouslyAllowAllBuilds true
+	fi
+	if [ -n "$pnpm_moved" ]; then
+		# shellcheck disable=SC2086 # one package per word
+		pnpm i -g $pnpm_moved
+	fi
+	if [ -d "$PNPM_HOME/store" ] && [ "$PNPM_HOME/store" != "$pnpm_config_store_dir" ]; then
+		rm -rf "$PNPM_HOME/store"
+		echo "notice: removed pnpm's old store, $PNPM_HOME/store" >&2
+	fi
+fi
 mkdir -p "$PNPM_GLOBAL_DIR"
 # Before pnpm 10 dependency builds were allowed by default, and older config
 # commands do not all support --location project.

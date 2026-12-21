@@ -105,6 +105,21 @@ endif
 " dotfiles writes it (dot_vim/modify_coc-settings.json): its own default on
 " Windows is ~/vimfiles. Set before coc starts, which a vimrc always is.
 let g:coc_config_home = expand('~/.vim')
+" coc.nvim's extensions on 'runtimepath', from ~/.local/share/coc, where
+" 165-vim-plugins installs them, and which coc loads them from read-only, as a
+" dotfiles container has it (docs/containers.md, "Writes at run time"); coc's
+" data home, which it writes as it runs (memos, lists' histories, its
+" extension database), in the XDG state directory. A data home already set,
+" as 165's install sets it, is left alone. Not on Windows, whose
+" 805-vim-plugins keeps both in coc's default data home.
+if !has('nvim') && !has('win32')
+    if !exists('g:coc_data_home')
+        let g:coc_data_home = (empty($XDG_STATE_HOME) ? expand('~/.local/state') : $XDG_STATE_HOME) . '/coc'
+    endif
+    for s:extension in glob('~/.local/share/coc/extensions/node_modules/*', 0, 1)
+        let &runtimepath .= ',' . s:extension
+    endfor
+endif
 " reST reaches servers as LSP's restructuredtext (coc already sends tex as
 " latex), so coc-settings.json's LTeX+ filetypes are LTeX+'s own language IDs,
 " .chezmoidata/ltex.toml's enabled.

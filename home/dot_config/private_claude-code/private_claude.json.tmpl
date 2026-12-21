@@ -1,0 +1,6 @@
+{{- /* dotfiles' slice of .claude.json (.chezmoitemplates/claude-code-config.json),
+       which seeds Claude Code's own .claude.json in ~/.claude's target where
+       there is none, as in a fresh container's state (.chezmoidata/
+       state-links.toml). A host's is merged into in place by
+       dot_local/state/private_claude/modify_private_dot_claude.json. */ -}}
+{{- includeTemplate "json-config-merge" (dict "stdin" "" "managed" (includeTemplate "claude-code-config.json" . | mustFromJson)) -}}

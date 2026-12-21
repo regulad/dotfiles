@@ -1,0 +1,138 @@
+# The special cases of docs/containers.md's rule, .chezmoidata/state-links.toml's:
+# for each entry on this OS, what a host has at its path moves to its target
+# (once), what its carry names moves too, and its target, dirs, links and the
+# symlink at its path are made, on every apply. Run before the files, as
+# chezmoi would otherwise write through a path that's still a directory. An
+# entry the move would break a running program for, or whose target already
+# holds something, stops the apply before anything is written. Shared by
+# 00-linux and 00-macos/005-state-links; macOS's /bin/bash 3.2 and BSD
+# userland run it too.
+
+# The device a path is on, by GNU stat or BSD's.
+state_device() {
+	stat -c %d "$1" 2>/dev/null || stat -f %d "$1"
+}
+
+# Whether a directory holds nothing but the .keep an earlier apply may have
+# left.
+state_empty() {
+	[ -z "$(find "$1" -mindepth 1 -maxdepth 1 ! -name .keep 2>/dev/null | head -n 1)" ]
+}
+
+state_link() { # path target kind mode busy stop
+	local path=$1 target="$HOME/$2" kind=$3 mode=$4 busy=$5 stop=$6
+	mkdir -p "${target%/*}"
+	if [ -n "$path" ]; then
+		path="$HOME/$path"
+		mkdir -p "${path%/*}"
+	fi
+	if [ -z "$path" ] || [ -L "$path" ] || [ ! -e "$path" ]; then
+		:
+	elif [ "$kind" = file ]; then
+		# A file of a tool's own bookkeeping, cargo's locks and last-use
+		# database: the one already in target wins.
+		if [ -e "$target" ]; then
+			rm -f "$path"
+			echo "notice: removed $path, as $target, which it is a symlink to now, has one" >&2
+		else
+			mv "$path" "$target"
+			echo "notice: moved $path to $target, which $path is now a symlink to" >&2
+		fi
+	else
+		if [ -e "$target" ] && ! state_empty "$target"; then
+			echo "error: $path and $target both hold something; move what $path holds into $target, or delete one, then apply again" >&2
+			exit 1
+		fi
+		# A rename, not a copy: across file systems, mv would copy what only
+		# the tool itself copies correctly, as Podman's storage.
+		if [ "$(state_device "$path")" != "$(state_device "${target%/*}")" ]; then
+			echo "error: $path and ${target%/*} are on different file systems; move $path to $target by hand, then apply again" >&2
+			exit 1
+		fi
+		if [ -n "$busy" ] && [ -n "$(sh -c "$busy" 2>/dev/null)" ]; then
+			echo "error: $path is in use ($busy prints something); stop what uses it, then apply again" >&2
+			exit 1
+		fi
+		[ -z "$stop" ] || sh -c "$stop" >/dev/null 2>&1 || true
+		if [ -d "$target" ]; then
+			rm -f "$target/.keep"
+			rmdir "$target"
+		fi
+		mv "$path" "$target"
+		echo "notice: moved $path to $target, which $path is now a symlink to" >&2
+	fi
+	if [ "$kind" != file ]; then
+		mkdir -p "$target"
+		chmod "$mode" "$target"
+	fi
+	if [ -n "$path" ] && [ "$(readlink "$path" 2>/dev/null || true)" != "$target" ]; then
+		ln -sfn "$target" "$path"
+	fi
+}
+
+# A file or directory inside a target that is a symlink to a managed copy
+# elsewhere. What a host had there before, moved with its directory, is the
+# managed copy's predecessor: a file becomes the managed copy where there is
+# none yet, so that what a tool wrote into it stays for chezmoi's modify_
+# scripts to merge into, and is replaced where there is; a directory, which
+# may hold something of the host's own, is kept beside the link.
+state_link_file() { # target name source
+	local link="$HOME/$1/$2" source="$HOME/$3"
+	mkdir -p "${link%/*}"
+	if [ -L "$link" ]; then
+		[ "$(readlink "$link")" != "$source" ] || return 0
+	elif [ -f "$link" ] && [ ! -e "$source" ]; then
+		mkdir -p "${source%/*}"
+		mv "$link" "$source"
+		echo "notice: moved $link to $source, which it is a symlink to now" >&2
+	elif [ -d "$link" ]; then
+		if [ -e "$link.before-link" ]; then
+			echo "error: $link is a directory, and $link.before-link is taken; move one aside, then apply again" >&2
+			exit 1
+		fi
+		mv "$link" "$link.before-link"
+		echo "notice: kept the directory $link as $link.before-link; it is a symlink to $source now" >&2
+	fi
+	ln -sfn "$source" "$link"
+}
+
+# A file a tool writes, copied into a target from a managed starting point
+# where there is none, as on a fresh host or in a fresh container's state.
+state_seed() { # target name source
+	local into="$HOME/$1/$2" source="$HOME/$3"
+	if [ ! -e "$into" ] && [ -f "$source" ]; then
+		mkdir -p "${into%/*}"
+		cp "$source" "$into"
+		echo "notice: made $into from $source" >&2
+	fi
+}
+
+# Something a host kept elsewhere before, moved into a target once.
+state_carry() { # target name old
+	local into="$HOME/$1/$2" old="$HOME/$3"
+	if [ -e "$old" ] && [ ! -L "$old" ] && [ ! -e "$into" ]; then
+		mkdir -p "${into%/*}"
+		mv "$old" "$into"
+		echo "notice: moved $old to $into" >&2
+	fi
+}
+{{  range .stateLinks }}
+{{-   if has $.chezmoi.os (get . "os" | default (list "linux" "darwin")) }}
+{{-     $target := .target }}
+
+state_link {{ squote (get . "path" | default "") }} {{ squote $target }} {{ squote (get . "kind" | default "dir") }} {{ squote (get . "mode" | default "0700") }} {{ squote (get . "busy" | default "") }} {{ squote (get . "stop" | default "") }}
+{{-     range $name, $old := (get . "carry" | default dict) }}
+state_carry {{ squote $target }} {{ squote $name }} {{ squote $old }}
+{{-     end }}
+{{-     range (get . "dirs" | default list) }}
+mkdir -p "$HOME"/{{ squote (printf "%s/%s" $target .) }}
+{{-     end }}
+{{-     range $name, $source := (get . "seed" | default dict) }}
+state_seed {{ squote $target }} {{ squote $name }} {{ squote $source }}
+{{-     end }}
+{{-     range $name, $source := (get . "links" | default dict) }}
+state_link_file {{ squote $target }} {{ squote $name }} {{ squote $source }}
+{{-     end }}
+{{-   end }}
+{{- end }}
+echo "debug: the state links of .chezmoidata/state-links.toml are in place" >&2
