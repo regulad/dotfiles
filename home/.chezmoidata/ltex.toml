@@ -132,6 +132,9 @@ en-US = [
   "TRIMs",       # plural of TRIM, the command that tells a drive which blocks are free
   "WinRE",       # the Windows Recovery Environment, and its partition
   "deallocated", # of a drive's blocks, freed by a TRIM or an unmap
+  # Shells and interpreters (2026-12-21, from docs/containers.md):
+  "REPL",        # read-eval-print loop: an interpreter's interactive prompt, as Python's and Node's
+  "REPLs",
   # Names in the hookscripts' identifiers that Codebook flagged (IS_WSL,
   # HOMEBREW_PREFIX, CHEZMOI_*; 2026-12-04). LanguageTool knows all three
   # already; Codebook takes this list as its own (.chezmoitemplates/

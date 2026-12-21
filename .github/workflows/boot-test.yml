@@ -8,9 +8,28 @@ name: Boot test
 #
 # Called once per build from docker-publish.yml, after it, by digest, as
 # wsl-package.yml is. It publishes nothing; a failure fails the run, but the
-# build has pushed its tags by then, as for wsl-package.
+# build has pushed its tags by then, as for wsl-package. Run by hand, it boots
+# an image already published with the boot test of the ref it runs on, which
+# tries a change to the test without building anything:
+#   gh workflow run boot-test.yml --ref <branch> -f digest=<manifest-list digest>
 
 on:
+  workflow_dispatch:
+    inputs:
+      image:
+        description: Fully-qualified image repository, without a tag.
+        required: true
+        type: string
+        default: ghcr.io/regulad/dotfiles
+      digest:
+        description: Manifest-list digest of the image to boot (sha256:...).
+        required: true
+        type: string
+      user:
+        description: The image's user (the Dockerfiles' USERNAME build argument).
+        required: true
+        type: string
+        default: regulad.linux
   workflow_call:
     inputs:
       image:

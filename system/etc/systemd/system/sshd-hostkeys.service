@@ -7,9 +7,11 @@ Before=sshd.service ssh.service
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-# /var/lib/sshd is meant to be a volume. On a read-only root file system
-# without one, systemd cannot make it, so this fails and sshd with it, rather
-# than serving keys that change every time the container is recreated.
+# In /var/lib, which a container keeps on a volume or a tmpfs
+# (docs/containers.md, "Writes at run time"), or on a volume of its own:
+# systemd makes the directory where it is missing. On a tmpfs, the keys are
+# made again at every boot. On a read-only root file system with neither,
+# systemd cannot make it, so this fails and sshd with it.
 StateDirectory=sshd
 StateDirectoryMode=0700
 ExecStart=/usr/local/libexec/dotfiles/sshd-hostkeys

@@ -42,38 +42,52 @@ Docker Desktop goes from both platforms, and podman from macOS, each once and wi
 - **systemd runs as the container's PID 1** (`ENTRYPOINT ["/sbin/init"]`, `STOPSIGNAL SIGRTMIN+3`). Arguments given to `run` go to systemd; `--entrypoint` runs a command without it. systemd needs a writable cgroup and tmpfs on `/run`, `/run/lock` and `/tmp`.
   - **Podman** takes nothing more. Its systemd mode, on by default for `/sbin/init`, mounts those, makes `/sys/fs/cgroup` writable on cgroup v2 and sets the stop signal ([`podman-run(1)`](https://docs.podman.io/en/latest/markdown/podman-run.1.html), `--systemd`).
   - **Docker** mounts the cgroup file system read-only in an unprivileged container, and has no option to make it alone writable ([`moby/moby#46763`](https://github.com/moby/moby/issues/46763)), so the container takes `--privileged`.
-- **Two named volumes** keep what a container has to keep when it is recreated:
-  - `/var/lib/sshd`, the host keys. `sshd-hostkeys.service` makes any that are missing at boot, so each container has its own; the image carries none.
-  - `/var/lib/machine-id`, the machine ID. `/etc/machine-id` is a symlink to the empty file there, through which systemd writes the ID at the container's first boot. A bind mount works only once that empty file exists.
+- **A volume on `/var/lib`** keeps what a container has to keep when it is recreated:
+  - **The host keys,** in `/var/lib/sshd`. `sshd-hostkeys.service` makes any that are missing at boot, so each container has its own; the image carries none.
+  - **The machine ID.** `/etc/machine-id` is a symlink to the empty file `/var/lib/machine-id/machine-id`, through which systemd writes the ID at the container's first boot. Podman's systemd mode passes systemd the container's ID as `container_uuid`, which it takes for the ID while the file is empty. The file has to be there as the container starts: since systemd 258 PID 1 opens `/etc/machine-id` with `chase()` and creates nothing behind a dangling symlink (`src/shared/machine-id-setup.c`), so it sets up no machine ID. A new named volume and Podman's tmpfs copy the image's `/var/lib` up, the file with it; a bind mount works only once the empty file exists, and Docker's tmpfs, which copies nothing up, not at all. A volume of its own on `/var/lib/machine-id`, as on `/var/lib/sshd`, works too.
 - **SSH** is on port 22, with public keys only, from the `~/.ssh/authorized_keys` the user apply deploys, and only for the image's user (`regulad.linux`).
 - **The user's services** are enabled in the image as on any Linux host, with no container gate: the sockets of tmux, Podman and `gpg-agent`, the manager's own `systemd-tmpfiles-setup.service`, which Fedora enables by preset and Ubuntu doesn't, and Syncthing (`150-user-services`), and LanguageTool (`030-brew-extras`). No systemd `--user` manager runs during the build, so they are enabled offline, and start with the manager, which `systemd-logind` starts at the first SSH login.
-- **SSH's `known_hosts`** is `~/.local/state/ssh/known_hosts` (`dot_ssh/config.tmpl`, which the image gets though it has no credentials): `~/.ssh` is read-only in a read-only container, `~/.local/state` is not, and OpenSSH has no XDG mode of its own. A `user-tmpfiles.d` rule makes the directory again where a mount hides the image's.
-- **Read-only,** as aboriginal runs it: `--read-only`, to which Podman adds tmpfs on `/tmp`, `/run` and `/var/tmp`, and besides the two volumes:
-  - a tmpfs on `/var/lib/systemd`, where `systemd-logind` keeps its state: without it `systemd-logind` fails, and the user's manager and services with it (tested on 2026-11-27);
-  - `~/.local/state` and `~/.cache`, writable by the user, which aboriginal binds from the host: Syncthing's state, ssh's `known_hosts`, the caches;
-  - `/home/linuxbrew/.linuxbrew/var/log`, where the units `brew services` writes, LanguageTool's, append their logs: a tmpfs with mode `1777`, sticky and writable by anyone as `/tmp` is. Podman's `--tmpfs` refuses `uid=` and `gid=` ([`podman-container-tools/podman#29979`](https://github.com/podman-container-tools/podman/issues/29979)), so it can't be a tmpfs of the user's.
-
-  That is `read_only_args` in `tools/boot-test.sh`, which binds empty directories of the user's there, as aboriginal does, and has run it with the full image only in CI.
-- **A boot test** (`.github/workflows/boot-test.yml`) boots each image `docker-publish.yml` builds, after its build, on both architectures: twice as is, then read-only. It checks systemd, `sshd` and an SSH login, the user's manager and every service enabled for the user, `known_hosts`, and the host keys and machine ID of each container. The checks are `tools/boot-test.sh`, which runs anywhere with Podman: `sudo bash tools/boot-test.sh <image> regulad.linux`.
+- **SSH's `known_hosts`** is `~/.local/state/ssh/known_hosts` (`dot_ssh/config.tmpl`, which the image gets though it has no credentials), as `~/.ssh` is read-only in a read-only container ([below](#writes-at-run-time)).
+- **Read-only,** as aboriginal runs it: `--read-only`, with the mounts [below](#writes-at-run-time).
+- **A boot test** (`.github/workflows/boot-test.yml`) boots each image `docker-publish.yml` builds, after its build, on both architectures: twice as is, then read-only. It checks systemd, `sshd` and an SSH login, the user's manager and every service enabled for the user, `known_hosts`, and the host keys and machine ID of each container, and audits what a container writes ([below](#writes-at-run-time)). The checks are `tools/boot-test.sh`, which runs anywhere with Podman: `sudo bash tools/boot-test.sh <image> regulad.linux`. Run by hand, `boot-test.yml` boots an image already published, with the test of the branch it runs on.
 - **The WSL tarballs** are made from the same image, without its `sshd` and without the entries only an image gets (`wsl-package.yml`).
 
 ```sh
-podman run -d --name dotfiles -p 2222:22 \
-  -v dotfiles-sshd:/var/lib/sshd -v dotfiles-machine-id:/var/lib/machine-id \
+podman run -d --name dotfiles -p 2222:22 -v dotfiles-var-lib:/var/lib \
   ghcr.io/regulad/dotfiles:latest-fedora
 # read-only, as aboriginal runs it, with ~/.local/state and ~/.cache bound from the host
 podman run -d --name dotfiles --read-only -p 2222:22 \
-  --tmpfs /var/lib/systemd --tmpfs /home/linuxbrew/.linuxbrew/var/log:mode=1777 \
-  -v dotfiles-sshd:/var/lib/sshd -v dotfiles-machine-id:/var/lib/machine-id \
+  -v dotfiles-var-lib:/var/lib --tmpfs /var/cache --tmpfs /var/log \
+  --tmpfs /home/linuxbrew/.linuxbrew/var/log:mode=1777 \
   -v ~/.local/state:/home/regulad.linux/.local/state -v ~/.cache:/home/regulad.linux/.cache \
   ghcr.io/regulad/dotfiles:latest-fedora
 docker run -d --name dotfiles --privileged --cgroupns=private \
-  --tmpfs /run --tmpfs /run/lock --tmpfs /tmp -p 2222:22 \
-  -v dotfiles-sshd:/var/lib/sshd -v dotfiles-machine-id:/var/lib/machine-id \
+  --tmpfs /run --tmpfs /run/lock --tmpfs /tmp -p 2222:22 -v dotfiles-var-lib:/var/lib \
   ghcr.io/regulad/dotfiles:latest-fedora
 ssh -p 2222 regulad.linux@localhost
 podman exec -it dotfiles su -l regulad.linux  # a login shell without SSH
 ```
+
+### Writes at run time
+
+At run time, a container made from a dotfiles image writes only to these, each on a volume or a tmpfs:
+
+- `~/.local/state` and `~/.cache`;
+- `/var/lib`, `/var/cache` and `/var/log`;
+- `/tmp`, `/var/tmp` and `/run`;
+- `/dev/shm`;
+- the copies of those directories under the Homebrew prefix, as the tmpfs on `/home/linuxbrew/.linuxbrew/var/log` is.
+
+`/dev` itself is the runtime's device file system, which the rule leaves to it, as are the files the runtime mounts in every container, `/etc/hostname`, `/etc/hosts` and `/etc/resolv.conf`. Everything else stays read-only: `~/.config`, `~/.local/share`, the rest of the home directory and the rest of the image.
+
+Each of those directories but `/var/lib` can be empty when the container starts: a tmpfs, or a new volume or bind mount, hides the image's copy, and only Podman's tmpfs and a new named volume copy it up. So nothing the image needs at run time lives only in one of them: what a service or a tool writes there, it or something that runs before it makes again. `/var/lib` has to start with the image's copy, for the machine ID's file (above), which nothing can make before PID 1 reads it.
+
+- **The system:** the machine ID's file in `/var/lib`, and the host keys' directory, which `sshd-hostkeys.service` makes with `StateDirectory=`, as `systemd-logind` and the other units that keep state there make theirs.
+- **The user's tools** keep what they write as they run in `$XDG_STATE_HOME` and `$XDG_CACHE_HOME`, on every host and not only in the image, each redirected by a setting of its own where its default is elsewhere:
+  - ssh's `known_hosts`: `~/.local/state/ssh/known_hosts` (`dot_ssh/config.tmpl`). OpenSSH has no XDG mode of its own. The directory is managed, and a `user-tmpfiles.d` rule makes it again where a mount hides the image's.
+- **The mounts:** `/dev/shm` is a tmpfs in every container, and Podman's `--read-only` adds tmpfs on `/tmp`, `/run` and `/var/tmp`. Brew's `var/log` is where the units `brew services` writes, LanguageTool's, append their logs: a tmpfs with mode `1777`, sticky and writable by anyone as `/tmp` is. Podman's `--tmpfs` refuses `uid=` and `gid=` ([`podman-container-tools/podman#29979`](https://github.com/podman-container-tools/podman/issues/29979)), so it can't be a tmpfs of the user's.
+
+The boot test holds the image to it. Its read-only run mounts each of those directories but `/var/lib` empty, as tmpfs that copy nothing up and directories of the user's bound over `~/.local/state` and `~/.cache`, and `/var/lib` as a tmpfs with the image's copy (`read_only_args` in `tools/boot-test.sh`), and fails on each `Read-only file system` a session or the journal reports. Its first container is writable, and after a session's worth of use (`exercise`: an SSH login, the shells, editors and REPLs, the agents) `podman diff` must list nothing it wrote outside them (`writable_dirs`).
 
 ### The layered build
 

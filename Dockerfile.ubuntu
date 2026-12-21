@@ -463,14 +463,14 @@ ENTRYPOINT ["/sbin/init"]
 
 # Run it (docs/containers.md has the details, read-only included):
 #   podman run -d --name dotfiles -p 2222:22 \
-#     -v dotfiles-sshd:/var/lib/sshd -v dotfiles-machine-id:/var/lib/machine-id \
+#     -v dotfiles-var-lib:/var/lib \
 #     ghcr.io/regulad/dotfiles:latest
 # podman's systemd mode, which /sbin/init turns on, mounts what systemd needs.
 # Docker needs it spelled out, and gives systemd a writable cgroup only with
 # --privileged:
 #   docker run -d --name dotfiles --privileged --cgroupns=private \
 #     --tmpfs /run --tmpfs /run/lock --tmpfs /tmp -p 2222:22 \
-#     -v dotfiles-sshd:/var/lib/sshd -v dotfiles-machine-id:/var/lib/machine-id \
+#     -v dotfiles-var-lib:/var/lib \
 #     ghcr.io/regulad/dotfiles:latest
 # Then `ssh -p 2222 <username>@localhost`, with a key the user apply put in
 # ~/.ssh/authorized_keys, or a login shell without SSH:

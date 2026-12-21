@@ -29,6 +29,13 @@ Operational conventions for any agent working in this repository. chezmoi's sour
 
 - Anything GUI-only that a hookscript installs or configures goes behind `.useHeadless`, as a whole script in `.chezmoiignore.tmpl`'s Head block, as `{{ if not .useHeadless }}` around its entry in a hookscript's package list, or as `gui = true` on its entry in a `.chezmoidata` list (winget's, Fedora's); see "Headless hosts" in `docs/hookscripts.md`. WSL is always headful; don't special-case it.
 
+## Writes at run time
+
+- A container made from a dotfiles image writes only to `~/.local/state`, `~/.cache`, `/var/lib`, `/var/cache`, `/var/log`, `/tmp`, `/var/tmp`, `/run`, `/dev/shm` and the copies of those under the Homebrew prefix, each on a volume or a tmpfs. Everything else is read-only (`docs/containers.md`, "Writes at run time"). Anything the image carries, a tool, a service or a dotfile, needs to write nowhere else as it runs.
+- Where a tool writes elsewhere by default, move that write with the tool's own setting, on every host and not only in the image, as `known_hosts` is (`dot_ssh/config.tmpl`): history and other state into `$XDG_STATE_HOME`, caches into `$XDG_CACHE_HOME`, sockets and scratch files into `$XDG_RUNTIME_DIR` or `/tmp`. Never make another directory writable for it instead.
+- Each of those directories but `/var/lib` can be empty when a container starts, so what a tool writes into one is made again by the tool itself, a `user-tmpfiles.d` entry or a unit's `StateDirectory=`, and nothing the image needs at run time lives only there.
+- `tools/boot-test.sh` holds every image build to it: its writable container's `podman diff` must show nothing outside them after a session's worth of use, and its read-only one mounts them empty. A tool that writes somewhere new goes into its `exercise`.
+
 ## Tool versions
 
 - Every entry in `.chezmoidata/{cargo,go,pnpm,python}-tools.toml` names the release it takes, with the finding and the date it was checked beside it; each list's header gives the syntax. A tool whose project says it follows SemVer, and whose release history agrees, follows its current major (a 0.x tool, its minor). A project that says in its own words that its 0.x minors may break and its patches only fix is SemVer by another name and counts, as ruff and gopls do. Any other tool is pinned to one exact release, bumped by hand when a newer one is wanted; a security fix is handled case by case. There is no Renovate.
