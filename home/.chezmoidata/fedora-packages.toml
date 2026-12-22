@@ -192,7 +192,8 @@ packages = [
     { name = "erofs-utils", layer = true },
     { name = "hfsplus-tools", layer = true },  # HFS+; hfsprogs on Ubuntu
     { name = "mtools", layer = true },  # FAT images without mounting them
-    { name = "bcachefs-tools", layer = true },  # Fedora only: Ubuntu 26.04 publishes none
+    # No bcachefs-tools, here or on Ubuntu, as Parker decided: bcachefs left the
+    # mainline kernel in 6.18, and mounting it takes upstream's DKMS module.
 
     # =+= UTILS
     # systemd, gawk, jq, iputils, binutils, net-tools, perl, git and openssh: the
