@@ -77,6 +77,18 @@ channels = [
 components = ["main"]
 channels = [{ release = "*", suite = "stable", uri = "https://downloads.claude.ai/claude-desktop/apt/stable", key = "claude-desktop.asc" }]
 
+# Bitwarden desktop's packages, from regulad/jobs' mirror of upstream's GitHub
+# releases (pipelines/bitwarden/clients), for a desktop that can't run its
+# Flatpak (00-linux/021-apt-packages): one suite, `stable`, for every release,
+# amd64 alone, as upstream builds it. bitwarden-clients-apt.asc is the key Nexus
+# signs the repository's InRelease with,
+# https://repo.regulad.xyz/repository/keys/bitwarden-clients-apt.asc,
+# fingerprint E5D2597EE0C13B002CB303752E32A06B18BD5F33, the one the pipeline's
+# README lists.
+[aptSources.bitwarden-clients]
+components = ["main"]
+channels = [{ release = "*", suite = "stable", uri = "https://repo.regulad.xyz/repository/bitwarden-clients-apt", key = "bitwarden-clients-apt.asc" }]
+
 # Adoptium's Temurin packages, for the one LTS JDK Ubuntu doesn't package
 # itself: 11 (00-linux/021-apt-packages). Its own repository, as
 # https://adoptium.net/installation/linux/ sets it up, and the same as

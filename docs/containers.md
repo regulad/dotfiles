@@ -51,7 +51,7 @@ Docker Desktop goes from both platforms, and podman from macOS, each once and wi
 - **Read-only,** as aboriginal runs it: `--read-only`, with the mounts [below](#writes-at-run-time).
 - **A boot test** (`.github/workflows/boot-test.yml`) boots each image `docker-publish.yml` builds, after its build, on both architectures: twice as is, then read-only. It checks systemd, `sshd` and an SSH login, the user's manager and every service enabled for the user, `known_hosts`, and the host keys and machine ID of each container, and audits what a container writes ([below](#writes-at-run-time)). The checks are `tools/boot-test.sh`, which runs anywhere with Podman: `sudo bash tools/boot-test.sh <image> regulad.linux`. Run by hand, `boot-test.yml` boots an image already published, with the test of the branch it runs on.
 - **The WSL tarballs** are made from the same image, without its `sshd` and without the entries only an image gets (`wsl-package.yml`).
-- **Flatpak only in a desktop container run for it.** The published images are headless and have none. A container with a desktop takes its apps from Flathub, as a desktop does, where it is run so that Flatpak's sandbox works ([below](#flatpak-in-a-desktop-container)), and goes on with `mpv`, VLC and OBS Studio from apt or `dnf` where it isn't.
+- **Flatpak only in a desktop container run for it.** The published images are headless and have none. A container with a desktop takes its apps from Flathub, as a desktop does, where it is run so that Flatpak's sandbox works ([below](#flatpak-in-a-desktop-container)), and goes on with `mpv`, VLC, OBS Studio and, on x86-64, Bitwarden from apt or `dnf` where it isn't.
 
 ```sh
 podman run -d --name dotfiles -p 2222:22 -v dotfiles-var-lib:/var/lib \

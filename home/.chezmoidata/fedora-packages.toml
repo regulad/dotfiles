@@ -146,6 +146,10 @@ packages = [
     { name = "vlc", gui = true, noFlatpak = true, brew = "" },
     # VLC's goom, glspectrum and visual visualizers, as on Ubuntu.
     { name = "vlc-plugin-visualization", gui = true, noFlatpak = true, brew = "" },
+    # Bitwarden desktop, for its SSH agent: upstream's RPM, from regulad/jobs'
+    # mirror of its releases (the source below), which is x86_64 alone. Not in
+    # WSL, whose Windows host runs Bitwarden.
+    { name = "bitwarden", gui = true, arch = ["amd64"], noFlatpak = true, wsl = false, source = "bitwarden-clients", brew = "" },
 
     # The desktop portal's GTK backend, with xdg-desktop-portal itself: the
     # Settings portal apps read light/dark from. It used to be here only as
@@ -423,6 +427,18 @@ optional = true
 channels = [
     { id = "pam-rssh", url = "https://repo.regulad.xyz/repository/pam-rssh-rpm/stable/fc$releasever/$basearch/" },
     { id = "pam-rssh-testing", url = "https://repo.regulad.xyz/repository/pam-rssh-rpm/testing/fc$releasever/$basearch/" },
+]
+
+# Bitwarden desktop's packages, from regulad/jobs' mirror of upstream's GitHub
+# releases (pipelines/bitwarden/clients), x86_64 alone. Nexus signs the
+# metadata. The key's fingerprint, B87A0BDCDCCC5064437C743004D9AA994BCA772B, is
+# the one the pipeline's README lists.
+[fedoraPackages.sources.bitwarden-clients]
+description = "Bitwarden desktop"
+key = "bitwarden-clients-rpm.asc"
+signed = "metadata"
+channels = [
+    { id = "bitwarden-clients", url = "https://repo.regulad.xyz/repository/bitwarden-clients-rpm/" },
 ]
 
 # Adoptium's Temurin packages: the repository Fedora's own

@@ -262,6 +262,16 @@ else
 	# vlcrc in dot_config/vlc points VLC at projectM regardless -- inert until
 	# then.
 	APT_PACKAGES+=(mpv vlc vlc-plugin-visualization)
+{{- if eq .chezmoi.arch "amd64" }}
+	# Bitwarden desktop, for its SSH agent, where Flathub's can't run
+	# (00-linux/027-flatpak-packages): upstream's deb, from regulad/jobs' mirror
+	# of its releases (.chezmoidata/apt-sources.toml), which is amd64 alone. Not
+	# in WSL, whose Windows host runs Bitwarden.
+	if [ "$IS_WSL" -ne 1 ]; then
+		enable_apt_source bitwarden-clients
+		APT_PACKAGES+=(bitwarden)
+	fi
+{{- end }}
 fi
 {{- end }}
 

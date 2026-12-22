@@ -160,6 +160,15 @@ target = ".local/state/claude-desktop"
 gui = true
 
 [[stateLinks]]
+# Bitwarden desktop's data directory, where Bitwarden is upstream's package
+# (00-linux/020 and 021) and not the Flatpak, whose is under ~/.var: its vault
+# cache, settings, logs and Chromium state. BITWARDEN_APPDATA_DIR would move it,
+# but only for a launch that carries it, as with VS Code's below.
+path = ".config/Bitwarden"
+target = ".local/state/bitwarden"
+gui = true
+
+[[stateLinks]]
 # Visual Studio Code's data directory: settings.json, which it edits itself,
 # and which dotfiles merges into at the target, beside its state, logs and
 # Chromium caches, which it has no setting of their own for. VSCODE_APPDATA

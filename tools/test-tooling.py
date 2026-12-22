@@ -368,6 +368,18 @@ for installed in 33.0.3 33.0.10 34.0.0; do obs_version_ok || exit 1; done
             ignored = render(".chezmoiignore.tmpl", data, SYSTEM)
             assert ('.chezmoiscripts/00-linux/022-obs-studio.sh' in ignored) == headless
             assert ('\tglx-utils\n' in dnf) != headless and '\tvainfo  #' in apt and '\tlibva-utils\n' in dnf
+            # Bitwarden's own package goes where its Flatpak can't run, but not
+            # to WSL, whose Windows host has it.
+            native = '\tif [ "$IS_WSL" -ne 1 ]; then\n\t\tenable_apt_source bitwarden-clients\n\t\tAPT_PACKAGES+=(bitwarden)\n'
+            assert (native in apt) != headless
+            packages = render(".chezmoitemplates/fedora-packages.sh", data)
+            for wsl, contained, sandbox in ((0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 1, 1), (1, 1, 1)):
+                setup = f"id() {{ echo 1000; }}; unshare() {{ return {sandbox}; }}; IS_WSL={wsl}; CONTAINERIZED={contained}; "
+                script = setup + packages + 'printf "%s\\n" "${FEDORA_DNF_PACKAGES[@]}"'
+                taken = subprocess.run([args.bash, "-c", script], capture_output=True, text=True, check=True).stdout.split()
+                no_flatpak = bool(wsl or (contained and sandbox))
+                assert ("mpv" in taken) == (not headless and no_flatpak), (wsl, contained, sandbox)
+                assert ("bitwarden" in taken) == (not headless and no_flatpak and not wsl), (wsl, contained, sandbox)
             scoop = render(".chezmoiscripts/00-nt/run_once_after_200-scoop-install.cmd.tmpl", data)
             for gui in ('tinyxnb ^', 'mongodb-compass ^', 'mpv ^', 'ffdec ^', 'autohotkey ^', 'icaros-np', 'portable_config'):
                 assert (gui in scoop) != headless, gui
