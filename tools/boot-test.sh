@@ -458,6 +458,14 @@ else
 fi
 endgroup
 check_container "$tag-c" 2223 "C (read-only)"
+# C's ~/.cache starts empty: a tool that keeps part of itself there fails.
+group "C: a pnpm global package without ~/.cache"
+if ssh_user 2223 'zsh -lc "timeout 60 ios --version"' >/dev/null 2>&1; then
+	pass "C: go-ios, a pnpm global package, runs"
+else
+	fail "C: go-ios, a pnpm global package, doesn't run"
+fi
+endgroup
 group "C: writes the read-only file system refused"
 exercise 2223 >"$work/exercise-c.txt" 2>&1
 # What the session printed, then the journal, every unit's and the user's.

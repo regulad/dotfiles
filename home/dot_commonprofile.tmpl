@@ -351,6 +351,10 @@ case "${_pnpm_version%%.*}" in
   '' | *[!0-9]*) ;;
   *) if [ "${_pnpm_version%%.*}" -lt 11 ]; then export npm_config_store_dir="$pnpm_config_store_dir"; fi ;;
 esac
+# Global packages' files stay under $PNPM_HOME rather than in pnpm 11's global
+# virtual store in that cache, which a container starts without. The same as
+# js-tooling.sh's.
+export pnpm_config_enable_global_virtual_store=false
 {{ end -}}
 unset _pnpm_version _pnpm_bin
 # pnpm end

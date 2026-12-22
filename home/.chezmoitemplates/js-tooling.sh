@@ -34,6 +34,11 @@ export pnpm_config_store_dir="${XDG_CACHE_HOME:-$HOME/.cache}/pnpm/store"
 if [ "$PNPM_MAJOR" -lt 11 ]; then
 	export npm_config_store_dir="$pnpm_config_store_dir"
 fi
+# Global packages keep their files under $PNPM_HOME, not in pnpm 11's global
+# virtual store inside the store: a container's empty ~/.cache would hide them,
+# and go-ios' postinstall renames its binary into $PNPM_HOME, which fails where
+# the store is on a file system of its own, as in an image build.
+export pnpm_config_enable_global_virtual_store=false
 export PUPPETEER_CACHE_DIR="$HOME/.local/share/puppeteer"
 {{- end }}
 
