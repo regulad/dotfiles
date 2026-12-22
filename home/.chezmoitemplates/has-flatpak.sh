@@ -2,8 +2,9 @@
 # script that runs it. Flatpak is for headful, GUI use only, as Parker decided
 # (AGENTS.md): never on a headless host, which keeps a Flatpak it already has
 # and takes what it installs from apt, dnf or brew. Not in a container either,
-# nor in WSL, whose Windows host runs the desktop apps. Otherwise where flatpak
-# is: Fedora and Bluefin ship it, and 021-apt-packages installs it on Ubuntu.
+# WSL among them, whose Windows host runs the desktop apps. Otherwise where
+# flatpak is: Fedora and Bluefin ship it, and 021-apt-packages installs it on
+# Ubuntu.
 has_flatpak() {
 {{- if .useHeadless }}
 	return 1

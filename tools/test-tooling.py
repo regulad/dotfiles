@@ -328,7 +328,7 @@ for installed in 33.0.3 33.0.10 34.0.0; do obs_version_ok || exit 1; done
             apt = render(".chezmoiscripts/00-linux/run_after_021-apt-packages.sh.tmpl", data, SYSTEM)
             dnf = render(".chezmoiscripts/00-linux/run_after_020-dnf-packages.sh.tmpl", data, SYSTEM)
             # A desktop gets mpv and VLC from Flatpak where it has it, and
-            # from apt in WSL and containers.
+            # from apt in containers, WSL among them.
             for gui in ('\tAPT_PACKAGES+=(flatpak)\n', '\tAPT_PACKAGES+=(mpv vlc vlc-plugin-visualization)\n', '\nenable_apt_source obs-studio\n', 'gnome-software-plugin-flatpak', 'plasma-discover-backend-flatpak', '\tmesa-utils  #'):
                 assert (gui in apt) != headless, gui
             flatpak = render(".chezmoiscripts/00-linux/run_after_027-flatpak-packages.sh.tmpl", data, SYSTEM)

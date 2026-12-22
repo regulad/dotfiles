@@ -7,7 +7,7 @@
 # where ~/.local/bin/vencord-discord puts the stub that loads Vencord, so it is
 # the user's: a system one would need root for every injection.
 if ! has_flatpak; then
-	echo "notice: no user flatpaks on this host (a container, WSL, or no flatpak)" >&2
+	echo "notice: no user flatpaks on this host (a container, WSL included, or no flatpak)" >&2
 	exit 0
 fi
 {{- if ne .chezmoi.arch "amd64" }}

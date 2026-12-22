@@ -28,7 +28,7 @@
 #   wsl           false: left off WSL. true: dnf installs it only in WSL.
 #   noFlatpak     true: dnf installs it only where desktop apps don't come
 #                 from Flatpak (has_flatpak, .chezmoitemplates/has-flatpak.sh):
-#                 in WSL and containers.
+#                 in containers, WSL among them.
 #   native        true: only on a machine of its own, not in WSL or a
 #                 container, so not in the Docker images either.
 #   allowErasing  true: dnf installs it on its own, with --allowerasing.
@@ -135,8 +135,8 @@ packages = [
     # 00-linux/022-obs-studio, including on Bluefin and in containers.
 
     # 00-linux/027-flatpak-packages installs mpv and VLC where this host has
-    # Flatpak; these are for those without, WSL and containers, as apt's are
-    # on Ubuntu (021-apt-packages).
+    # Flatpak; these are for those without, containers (WSL among them), as
+    # apt's are on Ubuntu (021-apt-packages).
     { name = "mpv", gui = true, noFlatpak = true, brew = "" },
     { name = "vlc", gui = true, noFlatpak = true, brew = "" },
     # VLC's goom, glspectrum and visual visualizers, as on Ubuntu.
@@ -329,8 +329,9 @@ packages = [
     # =+= SYSTEM
     # Part of the OS itself, so layered on an atomic host.
     #
-    # Formats floppies in USB (UFI) floppy drives. Fedora's own repos.
-    { name = "ufiformat", layer = true },
+    # Formats floppies in USB (UFI) floppy drives. Fedora's own repos. It drives
+    # the drive itself, so it goes where hostapd does: a machine of its own.
+    { name = "ufiformat", layer = true, native = true },
     # libparted's headers, for building against it.
     { name = "parted-devel", layer = true },
     # semanage, which 00-linux/093-state-link-labels labels the state links
@@ -338,12 +339,15 @@ packages = [
     # WSL and in a container.
     { name = "policycoreutils-python-utils", brew = "", native = true },
     # The access point daemon. Not GUI-gated: it runs an AP by hand as well as
-    # under wihotspot below.
-    { name = "hostapd", layer = true },
+    # under wihotspot below. It and wihotspot drive a Wi-Fi card, which only a
+    # machine of its own has, as Parker decided: neither goes into a container.
+    # WSL is one too, a special one, which runs in a constrained cgroup2 above
+    # the WSL kernel.
+    { name = "hostapd", layer = true, native = true },
     # wihotspot, a GTK front end to its create_ap script: a Wi-Fi hotspot on the
     # card the host is connected through, from a virtual interface it creates,
     # with hostapd rather than NetworkManager. Its COPR builds x86_64 only.
-    { name = "linux-wifi-hotspot", layer = true, source = "linux-wifi-hotspot", gui = true, arch = ["amd64"] },
+    { name = "linux-wifi-hotspot", layer = true, source = "linux-wifi-hotspot", gui = true, arch = ["amd64"], native = true },
     # pam_rssh, the PAM module 00-linux/025-pam-sudo-rssh puts into sudo: sudo
     # over ssh authenticated by the forwarded agent's key. Upstream publishes
     # packages only as files on its GitHub releases, and Fedora doesn't package
