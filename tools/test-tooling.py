@@ -4,6 +4,7 @@
 Requires Python 3.11+, chezmoi and Bash. Use --bash to select Git Bash on Windows.
 """
 import argparse
+import itertools
 import json
 import os
 from pathlib import Path
@@ -86,7 +87,7 @@ def pnpm_entry(name):
     return next(e for e in TOOLS["pnpm"] if e["pnpm"] == name)
 
 
-def render(source, data, root=SRC, *, stdin=None):
+def render(source, data, root=SRC, *, stdin=None, env=None):
     """A template of the source state, home/, or with root=SYSTEM of the
     system instance's, system/ (docs/system-instance.md). Both render against
     home/: system/'s data and partials are symlinks to home/'s, which a
@@ -95,7 +96,7 @@ def render(source, data, root=SRC, *, stdin=None):
         "chezmoi", "--source", str(ROOT), "execute-template",
         *(["--with-stdin"] if stdin is not None else []),
         "--override-data-file", str(data), "--file", str(root / source),
-    ], input=stdin).stdout.replace("\r", "")
+    ], input=stdin, env=env).stdout.replace("\r", "")
 
 
 MOCKS = r'''
@@ -420,10 +421,22 @@ flatpak() {{
             assert ("enabledPlugins" in json.loads(render(".chezmoitemplates/claude-settings.json", data))) == split, platform
             if not split:  # The Linux ignore also runs systemd-detect-virt.
                 ignored = render(".chezmoiignore.tmpl", data).splitlines()
-                for target in (".local/state/claude", ".local/state/Code", ".local/state/var", ".local/state/vlc", ".config/claude-code", ".config/codex", ".config/gnupg"):
+                for target in (".local/state/claude", ".local/state/claude-desktop", ".local/state/Code", ".local/state/var", ".local/state/vlc", ".config/claude-code", ".config/codex", ".config/gnupg"):
                     assert target in ignored, (platform, target)
-                for target in (".claude", ".codex", ".gnupg", ".config/Code", ".config/vlc"):
+                for target in (".claude", ".codex", ".gnupg", ".config/Claude", ".config/Code", ".config/vlc"):
                     assert target not in ignored, (platform, target)
+        # Claude Desktop goes to Linux desktops alone (claude-desktop-host):
+        # Debian and Ubuntu from apt, Fedora and Bluefin from a cask on x86_64,
+        # and every part of it keeps to the same hosts.
+        for distro, arch, headless, wsl in itertools.product(("ubuntu", "debian", "fedora", "bluefin", "arch"), ("amd64", "arm64"), (False, True), (False, True)):
+            fixture(data, "linux", arch, "26", headless=headless, distro=distro)
+            env = {k: v for k, v in os.environ.items() if k != "WSL_DISTRO_NAME"}
+            if wsl:
+                env["WSL_DISTRO_NAME"] = "test"
+            got = render(".chezmoitemplates/claude-desktop-host", data, env=env).strip()
+            apt = distro in ("ubuntu", "debian")
+            cask = distro in ("fedora", "bluefin") and arch == "amd64"
+            assert got == ("true" if not headless and not wsl and (apt or cask) else ""), (distro, arch, headless, wsl, got)
         # Each state link once, inside the two directories, and a desktop's
         # left out of a headless host.
         links = {}
@@ -432,7 +445,9 @@ flatpak() {{
             links[headless] = json.loads(render(".chezmoitemplates/state-links.json", data))
             paths = [link["path"] for link in links[headless] if link.get("path")]
             targets = [link["target"] for link in links[headless]]
-            assert len(set(paths)) == len(paths) and len(set(targets)) == len(targets)
+            # Case aside too: targets that differ only in case would share one
+            # source directory on Windows and macOS.
+            assert len(set(paths)) == len(paths) and len({t.lower() for t in targets}) == len(targets)
             assert all(target.startswith((".local/state/", ".cache/")) for target in targets)
             script = render(".chezmoiscripts/00-linux/run_before_005-state-links.sh.tmpl", data)
             assert script.count("\nstate_link '") == len(links[headless])

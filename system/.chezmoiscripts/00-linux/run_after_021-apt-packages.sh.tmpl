@@ -213,6 +213,22 @@ fi
 enable_apt_source obs-studio
 {{- end }}
 
+{{- if includeTemplate "claude-desktop-host" . }}
+
+# Claude Desktop, from Anthropic's own repository (.chezmoidata/apt-sources.toml),
+# with the QEMU stack its Cowork runs in, which the package recommends. The
+# package would add that repository again, in a list file of its own, unless it
+# is told not to before it is installed.
+claude_default='# Written by chezmoi: 00-linux/021-apt-packages keeps the repository.
+CLAUDE_DESKTOP_ADD_REPO="false"'
+if [ "$(cat /etc/default/claude-desktop 2>/dev/null)" != "$claude_default" ]; then
+	printf '%s\n' "$claude_default" >/etc/default/claude-desktop
+	echo "notice: wrote /etc/default/claude-desktop, so the package adds no repository of its own" >&2
+fi
+enable_apt_source claude-desktop
+APT_PACKAGES+=(claude-desktop)
+{{- end }}
+
 # JDK 11, the one LTS JDK Adoptium still supports that Ubuntu doesn't package,
 # from Adoptium's own repository (.chezmoidata/apt-sources.toml). A release it
 # has published nothing for yet goes without.

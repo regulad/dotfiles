@@ -10,7 +10,7 @@ enable_apt_source() {
 {{- range $name, $src := .aptSources }}
 	{{ $name }})
 		write_apt_source {{ $name | quote }} {{ join " " $src.components | quote }} {{ if get $src "optional" }}optional{{ else }}required{{ end }} <<'CHEZMOI_APT_SOURCE_CHANNELS'
-{{ range $src.channels }}{{ .suite }} {{ .uri }} {{ .key }}
+{{ range $src.channels }}{{ get . "release" | default .suite }} {{ .suite }} {{ .uri }} {{ .key }}
 {{ end -}}
 CHEZMOI_APT_SOURCE_CHANNELS
 		;;
@@ -46,22 +46,23 @@ CHEZMOI_APT_SOURCE_KEY
 }
 
 # One source: $1 its name, $2 its components, $3 "optional" or "required", and
-# its channels on stdin, one "<suite> <uri> <key>" per line. Writes
+# its channels on stdin, one "<release> <suite> <uri> <key>" per line. Writes
 # /etc/apt/sources.list.d/<name>.sources with a stanza for each channel of
-# this host's suite (VERSION_CODENAME, from the /etc/os-release the preamble
-# reads) whose InRelease exists, and installs the keys those name to
-# /etc/apt/keyrings. A channel that answers 404 has published nothing for the
-# suite yet and is left out; any other answer, or none, is an error, and
-# changes nothing. So is a suite with no channel that has published anything,
-# unless the source is optional: then it goes into APT_UNPUBLISHED_SOURCES, and
-# a .sources file an earlier release had for it is removed.
+# this host's release (VERSION_CODENAME, from the /etc/os-release the preamble
+# reads, or `*` for every release) whose InRelease exists, and installs the
+# keys those name to /etc/apt/keyrings. A channel that answers 404 has
+# published nothing for its suite yet and is left out; any other answer, or
+# none, is an error, and changes nothing. So is a release with no channel that
+# has published anything, unless the source is optional: then it goes into
+# APT_UNPUBLISHED_SOURCES, and a .sources file an earlier release had for it is
+# removed.
 write_apt_source() {
 	local name=$1 components=$2 optional=$3
 	local list_file="/etc/apt/sources.list.d/$name.sources"
-	local suite uri key status wanted="" keys="" key_file
-	while read -r suite uri key; do
-		[ -n "$suite" ] || continue
-		[ "$suite" = "${VERSION_CODENAME:-}" ] || continue
+	local release suite uri key status wanted="" keys="" key_file
+	while read -r release suite uri key; do
+		[ -n "$release" ] || continue
+		[ "$release" = "*" ] || [ "$release" = "${VERSION_CODENAME:-}" ] || continue
 		status=$(curl -sSL -o /dev/null -w '%{http_code}' "$uri/dists/$suite/InRelease" </dev/null) || status=000
 		case "$status" in
 		200)

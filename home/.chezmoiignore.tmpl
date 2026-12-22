@@ -207,6 +207,7 @@ Library/Application Support/Vencord
 .claude.json
 # Their directories in ~/.config are symlinks there too, so dotfiles' files in
 # them are managed at the target, or, OBS's scripts, where it links them from.
+.config/Claude
 .config/Code
 .config/obs-studio
 .config/vlc
@@ -220,6 +221,12 @@ Library/Application Support/Vencord
 .config/claude-code
 .local/state/claude
 .ansible.cfg
+{{- end }}
+
+# Claude Desktop's configuration at its state link's target, on the Linux hosts
+# that get the app. macOS and Windows keep it in ~/.config/Claude.
+{{- if not (includeTemplate "claude-desktop-host" .) }}
+.local/state/claude-desktop
 {{- end }}
 
 # Windows

@@ -150,6 +150,15 @@ target = ".local/state/flatpak/db"
 gui = true
 
 [[stateLinks]]
+# Claude Desktop's data directory (00-linux/021 and 050 install the app): its
+# claude_desktop_config.json, which dotfiles merges into at the target, beside
+# its sign-in, sessions, logs and Chromium state and caches. It has no setting
+# for the place.
+path = ".config/Claude"
+target = ".local/state/claude-desktop"
+gui = true
+
+[[stateLinks]]
 # Visual Studio Code's data directory: settings.json, which it edits itself,
 # and which dotfiles merges into at the target, beside its state, logs and
 # Chromium caches, which it has no setting of their own for. VSCODE_APPDATA

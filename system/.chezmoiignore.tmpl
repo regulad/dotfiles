@@ -115,6 +115,11 @@ var
 .chezmoiscripts/00-linux/022-obs-studio.sh
 {{- end }}
 
+# What Claude Desktop's Cowork needs, on the hosts that get the app.
+{{- if not (includeTemplate "claude-desktop-host" .) }}
+.chezmoiscripts/00-linux/026-claude-cowork.sh
+{{- end }}
+
 # The 01-ubuntu layer is Ubuntu's alone, not Debian's: 024-sudo-ws picks
 # between the two sudos Ubuntu ships, sudo-rs and sudo.ws.
 {{- if ne .chezmoi.os "linux" }}

@@ -1,0 +1,31 @@
+{{ template "posix-preamble-system.sh" . }}
+# What Cowork, Claude Desktop's long-running tasks, needs from the system, on
+# the hosts that get the app (.chezmoitemplates/claude-desktop-host): it runs
+# its tasks in a QEMU/KVM virtual machine that it reaches over vsock, so the
+# vhost_vsock module is loaded at boot. QEMU and the UEFI firmware are packages:
+# apt installs them as claude-desktop's recommends, Bluefin's -dx images carry
+# them, and package-mode Fedora's are in .chezmoidata/fedora-packages.toml.
+# https://code.claude.com/docs/en/desktop-linux#cowork-requirements
+{{- if has .chezmoi.osRelease.id (list "ubuntu" "debian") }}
+
+# Ubuntu and Debian keep /dev/kvm and /dev/vhost-vsock to the kvm group, so the
+# user joins it. Fedora's udev rules open both to everyone.
+getent group kvm >/dev/null || groupadd --system kvm
+if id -nG "$TARGET_USER" | tr ' ' '\n' | grep -qx kvm; then
+	echo "debug: $TARGET_USER is already in kvm" >&2
+else
+	usermod -aG kvm "$TARGET_USER"
+	echo "notice: added $TARGET_USER to kvm, for Claude Desktop's Cowork, from the next login" >&2
+fi
+{{- end }}
+
+conf=/etc/modules-load.d/vhost_vsock.conf
+wanted='# Written by chezmoi (00-linux/026-claude-cowork), for Claude Desktop.
+vhost_vsock'
+if [ "$(cat "$conf" 2>/dev/null)" != "$wanted" ]; then
+	printf '%s\n' "$wanted" >"$conf"
+	echo "notice: wrote $conf, so the module Cowork needs is loaded at boot" >&2
+fi
+if ! modprobe vhost_vsock; then
+	echo "warning: couldn't load vhost_vsock, so Cowork won't start until it is loaded" >&2
+fi

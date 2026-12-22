@@ -139,6 +139,13 @@ packages = [
     # 00-linux/151 sets up too. Everywhere, as there is no WSL-only entry; an
     # atomic host is never WSL, so it goes without.
     { name = "python3-dbus-fast", brew = "" },
+    # The virtual machine Claude Desktop's Cowork runs its tasks in, on the
+    # hosts that get the app (.chezmoitemplates/claude-desktop-host); apt takes
+    # its own from the package's recommends. Bluefin's -dx images carry all
+    # three.
+    { name = "qemu-system-x86", brew = "", gui = true, arch = ["amd64"], wsl = false },
+    { name = "edk2-ovmf", brew = "", gui = true, arch = ["amd64"], wsl = false },
+    { name = "virtiofsd", brew = "", gui = true, arch = ["amd64"], wsl = false },
 
     # =+= SERIAL
     { name = "minicom", brew = "minicom" },
