@@ -151,6 +151,8 @@ en-US = [
   "Cowork",      # Claude Desktop's feature for longer tasks
   "winget",      # Windows' package manager
   "ublue",       # Universal Blue, which builds Bluefin and keeps Homebrew taps
+  "Flathub",     # Flatpak's main app repository
+  "ChronoTV",    # regulad's OBS clock and broadcast plugin
   # Names in the hookscripts' identifiers that Codebook flagged (IS_WSL,
   # HOMEBREW_PREFIX, CHEZMOI_*; 2026-12-04). LanguageTool knows all three
   # already; Codebook takes this list as its own (.chezmoitemplates/

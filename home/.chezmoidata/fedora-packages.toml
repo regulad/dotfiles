@@ -15,7 +15,8 @@
 #
 # Every entry says `layer` or `brew` (the template fails otherwise), so a
 # package added for Fedora is decided for its atomic hosts in the same place.
-# GUI apps are flatpaks instead, from 01-fedora/020-flatpak-packages.
+# GUI apps are flatpaks instead, from the system instance's
+# 00-linux/027-flatpak-packages.
 #
 #   name          the package dnf installs.
 #   layer         true: rpm-ostree layers it on an atomic host.

@@ -157,9 +157,9 @@ Library/Application Support/Vencord
 # (system/.chezmoiignore.tmpl), and 160 with them as on macOS. WSL keeps them:
 # it is never headless (.chezmoi.toml.tmpl).
 .chezmoiscripts/00-linux/160-install-vscode-ext.sh
-# The Fedora family's Flatpak installs and the mpv and VLC config links.
-.chezmoiscripts/01-fedora/020-flatpak-packages.sh
-.chezmoiscripts/01-fedora/021-flatpak-media-config.sh
+# The user's Flatpak installs, and the mpv and VLC config links.
+.chezmoiscripts/00-linux/090-flatpak-user-packages.sh
+.chezmoiscripts/00-linux/091-flatpak-media-config.sh
 # The projectM presets are for VLC's visualizer (dot_config/vlc/vlcrc), and
 # VLC is a GUI app every platform leaves out here.
 .chezmoiscripts/00-linux/055-projectm-presets.sh
@@ -360,7 +360,6 @@ Library/Application Support/obs-studio/global.ini
 # Linux
 {{- if ne .chezmoi.os "linux" }}
 .chezmoiscripts/00-linux/*
-.chezmoiscripts/01-fedora/*
 .chezmoiscripts/02-bluefin/*
 .config/systemd/
 .config/user-tmpfiles.d/
@@ -405,18 +404,6 @@ Library/Application Support/obs-studio/global.ini
 # will silently sort after a three-digit one (e.g. "20-x" running after "100-y").
 {{-     if not (or (eq .chezmoi.osRelease.id "ubuntu") (eq .chezmoi.osRelease.id "debian")) }}
 .chezmoiscripts/00-linux/021-rustup.sh
-{{-     end }}
-{{-     if not (or (eq .chezmoi.osRelease.id "fedora") (eq .chezmoi.osRelease.id "bluefin")) }}
-# The 01-fedora layer covers the whole Fedora family (mutable Fedora and the
-# Universal Blue images alike): flatpak is first-class there, so GUI apps come
-# from 01-fedora/020-flatpak-packages.sh instead of the system package lists.
-# Other distros install the same apps through their own package managers.
-.chezmoiscripts/01-fedora/*
-# Discord is one of 020's flatpaks, so Vencord's settings for it and the unit
-# pair that keeps it injected go with them.
-.local/state/var/app/com.discordapp.Discord
-.config/systemd/user/vencord-discord-inject.path
-.config/systemd/user/vencord-discord-inject.service
 {{-     end }}
 {{-     if ne .chezmoi.osRelease.id "bluefin" }}
 # Universal Blue rewrites ID=fedora to ID=bluefin in the image, which is what

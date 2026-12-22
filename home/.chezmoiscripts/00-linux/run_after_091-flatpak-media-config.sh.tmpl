@@ -1,8 +1,8 @@
 {{ template "posix-preamble.sh" . }}
 
-# Wires the chezmoi-managed media configs into the sandboxes of the flatpaks
-# installed by 020-flatpak-packages.sh. Kept out of that script so it stays a
-# pure package runner (the winget-script shape).
+# Wires the chezmoi-managed media configs into the sandboxes of the mpv and VLC
+# Flatpaks, which the system instance's 00-linux/027-flatpak-packages installs.
+# Kept out of that script, as it is the user's configuration.
 #
 # Flatpak apps read config from ~/.var/app/<id>/config/<app>, not ~/.config.
 # Rather than duplicating the configs there, each app is given the canonical
@@ -12,18 +12,8 @@
 # Flatpak mounts a granted xdg-config/<app> on that very path, and 1.18
 # refuses to where it is a symlink ("bwrap: Can't mount on symlink
 # destination"), so neither app started: the symlinks are removed.
-if [ "$CONTAINERIZED" -eq 1 ]; then
-	echo "notice: containerized, skipping flatpak media config" >&2
-	exit 0
-fi
-# See 020-flatpak-packages: a WSL instance has no flatpak to configure.
-if [ "$IS_WSL" -eq 1 ]; then
-	echo "notice: WSL, skipping flatpak media config" >&2
-	exit 0
-fi
-
-if ! command -v flatpak &>/dev/null; then
-	echo "notice: no flatpak, skipping flatpak media config" >&2
+if ! has_flatpak; then
+	echo "notice: no flatpak media config on this host (a container, WSL, or no flatpak)" >&2
 	exit 0
 fi
 

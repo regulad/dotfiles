@@ -64,13 +64,6 @@ APT_PACKAGES=(
 {{- if not .useHeadless }}
 
 	# =+= DESKTOP
-	mpv
-	vlc
-	# Ships the goom/glspectrum/visual visualizers today, and is also the
-	# package where VLC's projectM plugin lives if Debian ever re-enables it
-	# (dropped when libprojectM 4 broke VLC's module). The vlcrc in
-	# dot_config/vlc points VLC at projectM regardless -- inert until then.
-	vlc-plugin-visualization
 	# The desktop portal's GTK backend, with xdg-desktop-portal itself: the
 	# Settings portal apps read light/dark from. WSL's runs as 00-linux/151
 	# sets it up.
@@ -207,6 +200,43 @@ if [ "$IS_WSL" -ne 1 ] && [ "$CONTAINERIZED" -ne 1 ]; then
 	*) APT_PACKAGES+=(pam-rssh) ;;
 	esac
 fi
+
+{{- if not .useHeadless }}
+
+# mpv and VLC come from Flatpak where this host has it
+# (00-linux/027-flatpak-packages, after which 028-retired-packages takes apt's
+# off), and from apt where it doesn't: a WSL instance or a container, as
+# has_flatpak (posix-preamble-core.sh) says, which can't ask for flatpak before
+# this has installed it.
+if [ "$IS_WSL" -ne 1 ] && [ "$CONTAINERIZED" -ne 1 ]; then
+	APT_PACKAGES+=(flatpak)
+	# Flatpak support for the software store of each desktop installed: GNOME
+	# Software, which the GTK desktops use, and Plasma's Discover, which LXQt
+	# uses too.
+	has_package() {
+		[ "$(dpkg-query -W -f '${db:Status-Abbrev}' "$1" 2>/dev/null | cut -c 1-2)" = ii ]
+	}
+	for desktop in gnome-shell xfce4-session mate-session-manager budgie-desktop cinnamon-session; do
+		if has_package "$desktop"; then
+			APT_PACKAGES+=(gnome-software-plugin-flatpak)
+			break
+		fi
+	done
+	for desktop in plasma-workspace lxqt-session; do
+		if has_package "$desktop"; then
+			APT_PACKAGES+=(plasma-discover-backend-flatpak)
+			break
+		fi
+	done
+else
+	# vlc-plugin-visualization ships the goom/glspectrum/visual visualizers
+	# today, and is also the package where VLC's projectM plugin lives if Debian
+	# ever re-enables it (dropped when libprojectM 4 broke VLC's module). The
+	# vlcrc in dot_config/vlc points VLC at projectM regardless -- inert until
+	# then.
+	APT_PACKAGES+=(mpv vlc vlc-plugin-visualization)
+fi
+{{- end }}
 
 {{- if and (not .useHeadless) (eq .chezmoi.arch "amd64") (eq .chezmoi.osRelease.id "ubuntu") }}
 # 022-obs-studio checks that the apt candidate meets the minimum version.

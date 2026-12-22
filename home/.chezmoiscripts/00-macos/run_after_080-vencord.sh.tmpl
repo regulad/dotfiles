@@ -112,7 +112,7 @@ if [[ "$SKIPPED" -eq 0 ]]; then
 fi
 
 # Into Discord stable, not Vesktop, which cannot receive rich presence: the
-# discord cask on macOS, the --user Flatpak from 01-fedora/020-flatpak-packages
+# discord cask on macOS, the --user Flatpak from 00-linux/090-flatpak-user-packages
 # on Linux. ~/.local/bin/vencord-discord holds the how. A checkout left alone
 # above still gets injected: whatever it last built is what Discord loads.
 if ! "$HOME/.local/bin/vencord-discord" inject; then

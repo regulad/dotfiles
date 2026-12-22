@@ -103,16 +103,20 @@ var
 {{-   if not (or (eq .chezmoi.osRelease.id "ubuntu") (eq .chezmoi.osRelease.id "debian")) }}
 .chezmoiscripts/00-linux/011-vscode-apt-repo.sh
 .chezmoiscripts/00-linux/021-apt-packages.sh
+.chezmoiscripts/00-linux/028-retired-packages.sh
 {{-   end }}
 {{- end }}
 
 # Head: VS Code's repository and package (011 on apt, 012 on dnf) stay off a
 # headless host, as the user's 160, which installs its extensions, does
-# (home/'s .chezmoiignore.tmpl). WSL is never headless.
+# (home/'s .chezmoiignore.tmpl). So do the Flatpak apps, all desktop ones, and
+# the removal of the apt packages they replaced. WSL is never headless.
 {{- if .useHeadless }}
 .chezmoiscripts/00-linux/011-vscode-apt-repo.sh
 .chezmoiscripts/00-linux/012-vscode-dnf-repo.sh
 .chezmoiscripts/00-linux/022-obs-studio.sh
+.chezmoiscripts/00-linux/027-flatpak-packages.sh
+.chezmoiscripts/00-linux/028-retired-packages.sh
 {{- end }}
 
 # What Claude Desktop's Cowork needs, on the hosts that get the app.

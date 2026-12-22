@@ -1,0 +1,44 @@
+{{ template "posix-preamble.sh" . }}
+
+# The user's Flatpak apps, on every desktop with Flatpak (has_flatpak,
+# posix-preamble-core.sh); the system installation's are the system instance's
+# 00-linux/027-flatpak-packages. Discord runs from its deployment, and that is
+# where ~/.local/bin/vencord-discord puts the stub that loads Vencord, so it is
+# the user's: a system one would need root for every injection.
+if ! has_flatpak; then
+	echo "notice: no user flatpaks on this host (a container, WSL, or no flatpak)" >&2
+	exit 0
+fi
+{{- if ne .chezmoi.arch "amd64" }}
+
+# Flathub has no ARM64 build of Discord, the only one here.
+echo "notice: no Discord for this architecture on Flathub, so skipping it" >&2
+{{- else }}
+
+FLATPAK_USER_PACKAGES=(
+	com.discordapp.Discord
+)
+
+# A user installation sees no system remote, hence its own flathub.
+flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+for app in "${FLATPAK_USER_PACKAGES[@]}"; do
+	if flatpak info --user "$app" &>/dev/null; then
+		echo "debug: updating user flatpak $app" >&2
+		flatpak update --user -y --noninteractive "$app"
+	else
+		echo "debug: installing user flatpak $app" >&2
+		flatpak install --user -y --noninteractive flathub "$app"
+	fi
+done
+if flatpak info --system com.discordapp.Discord &>/dev/null; then
+	echo "notice: Discord is also installed system-wide, where Vencord is not injected; remove that copy with: flatpak uninstall --system com.discordapp.Discord" >&2
+fi
+
+# An install or update above is a new deployment, without the stub. Updates
+# from anywhere else (GNOME Software, Bluefin's background ones) wake
+# vencord-discord-inject.path instead.
+if ! "$HOME/.local/bin/vencord-discord" inject; then
+	echo "warning: Vencord is not injected into Discord; see above" >&2
+fi
+systemctl --user enable --now vencord-discord-inject.path
+{{- end }}

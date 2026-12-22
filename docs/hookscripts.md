@@ -1,6 +1,6 @@
 # Hookscripts
 
-POSIX-like platforms will automatically install required dependencies thanks to the hookscripts in `.chezmoiscripts/00-macos/` and `.chezmoiscripts/00-linux/` (plus `01-fedora/`, `01-ubuntu/` and `02-bluefin/` layers on Linux).
+POSIX-like platforms will automatically install required dependencies thanks to the hookscripts in `.chezmoiscripts/00-macos/` and `.chezmoiscripts/00-linux/` (plus `01-ubuntu/` and `02-bluefin/` layers on Linux).
 
 Similarly NT platforms use the hookscripts in `.chezmoiscripts/00-nt/` for dependency installation.
 
@@ -150,6 +150,14 @@ Both kinds of Fedora, package-mode and atomic (Bluefin), take their packages fro
 The template fails on an entry that says neither, so a package added for Fedora is decided for Bluefin in the same place. `gui = true` keeps an entry off headless hosts, and `arch = [...]` limits it to the listed architectures. For dnf, `wsl = true` selects only WSL and `wsl = false` excludes it. `native = true` excludes both WSL and containers.
 
 An entry from outside Fedora's own repos names its source (`source = "<name>"`), a repository under `[fedoraPackages.sources]` that the system instance's scripts write to `/etc/yum.repos.d/<name>.repo` before installing from it (`.chezmoitemplates/fedora-sources.sh`, root's alone, as the lists in `fedora-packages.sh` are everyone's), with its signing key from `.chezmoitemplates/keys/` (kept in this repo, not fetched). A COPR is one like any other, its `.repo` file being nothing more. Each source says what its key signs (`signed = "packages"` for a COPR, `"metadata"` for the pam-rssh mirror in Nexus), and each of its channels becomes a section once that channel's metadata exists for the host's Fedora release and architecture: nothing sets `skip_if_unavailable`, so a configured repository that answered 404 would fail every dnf and rpm-ostree command on the host. A source none of whose channels has published anything for the release fails the apply, unless it is `optional` (pam-rssh's and Adoptium's): then the host goes without its packages, and a `.repo` file an earlier release left for it is removed.
+
+### Flatpak apps
+
+A desktop with Flatpak takes its GUI media apps, OBS, Bitwarden and Discord from Flathub. What decides it is `has_flatpak` (`.chezmoitemplates/posix-preamble-core.sh`), not the distribution: Fedora and Bluefin ship Flatpak, and `021-apt-packages` installs it on an Ubuntu desktop, with the Flatpak plugin for GNOME Software or Discover where that desktop is. A WSL instance and a container have none, as Parker decided for containers ([containers.md](containers.md#the-dotfiles-image)), and keep their distribution's packages.
+
+- The system instance's `00-linux/027-flatpak-packages` installs or updates the system installation's: `mpv`, VLC and Bitwarden. It adds Flathub where Ubuntu's Flatpak has no remote.
+- The user's `00-linux/090-flatpak-user-packages` does Discord's, in the user installation so that Vencord can be put into it, on x86-64 alone, as Flathub builds no other. `091-flatpak-media-config` gives the `mpv` and VLC sandboxes their managed configuration.
+- On Ubuntu, `00-linux/028-retired-packages` takes off the apt `mpv`, VLC and OBS, and the OBS project's PPA, once the Flatpak that replaces each is installed. `apt-get remove`, not purge: settings and the files made with them stay. `174-obs-flatpak-scripts` copies the profiles and scene collections of a package's OBS into the Flatpak's once, and links the Flatpak's scripts and plugin directories to `~/.local/share/obs-studio`, so a plugin unpacked there, as ChronoTV's is, serves either OBS.
 
 ### Ubuntu apt sources
 

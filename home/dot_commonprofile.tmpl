@@ -448,7 +448,7 @@ case "$_agent_os" in
       export SSH_AUTH_SOCK="$HOME/.wsl-ssh-agent.sock"
       _agent_pinned=1
     elif [ -d /var/lib/flatpak/app/com.bitwarden.desktop ]; then
-      # Bitwarden's Flatpak (01-fedora/020-flatpak-packages): set
+      # Bitwarden's Flatpak (00-linux/027-flatpak-packages): set
       # unconditionally, not probed, as WSL's relay is. The desktop session
       # takes its environment from this login shell, which runs before
       # Bitwarden's autostart has made the socket; a probe there settled on

@@ -322,8 +322,17 @@ for installed in 33.0.3 33.0.10 34.0.0; do obs_version_ok || exit 1; done
             fixture(data, "linux", "amd64", "26", headless=headless)
             apt = render(".chezmoiscripts/00-linux/run_after_021-apt-packages.sh.tmpl", data, SYSTEM)
             dnf = render(".chezmoiscripts/00-linux/run_after_020-dnf-packages.sh.tmpl", data, SYSTEM)
-            for gui in ('\tmpv\n', '\nenable_apt_source obs-studio\n', '\tvlc\n', '\tvlc-plugin-visualization\n', '\tmesa-utils  #'):
+            # A desktop gets mpv and VLC from Flatpak where it has it, and
+            # from apt in WSL and containers.
+            for gui in ('\tAPT_PACKAGES+=(flatpak)\n', '\tAPT_PACKAGES+=(mpv vlc vlc-plugin-visualization)\n', '\nenable_apt_source obs-studio\n', 'gnome-software-plugin-flatpak', 'plasma-discover-backend-flatpak', '\tmesa-utils  #'):
                 assert (gui in apt) != headless, gui
+            flatpak = render(".chezmoiscripts/00-linux/run_after_027-flatpak-packages.sh.tmpl", data, SYSTEM)
+            assert 'flathub:com.obsproject.Studio' not in flatpak and 'flatpak remote-add --system' in flatpak
+            retired = render(".chezmoiscripts/00-linux/run_after_028-retired-packages.sh.tmpl", data, SYSTEM)
+            assert 'retire io.mpv.Mpv mpv\n' in retired and 'retire com.obsproject.Studio obs-studio obs-plugins\n' in retired
+            system_ignored = render(".chezmoiignore.tmpl", data, SYSTEM).splitlines()
+            for script in ("027-flatpak-packages.sh", "028-retired-packages.sh"):
+                assert (f".chezmoiscripts/00-linux/{script}" in system_ignored) == headless, script
             assert '\tobs-studio\n' not in apt and '\tobs-studio\n' not in dnf
             ignored = render(".chezmoiignore.tmpl", data, SYSTEM)
             assert ('.chezmoiscripts/00-linux/022-obs-studio.sh' in ignored) == headless

@@ -107,7 +107,7 @@ Script names are under `.chezmoiscripts/`.
   - `130-shell-setup`: `chsh` and `usermod` move, for the target user from data, after the packages that install zsh; `oh-my-zsh` stays. Moved.
   - `170-firefox-policies`: `/etc/firefox/policies` and the system flatpak's path move; the flatpak `--user` path stays. Moved.
   - `005-homebrew`: the system pre-creates the prefix, owned by the user (`005-homebrew-prefix`), and installing Homebrew stays, with no `sudo`: Homebrew's installer, told `HOMEBREW_NO_SUDO=1`, tries each change without `sudo` first, and requires none in a prefix the user owns (read at Homebrew/install `1ab2a262`). Moved.
-  - `01-fedora/020-flatpak-packages`: its system list may move.
+  - `01-fedora/020-flatpak-packages`: the system list moved, into `00-linux/027-flatpak-packages`; the user's flatpaks are `00-linux/090-flatpak-user-packages`. Moved.
 
 **Bluefin** (`02-bluefin`, besides the Linux scripts above that it runs)
 

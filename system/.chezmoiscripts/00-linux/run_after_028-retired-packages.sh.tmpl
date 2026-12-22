@@ -1,0 +1,40 @@
+{{ template "posix-preamble-system.sh" . }}
+# Takes apt packages dotfiles no longer installs off a machine that still has
+# them, as 00-nt/105-retired-packages does on Windows: dropping a package from
+# 021-apt-packages' list never uninstalls it. Each entry goes only where what
+# replaced it is installed, so a machine is never left without either, and one
+# held back goes at a later apply. `apt-get remove`, not purge: what a person
+# made with them stays, mpv's and VLC's state and OBS's profiles among it.
+#
+# Every entry here gave way to a Flatpak (027-flatpak-packages), so a host
+# without Flatpak, a WSL instance or a container, keeps apt's.
+if ! has_flatpak; then
+	exit 0
+fi
+
+# retire <the Flatpak that replaced it> <package or dpkg pattern>...
+retire() {
+	local replacement=$1 installed
+	shift
+	installed=$(dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' "$@" 2>/dev/null | awk '$1 == "ii" { print $2 }') || true
+	[ -n "$installed" ] || return 0
+	installed=$(echo $installed)
+	if ! flatpak info --system "$replacement" &>/dev/null; then
+		echo "warning: keeping $installed until the $replacement Flatpak is installed" >&2
+		return 0
+	fi
+	echo "notice: removing $installed: the $replacement Flatpak replaces it" >&2
+	apt-get remove -qq -y $installed
+}
+
+retire io.mpv.Mpv mpv
+# The `vlc` package is not where VLC is: its binary and plugins have their own.
+retire org.videolan.VLC vlc vlc-bin vlc-data vlc-l10n 'vlc-plugin-*'
+{{- if eq .chezmoi.arch "amd64" }}
+retire com.obsproject.Studio obs-studio obs-plugins
+# obsproject's PPA, which apt's OBS came from here, serves nothing else.
+if flatpak info --system com.obsproject.Studio &>/dev/null && [ -e /etc/apt/sources.list.d/obs-studio.sources ]; then
+	rm -f /etc/apt/sources.list.d/obs-studio.sources /etc/apt/keyrings/obs-studio.asc
+	echo "notice: removed obsproject's PPA, which OBS no longer comes from" >&2
+fi
+{{- end }}

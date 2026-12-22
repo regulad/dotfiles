@@ -218,7 +218,7 @@ gui = true
 # (vlc-qt-interface.conf), written at every exit, beside vlcrc, which dotfiles
 # manages at the target, read-only, so that VLC doesn't save over it. Only
 # --config, given at every launch, would move vlcrc, and nothing the rest.
-# The Flatpak's sandbox links the same vlcrc (01-fedora/021).
+# The Flatpak's sandbox links the same vlcrc (00-linux/091).
 path = ".config/vlc"
 target = ".local/state/vlc/config"
 gui = true
