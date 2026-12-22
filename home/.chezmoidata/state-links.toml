@@ -137,16 +137,17 @@ target = ".local/state/var"
 gui = true
 
 [[stateLinks]]
-# The portals' permission store, ~/.local/share/flatpak/db, as Parker
-# decided: xdg-permission-store and the document portal write it as apps,
-# Flatpak's or not, use the portals (the file chooser, notifications,
-# background apps, screen-cast restore tokens), at $XDG_DATA_HOME/flatpak/db,
-# with no setting of their own. The rest of ~/.local/share/flatpak is the
-# user installation, which the document portal also expects there, and which
-# installs and updates write: an apply's `flatpak install`, a desktop's
-# background updates, and vencord-discord-inject's stub.
-path = ".local/share/flatpak/db"
-target = ".local/state/flatpak/db"
+# ~/.local/share/flatpak, whole, as Parker decided: Flatpak's user
+# installation, Discord's among it, which installs and updates write, a
+# desktop's background ones and vencord-discord-inject's stub included; and in
+# it db, the portals' permission store, which xdg-permission-store and the
+# document portal write as any app, Flatpak's or not, uses the portals.
+# FLATPAK_USER_DIR would move the installation only for what has it set, and
+# the portals don't read it.
+path = ".local/share/flatpak"
+target = ".local/state/flatpak"
+# As Flatpak makes it.
+mode = "0755"
 gui = true
 
 [[stateLinks]]
