@@ -8,6 +8,11 @@
 # 00-linux/005-state-links': the state/config split is, in preparation for
 # containers; macOS and Windows keep each tool's own path.
 
+selinux=
+if command -v selinuxenabled >/dev/null 2>&1 && selinuxenabled && command -v restorecon >/dev/null 2>&1; then
+	selinux=1
+fi
+
 # The device a path is on.
 state_device() {
 	stat -c %d "$1"
@@ -76,6 +81,12 @@ state_link() { # path target kind mode busy stop existing
 	if [ "$kind" != file ]; then
 		mkdir -p "$target"
 		chmod "$mode" "$target"
+		# The label SELinux's policy gives path, which the system instance's
+		# 093-state-link-labels has it give target too; what is made inside
+		# takes it from there. A directory moved here has it already.
+		if [ -n "$selinux" ]; then
+			restorecon "$target" || echo "warning: could not label $target for SELinux" >&2
+		fi
 	fi
 	if [ -n "$path" ] && [ "$(readlink "$path" 2>/dev/null || true)" != "$target" ]; then
 		ln -sfn "$target" "$path"

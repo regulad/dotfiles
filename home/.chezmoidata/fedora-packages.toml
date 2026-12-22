@@ -314,6 +314,10 @@ packages = [
     { name = "ufiformat", layer = true },
     # libparted's headers, for building against it.
     { name = "parted-devel", layer = true },
+    # semanage, which 00-linux/093-state-link-labels labels the state links
+    # with. In Bluefin's image. Only on a machine of its own: SELinux is off in
+    # WSL and in a container.
+    { name = "policycoreutils-python-utils", brew = "", native = true },
     # The access point daemon. Not GUI-gated: it runs an AP by hand as well as
     # under wihotspot below.
     { name = "hostapd", layer = true },
