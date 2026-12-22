@@ -30,6 +30,7 @@ $WingetPackages = @(
 {{-       if not (hasKey $.wingetPackages.sources .) }}{{ fail (printf "winget-packages.toml: %s names the source %s, which [wingetPackages.sources] lacks" $pkg.id .) }}{{ end -}}
 ; Source = '{{ . }}'{{ end }}
 {{-     with get $pkg "override" }}; Override = '{{ index $.wingetPackages.overrides . }}'{{ end }}
+{{-     with get $pkg "architecture" }}; Architecture = '{{ . }}'{{ end }}
 {{-     with get $pkg "skipDependencies" }}; SkipDependencies = '{{ . }}'{{ end }}
 {{-     with get $pkg "closes" }}; Closes = @({{ range $i, $path := . }}{{ if $i }}, {{ end }}'{{ $path }}'{{ end }}){{ end }} }
 {{-   end }}
@@ -164,6 +165,7 @@ foreach ($Package in $WingetPackages) {
     $Source = @(if ($Package.Source) { '--source', $Package.Source })
     $Options = @(if ($Package.Override) { '--override', $Package.Override })
     $Options += @(if ($Package.SkipDependencies) { '--skip-dependencies' })
+    $Options += @(if ($Package.Architecture) { '--architecture', $Package.Architecture })
     & winget list --id $Id --exact @Source --accept-source-agreements --disable-interactivity *> $null
     if ($LASTEXITCODE -ne 0) {
         Write-Host "debug: winget installing $Id..."

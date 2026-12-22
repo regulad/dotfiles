@@ -57,6 +57,7 @@ Operational conventions for any agent working in this repository. chezmoi's sour
 - On Windows, an installer that registers its application with Windows Installer or Add/Remove Programs belongs in WinGet. Verify that Windows reports the installed name and version. Commit the manifests to `regulad/winget-regulad`, list them in `packages.jsonc` and check that WinGet recognizes an existing installation. Reserve the `regulad/scoop-regulad` Scoop bucket for tools without a registered installer, such as portable archives.
 - Consider each new or corrected WinGet manifest for submission to [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs). Check existing packages and pull requests first. Track outstanding submissions in [winget-regulad#2](https://github.com/regulad/winget-regulad/issues/2).
 - Parker's own Windows programs that ship WinGet manifests on their releases are listed by repository in `packages.jsonc`. For both release and locally maintained manifests, `00-nt/100-winget` adds the explicit source `regulad` and selects it with `source = "regulad"` in `.chezmoidata/winget-packages.toml`.
+- Windows on ARM runs x64 OBS and x64 plugins, as Parker decided, because WinGet carries no ARM64 OBS. `.chezmoidata/winget-packages.toml` pins OBS and ChronoTV with `architecture = "x64"`.
 
 ## Language servers
 

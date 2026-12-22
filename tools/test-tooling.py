@@ -440,6 +440,11 @@ for installed in 33.0.3 33.0.10 34.0.0; do obs_version_ok || exit 1; done
                     distroav = next(line for line in winget.splitlines() if "Id = 'DistroAV.DistroAV'" in line)
                     assert winget.index(ndi[0]) < winget.index(distroav)
                     assert "SkipDependencies = 'NDI.NDIRuntime, OBSProject.OBSStudio'" in distroav
+                # Windows on ARM keeps OBS and ChronoTV, the one plugin with an ARM64
+                # build, on x64 together.
+                pinned = [line.split("'")[1] for line in winget.splitlines() if "Architecture = 'x64'" in line]
+                assert pinned == ([] if headless else ["OBSProject.OBSStudio", "Regulad.ChronoTV"]), (arch, headless)
+                assert "'--architecture', $Package.Architecture" in winget
                 assert (f"MinimumVersion = '{studio['minimum']}'" in winget) != headless
                 assert "'--version'" not in winget and "'--force'" not in winget
         # The state/config split is Linux's alone (docs/containers.md, "Special

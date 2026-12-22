@@ -134,6 +134,10 @@ provides `FiniteSingularity.CompositeBlur`. Its MSI registers with Windows
 Installer and uses the OBS 33 directory under `%ProgramData%\obs-studio\plugins`.
 Close OBS before applying plugin changes.
 
+Windows on ARM runs x64 OBS and x64 plugins under emulation, as Parker decided:
+WinGet carries no ARM64 OBS. The script installs OBS and ChronoTV with
+`--architecture x64`.
+
 Background Removal follows the current WinGet release. For a manual 1.x
 installation, [the upstream upgrade instructions](https://github.com/royshil/obs-backgroundremoval/releases/tag/2.1.0)
 list the old files to move out of the plugin directories before the first apply.

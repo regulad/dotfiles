@@ -15,7 +15,10 @@
 #                     tailnet and the sync daemon, the same split
 #                     00-macos/040-macos-casks makes.
 #   arch              only hosts whose .chezmoi.arch is listed.
-#   nativeArch        true: only where chezmoi runs on the processor's own
+#   architecture      the installer it's installed and upgraded from
+#                     (--architecture), where winget's own choice, the
+#                     machine's architecture first, isn't the one wanted.
+#   nativeArch       true: only where chezmoi runs on the processor's own
 #                     architecture (.nativeArch), not translated: a driver, or
 #                     a package whose installer refuses an Arm PC.
 #   source            the winget source it comes from (`--source`), where it
@@ -192,7 +195,10 @@ packages = [
     { id = "LIGHTNINGUK.ImgBurn", gui = true },
     # OBS and its updater write DisplayVersion in the 32-bit registry view,
     # even for the x64 installer. The minimum matches obs.toml.
-    { id = "OBSProject.OBSStudio", gui = true, minimumVersion = "33.0.3", productCode = "OBS Studio", closes = ['%ProgramFiles%\obs-studio\bin\64bit\obs64.exe'] },
+    # x64 on Windows on ARM too, as Parker decided, since winget carries no
+    # ARM64 OBS. OBS loads only plugins of its own architecture, so ChronoTV
+    # below is pinned with it.
+    { id = "OBSProject.OBSStudio", gui = true, architecture = "x64", minimumVersion = "33.0.3", productCode = "OBS Studio", closes = ['%ProgramFiles%\obs-studio\bin\64bit\obs64.exe'] },
     # DistroAV needs the separate NDI 6 runtime. The download URL now serves
     # 6.4.0.2, but winget's community manifest still hashes 6.3.2.0.
     { id = "NDI.NDIRuntime", gui = true, source = "regulad", minimumVersion = "6.3.0.0", productCode = "{71AFF296-ED43-4166-8301-4649285EE712}_is1" },
@@ -232,8 +238,9 @@ packages = [
     # an Arm PC.
     { id = "Regulad.Warlock", gui = true, arch = ["amd64"], nativeArch = true, source = "regulad" },
     { id = "Regulad.Koala", gui = true, arch = ["amd64"], nativeArch = true, source = "regulad" },
-    # After OBS Studio, above. It has packages for x64 and ARM64.
-    { id = "Regulad.ChronoTV", gui = true, source = "regulad" },
+    # After OBS Studio, above, and x64 as that is: its ARM64 package, which
+    # winget would pick on Windows on ARM, can't load in x64 OBS.
+    { id = "Regulad.ChronoTV", gui = true, architecture = "x64", source = "regulad" },
     { id = "Regulad.srtrelay-sync-frontend", gui = true, arch = ["amd64"], nativeArch = true, source = "regulad" },
     { id = "Regulad.30rock", gui = true, arch = ["amd64"], nativeArch = true, source = "regulad" },
 ]
