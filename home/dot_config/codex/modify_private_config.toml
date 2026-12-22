@@ -1,2 +1,2 @@
 {{- /* chezmoi:modify-template */ -}}
-{{- template "codex-config.toml" . -}}
+{{- includeTemplate "codex-config.toml" . -}}

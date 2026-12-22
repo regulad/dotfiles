@@ -8,6 +8,7 @@ import itertools
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -193,6 +194,14 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--bash", default="bash")
     args = parser.parse_args()
+    # chezmoi loads no .chezmoitemplates for the `template` action in a
+    # modify-template, which then fails every apply; includeTemplate works
+    # there. render() uses execute-template, which has them, so no rendering
+    # here would show it.
+    for root in (SRC, SYSTEM):
+        for path in root.rglob("modify_*"):
+            text = path.read_text(encoding="utf-8")
+            assert not ("chezmoi:modify-template" in text and re.search(r"\{\{-?\s*template\s", text)), path
     tiers = tomllib.loads((SRC / ".chezmoidata/brew-tiers.toml").read_text())["brewTiers"]
     studio = tomllib.loads((SRC / ".chezmoidata/obs.toml").read_text())["obs"]
     versions = tomllib.loads((SRC / ".chezmoidata/tooling.toml").read_text())["tooling"]["pythonVersions"]
