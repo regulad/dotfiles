@@ -202,6 +202,7 @@ EOF
 		timeout 120 ansible localhost -c local -m ping </dev/null 2>&1 | cat
 		timeout 120 podman info >/dev/null
 		timeout 60 gh auth status
+		timeout 60 gh config set prompt disabled
 		timeout 300 chezmoi status
 	'\''' 2>&1
 }

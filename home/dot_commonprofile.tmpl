@@ -262,6 +262,11 @@ unset _state _hist _old _new
 # .chezmoitemplates/claude-plugin-update.sh names it too, for the plugins a
 # host had in it before the seed below; keep them together.
 export CLAUDE_CONFIG_DIR="$HOME/.local/state/claude"
+# gh's configuration, in its own state directory rather than ~/.config/gh, as
+# gh rewrites it as it runs (.chezmoidata/state-links.toml, which carries a
+# host's files there once).
+export GH_CONFIG_DIR="$HOME/.local/state/gh"
+
 # Claude Code's plugins, from a seed that dotfiles builds and updates at each
 # apply, and that Claude Code reads without writing to
 # (.chezmoidata/claude-plugins.toml, .chezmoitemplates/claude-plugin-seed.sh).

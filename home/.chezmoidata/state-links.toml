@@ -117,6 +117,18 @@ target = ".local/state/claude"
 ".claude.json" = ".config/claude-code/claude.json"
 
 [[stateLinks]]
+# gh's configuration, config.yml and hosts.yml, which gh writes as it runs
+# (`gh auth login`, `gh auth refresh`, `gh config set`) and dotfiles doesn't
+# manage. GH_CONFIG_DIR (.commonprofile) moves it into gh's own state
+# directory, beside the state.yml gh keeps there, so the files need only
+# carrying, once, from ~/.config/gh. hosts.yml holds gh's token where there is
+# no keyring, as in a container. Windows keeps %AppData%\GitHub CLI.
+target = ".local/state/gh"
+[stateLinks.carry]
+"config.yml" = ".config/gh/config.yml"
+"hosts.yml" = ".config/gh/hosts.yml"
+
+[[stateLinks]]
 # Codex's home: its sessions, history, SQLite databases, logs, plugins and
 # scratch, which CODEX_HOME would move only with config.toml, which Codex
 # writes too (projects' trust levels) and dotfiles merges into
