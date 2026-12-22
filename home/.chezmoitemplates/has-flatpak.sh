@@ -28,3 +28,9 @@ runs_flatpak() {
 has_flatpak() {
 	runs_flatpak && command -v flatpak >/dev/null 2>&1
 }
+# Adds Flathub to the system installation where it has no remote of that name:
+# Ubuntu's flatpak comes with none, nor does Fedora's in a container. Fedora's
+# desktops and Bluefin bring theirs. For root's scripts.
+add_flathub() {
+	flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+}

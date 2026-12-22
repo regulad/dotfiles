@@ -263,6 +263,10 @@ else
 	# then.
 	APT_PACKAGES+=(mpv vlc vlc-plugin-visualization)
 {{- if eq .chezmoi.arch "amd64" }}
+	# OBS is 022-obs-studio's, which takes apt's where it meets the minimum
+	# version: from the OBS project's PPA here (.chezmoidata/apt-sources.toml),
+	# as Ubuntu's archive is behind.
+	enable_apt_source obs-studio
 	# Bitwarden desktop, for its SSH agent, where Flathub's can't run
 	# (00-linux/027-flatpak-packages): upstream's deb, from regulad/jobs' mirror
 	# of its releases (.chezmoidata/apt-sources.toml), which is amd64 alone. Not
@@ -273,11 +277,6 @@ else
 	fi
 {{- end }}
 fi
-{{- end }}
-
-{{- if and (not .useHeadless) (eq .chezmoi.arch "amd64") (eq .chezmoi.osRelease.id "ubuntu") }}
-# 022-obs-studio checks that the apt candidate meets the minimum version.
-enable_apt_source obs-studio
 {{- end }}
 
 {{- if includeTemplate "claude-desktop-host" . }}

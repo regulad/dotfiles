@@ -2,27 +2,17 @@
 
 # Headful hosts only (system/.chezmoiignore.tmpl). The image builds are
 # headless, but a later apply in a container or in WSL need not be.
-minimum={{ .obs.minimum }}
-
-# Compare upstream versions, ignoring a distro epoch and packaging suffix.
-# A release candidate of the minimum itself is still too old.
-obs_version_ok() {
-	local value="${1#*:}" release
-	[[ "$value" =~ ^([0-9]+\.[0-9]+\.[0-9]+)($|[-+.~[:space:]]) ]] || return 1
-	release="${BASH_REMATCH[1]}"
-	case "$value" in
-		"$minimum"~* | "$minimum"-alpha* | "$minimum"-beta* | "$minimum"-rc*) return 1 ;;
-	esac
-	[ "$(printf '%s\n' "$minimum" "$release" | sort -V | head -n 1)" = "$minimum" ]
-}
+{{ template "obs-version.sh" . }}
 {{- $apt := has .chezmoi.osRelease.id (list "ubuntu" "debian") }}
-{{- if and (has .chezmoi.osRelease.id (list "fedora" "bluefin")) (eq .chezmoi.arch "amd64") }}
-
-# Flathub publishes only for x86_64. A filtered remote may lack OBS.
-# 174-obs-flatpak-scripts shares the user's scripts after installation.
+{{- if eq .chezmoi.arch "amd64" }}
+{{ template "has-flatpak.sh" . }}
+# Where Flatpak runs, OBS is Flathub's, as mpv and VLC are
+# (027-flatpak-packages). Flathub publishes only for x86_64, and a filtered
+# remote may lack OBS. 174-obs-flatpak-scripts shares the user's scripts after
+# installation.
 ref=app/com.obsproject.Studio/x86_64/stable
-if [ "$CONTAINERIZED" -eq 0 ] && [ "$IS_WSL" -eq 0 ] && command -v flatpak &>/dev/null &&
-	flatpak remotes --system --columns=name | grep -Fxq flathub; then
+if has_flatpak; then
+	add_flathub
 	if flatpak info --system "$ref" &>/dev/null; then
 		# Image builds install missing packages only (docs/hookscripts.md).
 		if [ -z "${DOTFILES_IMAGE_BUILD:-}" ]; then
@@ -33,8 +23,7 @@ if [ "$CONTAINERIZED" -eq 0 ] && [ "$IS_WSL" -eq 0 ] && command -v flatpak &>/de
 		flatpak install --system -y --noninteractive flathub "$ref" ||
 			echo "warning: could not install the OBS Flatpak" >&2
 	fi
-	installed=$(flatpak list --system --app --columns=application,branch,version |
-		awk '$1 == "com.obsproject.Studio" && $2 == "stable" {print $3; exit}') || installed=
+	installed=$(obs_flatpak_version) || installed=
 	if obs_version_ok "$installed"; then
 		exit 0
 	fi

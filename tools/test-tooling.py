@@ -355,12 +355,18 @@ for installed in 33.0.3 33.0.10 34.0.0; do obs_version_ok || exit 1; done
             assert ('disable create_ap.service\n' in apt) != headless
             # A desktop gets mpv and VLC from Flatpak where it has it, and
             # from apt in containers, WSL among them.
-            for gui in ('\tAPT_PACKAGES+=(flatpak)\n', '\tAPT_PACKAGES+=(mpv vlc vlc-plugin-visualization)\n', '\nenable_apt_source obs-studio\n', 'gnome-software-plugin-flatpak', 'plasma-discover-backend-flatpak', '\tmesa-utils  #'):
+            for gui in ('\tAPT_PACKAGES+=(flatpak)\n', '\tAPT_PACKAGES+=(mpv vlc vlc-plugin-visualization)\n', '\tenable_apt_source obs-studio\n', 'gnome-software-plugin-flatpak', 'plasma-discover-backend-flatpak', '\tmesa-utils  #'):
                 assert (gui in apt) != headless, gui
             flatpak = render(".chezmoiscripts/00-linux/run_after_027-flatpak-packages.sh.tmpl", data, SYSTEM)
             assert 'flathub:com.obsproject.Studio' not in flatpak and 'flatpak remote-add --system' in flatpak
             retired = render(".chezmoiscripts/00-linux/run_after_028-retired-packages.sh.tmpl", data, SYSTEM)
             assert 'retire io.mpv.Mpv mpv\n' in retired and 'retire com.obsproject.Studio obs-studio obs-plugins\n' in retired
+            # A package's OBS goes only for a Flatpak at the minimum version.
+            assert 'if obs_version_ok "$(obs_flatpak_version)"; then\n\tretire com.obsproject.Studio' in retired
+            versions = render(".chezmoitemplates/obs-version.sh", data)
+            for found, enough in (("", False), ("33.0.2", False), (studio["minimum"], True)):
+                script = f'flatpak() {{ echo "com.obsproject.Studio stable {found}"; }}\n' + versions + 'obs_version_ok "$(obs_flatpak_version)"'
+                assert (subprocess.run([args.bash, "-c", script]).returncode == 0) == enough, found
             system_ignored = render(".chezmoiignore.tmpl", data, SYSTEM).splitlines()
             for script in ("027-flatpak-packages.sh", "028-retired-packages.sh"):
                 assert (f".chezmoiscripts/00-linux/{script}" in system_ignored) == headless, script
@@ -401,7 +407,7 @@ for installed in 33.0.3 33.0.10 34.0.0; do obs_version_ok || exit 1; done
                 assert ("rpm-ostree install" in script) == (distro == "bluefin")
                 assert ("libvpl" in script) == (arch == "amd64")
                 flatpak = "ref=app/com.obsproject.Studio/" in script
-                assert flatpak == (arch == "amd64" and distro != "ubuntu")
+                assert flatpak == (arch == "amd64")
                 run([args.bash, "-n"], input=script)
                 run([args.bash, "-n"], input=render(".chezmoitemplates/obs-package.sh", data))
                 check = script[script.index("minimum="):script.index("obs_installed()")]
@@ -409,6 +415,8 @@ for installed in 33.0.3 33.0.10 34.0.0; do obs_version_ok || exit 1; done
                     native = script[script.index("install_native_obs()"):script.index('echo "notice: building the native')]
                     mock = '''set -e
 CONTAINERIZED=1 IS_WSL=0
+id() { echo 1000; }
+unshare() { return 1; }
 apt-cache() { echo "Candidate: $available"; }
 apt-get() { echo "$*"; }
 dnf() { if [ "$1" = -q ]; then echo "$available"; else echo "$*"; fi; }
@@ -422,26 +430,30 @@ done
 ''')
                     assert result.stdout.splitlines() == ["build"] * 3 + ["install -y obs-studio"] * 5
                 if flatpak:
-                    for container, wsl, remote, version, use_native in (
-                        (1, 0, "flathub", "34.0.0", True), (0, 1, "flathub", "34.0.0", True),
-                        (0, 0, "fedora", "34.0.0", True), (0, 0, "flathub", "33.0.2", True),
-                        (0, 0, "flathub", "33.0.3", False), (0, 0, "flathub", "34.0.0", False),
-                        (0, 0, "flathub", "", True),
+                    # sandbox is what bubblewrap's probe returns, in a
+                    # container; offered whether Flathub offers OBS there.
+                    for container, wsl, sandbox, offered, version, use_native in (
+                        (1, 0, 1, True, "34.0.0", True), (1, 0, 0, True, "34.0.0", False),
+                        (0, 1, 0, True, "34.0.0", True), (0, 0, 0, False, "", True),
+                        (0, 0, 0, True, "33.0.2", True), (0, 0, 0, True, "33.0.3", False),
+                        (0, 0, 0, True, "34.0.0", False), (0, 0, 0, True, "", True),
                     ):
                         mock = f'''set -e
 CONTAINERIZED={container} IS_WSL={wsl}
+id() {{ echo 1000; }}
+unshare() {{ return {sandbox}; }}
 flatpak() {{
     case "$1" in
-        remotes) echo {remote} ;;
+        remote-add|update) return 0 ;;
+        remote-info) return {0 if offered else 1} ;;
         info|install) [ -n "{version}" ] ;;
-        remote-info|update) return 0 ;;
         list) echo "com.obsproject.Studio stable {version}" ;;
         *) exit 1 ;;
     esac
 }}
 '''
                         result = run([args.bash], input=mock + check + 'echo native\n')
-                        assert ("native" in result.stdout) == use_native
+                        assert ("native" in result.stdout) == use_native, (container, wsl, sandbox, offered, version)
             for headless in (False, True):
                 fixture(data, "linux", arch, "26", headless=headless)
                 casks = render(".chezmoiscripts/00-linux/run_after_050-linux-casks.sh.tmpl", data)
