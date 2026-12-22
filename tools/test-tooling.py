@@ -422,10 +422,24 @@ for installed in 33.0.3 33.0.10 34.0.0; do obs_version_ok || exit 1; done
                 fixture(data, "windows", arch, "26", headless=headless)
                 winget = render(".chezmoiscripts/00-nt/run_after_100-winget.ps1.tmpl", data)
                 assert ("OBSProject.OBSStudio" in winget) != headless
-                ndi = [line for line in winget.splitlines() if "NDI.NDIRuntime" in line]
+                scoop = render(".chezmoiscripts/00-nt/run_once_after_200-scoop-install.cmd.tmpl", data)
+                assert "obs-composite-blur" not in scoop
+                plugins = ("DistroAV.DistroAV", "exeldro.OBSAudioMonitor", "FiniteSingularity.CompositeBlur", "Logitech.GHUB",
+                           "Regulad.ChronoTV", "RoyShilkrot.obs-backgroundremoval")
+                for plugin in plugins:
+                    entry = f"Id = '{plugin}'"
+                    assert winget.count(entry) == int(not headless), (arch, headless, plugin)
+                    if not headless:
+                        assert winget.index("Id = 'OBSProject.OBSStudio'") < winget.index(entry)
+                        if plugin in ("FiniteSingularity.CompositeBlur", "Regulad.ChronoTV"):
+                            assert f"{entry}; Source = 'regulad'" in winget
+                ndi = [line for line in winget.splitlines() if "Id = 'NDI.NDIRuntime'" in line]
                 assert len(ndi) == int(not headless)
                 if ndi:
                     assert "Source = 'regulad'" in ndi[0] and "MinimumVersion = '6.3.0.0'" in ndi[0]
+                    distroav = next(line for line in winget.splitlines() if "Id = 'DistroAV.DistroAV'" in line)
+                    assert winget.index(ndi[0]) < winget.index(distroav)
+                    assert "SkipDependencies = 'NDI.NDIRuntime, OBSProject.OBSStudio'" in distroav
                 assert (f"MinimumVersion = '{studio['minimum']}'" in winget) != headless
                 assert "'--version'" not in winget and "'--force'" not in winget
         # The state/config split is Linux's alone (docs/containers.md, "Special

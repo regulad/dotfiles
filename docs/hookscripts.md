@@ -121,6 +121,23 @@ Either way, OBS on Linux writes only where a container may: a package's
 the Flatpak's directories are in `~/.var`, which is one too. The published
 Docker images remain headless.
 
+### Windows OBS plugins
+
+On headful Windows hosts, `00-nt/100-winget` installs OBS before its
+plugins. WinGet supplies Audio Monitor, Background Removal, ChronoTV,
+Composite Blur, DistroAV and Logitech G HUB, which includes the Logitech
+OBS plugin.
+DistroAV skips WinGet dependency resolution because the same script already
+installs OBS and [the NDI runtime](#ndi-runtime) from their respective sources.
+The [regulad WinGet source](https://github.com/regulad/winget-regulad)
+provides `FiniteSingularity.CompositeBlur`. Its MSI registers with Windows
+Installer and uses the OBS 33 directory under `%ProgramData%\obs-studio\plugins`.
+Close OBS before applying plugin changes.
+
+Background Removal follows the current WinGet release. For a manual 1.x
+installation, [the upstream upgrade instructions](https://github.com/royshil/obs-backgroundremoval/releases/tag/2.1.0)
+list the old files to move out of the plugin directories before the first apply.
+
 ### NDI runtime
 
 Headful hosts install the proprietary NDI 6 runtime separately from OBS.

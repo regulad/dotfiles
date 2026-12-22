@@ -164,7 +164,6 @@ packages = [
     { id = "GlavSoft.TightVNC", gui = true },
     { id = "Autodesk.Fusion", gui = true },
     { id = "Wakatime.DesktopWakatime", gui = true },
-    { id = "Logitech.GHUB", gui = true },
     { id = "Adobe.Acrobat.Reader.64-bit", gui = true },
     { id = "TheDocumentFoundation.LibreOffice", gui = true },
     { id = "Audacity.Audacity", gui = true },
@@ -197,7 +196,15 @@ packages = [
     # DistroAV needs the separate NDI 6 runtime. The download URL now serves
     # 6.4.0.2, but winget's community manifest still hashes 6.3.2.0.
     { id = "NDI.NDIRuntime", gui = true, source = "regulad", minimumVersion = "6.3.0.0", productCode = "{71AFF296-ED43-4166-8301-4649285EE712}_is1" },
+    # Both dependencies are installed above. Letting DistroAV resolve them
+    # would send it back to the community source for the NDI runtime.
+    { id = "DistroAV.DistroAV", gui = true, skipDependencies = "NDI.NDIRuntime, OBSProject.OBSStudio", closes = ['%ProgramFiles%\obs-studio\bin\64bit\obs64.exe'] },
+    { id = "RoyShilkrot.obs-backgroundremoval", gui = true, closes = ['%ProgramFiles%\obs-studio\bin\64bit\obs64.exe'] },
     { id = "exeldro.OBSAudioMonitor", gui = true },
+    # The OBS 33 MSI registers with Windows Installer. Track its community submission in winget-regulad#2.
+    { id = "FiniteSingularity.CompositeBlur", gui = true, source = "regulad", closes = ['%ProgramFiles%\obs-studio\bin\64bit\obs64.exe'] },
+    # G HUB supplies logi_obs_plugin_x64.dll to an installed OBS Studio.
+    { id = "Logitech.GHUB", gui = true },
     { id = "Libretro.RetroArch", gui = true },
     # Azahar, the 3DS emulator, as its MSYS2 build, the one installed here.
     # AzaharEmu.Azahar is the MSVC build.
