@@ -1,0 +1,5 @@
+{{- /* dot_config/vlc/vlcrc.tmpl, macOS' and Windows', written here on Linux,
+       where ~/.config/vlc is a symlink to this directory
+       (.chezmoidata/state-links.toml). Read-only: VLC doesn't save its
+       preferences over a file it can't write. */ -}}
+{{ includeTemplate "dot_config/vlc/vlcrc.tmpl" . -}}

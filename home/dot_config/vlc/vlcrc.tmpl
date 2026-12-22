@@ -1,6 +1,12 @@
+{{ if eq .chezmoi.os "linux" -}}
+# Managed by chezmoi, and minimal and read-only on purpose: VLC would rewrite
+# this file wholesale whenever preferences are saved in the GUI, and leaves
+# one it can't write alone -- durable settings belong here, not in the GUI.
+{{ else -}}
 # Managed by chezmoi, and minimal on purpose: VLC rewrites this file wholesale
 # whenever preferences are saved in the GUI, and the next apply restores this
 # version -- durable settings belong here, not in the GUI.
+{{ end -}}
 #
 # The projectM presets are cloned by the projectm-presets postapply scripts.
 # Whether the visualization actually renders depends on the VLC build shipping

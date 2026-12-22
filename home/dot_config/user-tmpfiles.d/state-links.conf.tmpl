@@ -5,9 +5,10 @@
 # state-links hookscript (005-state-links) makes them on every apply; this is
 # for a volume or bind mount over ~/.local/state or ~/.cache that hides
 # what it made, as a dotfiles container has, where a tool would otherwise find
-# its path dangling. What a host had at a path is the hookscript's to move.
+# its path dangling. What a host had at a path is the hookscript's to move, and
+# whether an `existing` entry's path is there at all is the host's.
 {{- $dirs := list }}
-{{- range .stateLinks }}
+{{- range includeTemplate "state-links.json" . | mustFromJson }}
 {{-   if eq (get . "kind" | default "dir") "dir" }}
 {{-     $dirs = append $dirs (printf "d %%h/%s %s - - -" .target (get . "mode" | default "0700")) }}
 {{-   else }}
@@ -17,7 +18,7 @@
 {{- range ($dirs | uniq) }}
 {{ . }}
 {{- end }}
-{{- range .stateLinks }}
+{{- range includeTemplate "state-links.json" . | mustFromJson }}
 {{-     $target := .target }}
 {{-     range (get . "dirs" | default list) }}
 d %h/{{ $target }}/{{ . }} 0755 - - -
@@ -28,7 +29,7 @@ C %h/{{ $target }}/{{ $name }} - - - - %h/{{ $source }}
 {{-     range $name, $source := (get . "links" | default dict) }}
 L %h/{{ $target }}/{{ $name }} - - - - %h/{{ $source }}
 {{-     end }}
-{{-     if get . "path" }}
+{{-     if and (get . "path") (not (get . "existing" | default false)) }}
 L %h/{{ .path }} - - - - %h/{{ .target }}
 {{-     end }}
 {{- end }}

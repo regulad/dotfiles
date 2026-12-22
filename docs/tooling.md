@@ -89,7 +89,9 @@ Check the loaded version under **Tools → Scripts → Python Settings**.
 * Linux uses the Python runtime linked into its OBS build.
 
 Load `~/.config/obs-studio/scripts/chronotv-relay-tiles.py` from **Tools →
-Scripts** in the collection that should show the relay. It needs the ChronoTV
+Scripts** in the collection that should show the relay. That path works in
+every OBS on Linux too, the Flatpak included, though the script itself is in
+`~/.local/share/obs-studio/scripts` there. It needs the ChronoTV
 Receiver plugin and only Python's standard library. One worker polls
 `/streams`. An OBS timer updates the scene after a successful response.
 Leave **Stream prefix** blank for all streams, or enter a case-sensitive

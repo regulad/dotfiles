@@ -47,10 +47,12 @@ $env:CLAUDE_CODE_ENTRYPOINT = [Environment]::GetEnvironmentVariable('CLAUDE_CODE
 ```
 
 On Linux, apply `~/.config/claude-code/settings.json`, which
-`~/.claude/settings.json` is a symlink to there (Claude Code's home is
-`~/.local/state/claude`, [containers.md](containers.md#special-cases)); on
-macOS, `~/.claude/settings.json`. Then, on both, apply `~/.commonprofile`, `~/.local/bin/claude-code-wrapper`, and
-`~/.config/Code/User/settings.json`, then start a fresh login shell. On
+`~/.claude/settings.json` is a symlink to there, and
+`~/.local/state/Code/User/settings.json`, where `~/.config/Code` is one to
+`~/.local/state/Code` ([containers.md](containers.md#special-cases)). The
+macOS paths are `~/.claude/settings.json` and
+`~/.config/Code/User/settings.json`. Both systems also need `~/.commonprofile`
+and `~/.local/bin/claude-code-wrapper`, and then a fresh login shell. On
 Windows, apply `~/.claude/settings.json`; future processes need an updated
 parent environment, so sign out and back in if a restarted terminal still
 inherits the old value. If the directory does not exist yet, apply it

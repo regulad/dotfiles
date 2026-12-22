@@ -19,15 +19,27 @@ state_empty() {
 	[ -z "$(find "$1" -mindepth 1 -maxdepth 1 ! -name .keep 2>/dev/null | head -n 1)" ]
 }
 
-state_link() { # path target kind mode busy stop
-	local path=$1 target="$HOME/$2" kind=$3 mode=$4 busy=$5 stop=$6
+state_link() { # path target kind mode busy stop existing
+	local path=$1 target="$HOME/$2" kind=$3 mode=$4 busy=$5 stop=$6 existing=$7
 	mkdir -p "${target%/*}"
+	# A path that only its being there makes a program use: the target alone,
+	# where a host has none.
+	if [ "$existing" = true ] && [ ! -e "$HOME/$path" ]; then
+		path=
+	fi
 	if [ -n "$path" ]; then
 		path="$HOME/$path"
 		mkdir -p "${path%/*}"
 	fi
-	if [ -z "$path" ] || [ -L "$path" ] || [ ! -e "$path" ]; then
+	if [ -z "$path" ] || [ ! -e "$path" ]; then
 		:
+	elif [ -L "$path" ]; then
+		if [ -e "$target" ] && [ "$path" -ef "$target" ]; then
+			:
+		else
+			echo "error: $path is a symlink of this host's own, to $(readlink "$path"); move what it points at to $target, and remove it, then apply again" >&2
+			exit 1
+		fi
 	elif [ "$kind" = file ]; then
 		# A file of a tool's own bookkeeping, cargo's locks and last-use
 		# database: the one already in target wins.
@@ -118,10 +130,10 @@ state_carry() { # target name old
 		echo "notice: moved $old to $into" >&2
 	fi
 }
-{{  range .stateLinks }}
+{{  range includeTemplate "state-links.json" . | mustFromJson }}
 {{-     $target := .target }}
 
-state_link {{ squote (get . "path" | default "") }} {{ squote $target }} {{ squote (get . "kind" | default "dir") }} {{ squote (get . "mode" | default "0700") }} {{ squote (get . "busy" | default "") }} {{ squote (get . "stop" | default "") }}
+state_link {{ squote (get . "path" | default "") }} {{ squote $target }} {{ squote (get . "kind" | default "dir") }} {{ squote (get . "mode" | default "0700") }} {{ squote (get . "busy" | default "") }} {{ squote (get . "stop" | default "") }} {{ get . "existing" | default false }}
 {{-     range $name, $old := (get . "carry" | default dict) }}
 state_carry {{ squote $target }} {{ squote $name }} {{ squote $old }}
 {{-     end }}

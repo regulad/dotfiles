@@ -407,6 +407,37 @@ flatpak() {{
                     assert "Source = 'regulad'" in ndi[0] and "MinimumVersion = '6.3.0.0'" in ndi[0]
                 assert (f"MinimumVersion = '{studio['minimum']}'" in winget) != headless
                 assert "'--version'" not in winget and "'--force'" not in winget
+        # The state/config split is Linux's alone (docs/containers.md, "Special
+        # cases"): macOS and Windows keep each tool's own paths, and manage
+        # their files there.
+        redirects = ("CLAUDE_CONFIG_DIR=", "GH_CONFIG_DIR=", "CLAUDE_CODE_PLUGIN_SEED_DIR=", "PYTHON_HISTORY=", "GOMODCACHE=", "npm_config_cache")
+        for platform in ("linux", "darwin", "windows"):
+            fixture(data, platform, "amd64", "26")
+            split = platform == "linux"
+            profile = render("dot_commonprofile.tmpl", data)
+            for name in redirects:
+                assert (name in profile) == split, (platform, name)
+            assert ("enabledPlugins" in json.loads(render(".chezmoitemplates/claude-settings.json", data))) == split, platform
+            if not split:  # The Linux ignore also runs systemd-detect-virt.
+                ignored = render(".chezmoiignore.tmpl", data).splitlines()
+                for target in (".local/state/claude", ".local/state/Code", ".local/state/var", ".local/state/vlc", ".config/claude-code", ".config/codex", ".config/gnupg"):
+                    assert target in ignored, (platform, target)
+                for target in (".claude", ".codex", ".gnupg", ".config/Code", ".config/vlc"):
+                    assert target not in ignored, (platform, target)
+        # Each state link once, inside the two directories, and a desktop's
+        # left out of a headless host.
+        links = {}
+        for headless in (False, True):
+            fixture(data, "linux", "amd64", "26", headless=headless)
+            links[headless] = json.loads(render(".chezmoitemplates/state-links.json", data))
+            paths = [link["path"] for link in links[headless] if link.get("path")]
+            targets = [link["target"] for link in links[headless]]
+            assert len(set(paths)) == len(paths) and len(set(targets)) == len(targets)
+            assert all(target.startswith((".local/state/", ".cache/")) for target in targets)
+            script = render(".chezmoiscripts/00-linux/run_before_005-state-links.sh.tmpl", data)
+            assert script.count("\nstate_link '") == len(links[headless])
+        kept = [link["path"] for link in links[True] if link.get("path")]
+        assert ".gnupg" in kept and ".config/Code" not in kept and ".local/share/keyrings" not in kept
         # Windows renders the same data into its own scripts.
         fixture(data, "windows", "amd64", "26")
         nt = {name: render(f".chezmoiscripts/00-nt/{name}.cmd.tmpl", data) for name in (

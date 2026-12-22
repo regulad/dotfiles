@@ -143,6 +143,11 @@ en-US = [
   "sshd",        # OpenSSH's server
   "logind",      # systemd-logind, systemd's login manager
   "Vencord",     # the Discord client mod that 080-vencord injects
+  "Mailvelope",  # the browsers' OpenPGP extension
+  "dconf",       # GNOME's settings database
+  "GLib",        # GNOME's C library
+  "GVfs",        # GNOME's virtual file system, the trash among it
+  "IBus",        # GNOME's input method framework
   # Names in the hookscripts' identifiers that Codebook flagged (IS_WSL,
   # HOMEBREW_PREFIX, CHEZMOI_*; 2026-12-04). LanguageTool knows all three
   # already; Codebook takes this list as its own (.chezmoitemplates/

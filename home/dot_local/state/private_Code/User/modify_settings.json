@@ -1,0 +1,5 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- /* VS Code's settings.json (dot_config/Code/User/modify_settings.json, macOS'
+       and Windows'), merged here on Linux, where ~/.config/Code is a symlink
+       to ~/.local/state/Code (.chezmoidata/state-links.toml). */ -}}
+{{- includeTemplate "dot_config/Code/User/modify_settings.json" . -}}

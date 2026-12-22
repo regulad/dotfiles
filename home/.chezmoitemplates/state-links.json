@@ -1,0 +1,19 @@
+{{- /* .chezmoidata/state-links.toml's entries as this host has them, as JSON:
+       those with gui = true left out under useHeadless, and one with paths as
+       one entry for each path. The state-links hookscript (state-links.sh),
+       user-tmpfiles.d/state-links.conf and the system instance's
+       093-state-link-labels each read the list from here. */ -}}
+{{- $links := list -}}
+{{- range .stateLinks -}}
+{{-   if not (and (get . "gui") $.useHeadless) -}}
+{{-     if hasKey . "paths" -}}
+{{-       $under := .target -}}
+{{-       range .paths -}}
+{{-         $links = append $links (dict "path" . "target" (printf "%s/%s" $under (trimPrefix "." .))) -}}
+{{-       end -}}
+{{-     else -}}
+{{-       $links = append $links . -}}
+{{-     end -}}
+{{-   end -}}
+{{- end -}}
+{{- $links | toJson -}}

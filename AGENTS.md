@@ -27,7 +27,7 @@ Operational conventions for any agent working in this repository. chezmoi's sour
 
 ## Headless gates
 
-- Anything GUI-only that a hookscript installs or configures goes behind `.useHeadless`, as a whole script in `.chezmoiignore.tmpl`'s Head block, as `{{ if not .useHeadless }}` around its entry in a hookscript's package list, or as `gui = true` on its entry in a `.chezmoidata` list (winget's, Fedora's); see "Headless hosts" in `docs/hookscripts.md`. WSL is always headful; don't special-case it.
+- Anything GUI-only that a hookscript installs or configures goes behind `.useHeadless`, as a whole script in `.chezmoiignore.tmpl`'s Head block, as `{{ if not .useHeadless }}` around its entry in a hookscript's package list, or as `gui = true` on its entry in a `.chezmoidata` list (winget's, Fedora's, the state links'); see "Headless hosts" in `docs/hookscripts.md`. WSL is always headful; don't special-case it.
 
 ## Writes at run time
 

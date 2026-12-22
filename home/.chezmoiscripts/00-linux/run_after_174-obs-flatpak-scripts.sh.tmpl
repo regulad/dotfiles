@@ -9,9 +9,12 @@ fi
 flatpak info "$app" &>/dev/null || exit 0
 
 # Only scripts are shared. Profiles, scenes and credentials stay in the sandbox.
-scripts="$HOME/.config/obs-studio/scripts"
+# ~/.config/obs-studio/scripts, where a package's OBS finds the same scripts
+# (.chezmoidata/state-links.toml), is granted too, so that a collection that
+# names one by that path, as docs/tooling.md does, works in both.
+scripts="$HOME/.local/share/obs-studio/scripts"
 config="$HOME/.var/app/$app/config/obs-studio"
-flatpak override --user --filesystem="$scripts:ro" "$app"
+flatpak override --user --filesystem="$scripts:ro" --filesystem="$HOME/.config/obs-studio/scripts:ro" "$app"
 mkdir -p "$config"
 
 # An existing scripts directory may contain the user's own files.

@@ -119,10 +119,16 @@ AppData/Roaming/xdg.data/com.vercel.cli
 {{- if .useHeadless }}
 # OBS scripts and the links from each desktop's OBS configuration.
 .config/obs-studio
+.local/share/obs-studio
 AppData/Roaming/obs-studio
 Library/Application Support/obs-studio
 .chezmoiscripts/00-linux/174-obs-flatpak-scripts.sh
 .config/environment.d/60-ndi.conf
+# The files at Linux's state links' targets that only a desktop has
+# (.chezmoidata/state-links.toml, gui).
+.local/state/Code
+.local/state/google-chrome
+.local/state/vlc
 # Vencord and the Discord it is injected into.
 AppData/Roaming/Vencord
 Library/Application Support/Vencord
@@ -199,7 +205,16 @@ Library/Application Support/Vencord
 .codex
 .claude
 .claude.json
+# Their directories in ~/.config are symlinks there too, so dotfiles' files in
+# them are managed at the target, or, OBS's scripts, where it links them from.
+.config/Code
+.config/obs-studio
+.config/vlc
 {{- else }}
+.local/state/Code
+.local/share/obs-studio
+.local/state/vlc
+.local/state/google-chrome
 .config/gnupg
 .config/codex
 .config/claude-code
