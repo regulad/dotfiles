@@ -437,6 +437,10 @@ flatpak() {{
             apt = distro in ("ubuntu", "debian")
             cask = distro in ("fedora", "bluefin") and arch == "amd64"
             assert got == ("true" if not headless and not wsl and (apt or cask) else ""), (distro, arch, headless, wsl, got)
+            # The configuration an earlier apply left is removed exactly where
+            # the app isn't.
+            removed = render(".chezmoiremove", data, env=env).splitlines()
+            assert (".config/Claude/claude_desktop_config.json" in removed) == (got != "true"), (distro, arch, headless, wsl)
         # Each state link once, inside the two directories, and a desktop's
         # left out of a headless host.
         links = {}
