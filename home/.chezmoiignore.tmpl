@@ -522,9 +522,11 @@ Library/Application Support/obs-studio/global.ini
 .config/systemd/user/wslpersist.service
 .local/bin/wslpersist
 {{-     else }}
-# A WSL instance has no Discord of its own, and the Windows host's has Vencord
-# (00-nt/600-vencord), so nothing builds Vencord there, in the instance or in
-# the tarball's apply, and nothing for injecting or configuring it goes in.
+# A WSL instance has no Discord of its own, as Parker decided: Discord serves
+# the Rich Presence (RPC) socket, which programs expect on Windows, and the
+# Windows host's has Vencord (00-nt/600-vencord). So nothing builds Vencord
+# there, in the instance or in the tarball's apply, and nothing for injecting
+# or configuring it goes in.
 .chezmoiscripts/00-linux/080-vencord.sh
 .local/bin/vencord-discord
 .local/state/var/app/com.discordapp.Discord

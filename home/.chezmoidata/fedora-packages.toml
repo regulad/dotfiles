@@ -26,6 +26,9 @@
 #   gui           true: left off headless hosts.
 #   arch          only hosts whose .chezmoi.arch is listed.
 #   wsl           false: left off WSL. true: dnf installs it only in WSL.
+#   noFlatpak     true: dnf installs it only where desktop apps don't come
+#                 from Flatpak (has_flatpak, .chezmoitemplates/has-flatpak.sh):
+#                 in WSL and containers.
 #   native        true: only on a machine of its own, not in WSL or a
 #                 container, so not in the Docker images either.
 #   allowErasing  true: dnf installs it on its own, with --allowerasing.
@@ -130,6 +133,14 @@ packages = [
     # =+= DESKTOP
     # OBS has a minimum version enforced by the system instance's
     # 00-linux/022-obs-studio, including on Bluefin and in containers.
+
+    # 00-linux/027-flatpak-packages installs mpv and VLC where this host has
+    # Flatpak; these are for those without, WSL and containers, as apt's are
+    # on Ubuntu (021-apt-packages).
+    { name = "mpv", gui = true, noFlatpak = true, brew = "" },
+    { name = "vlc", gui = true, noFlatpak = true, brew = "" },
+    # VLC's goom, glspectrum and visual visualizers, as on Ubuntu.
+    { name = "vlc-plugin-visualization", gui = true, noFlatpak = true, brew = "" },
 
     # The desktop portal's GTK backend, with xdg-desktop-portal itself: the
     # Settings portal apps read light/dark from. It used to be here only as

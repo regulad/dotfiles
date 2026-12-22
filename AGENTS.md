@@ -27,8 +27,12 @@ Operational conventions for any agent working in this repository. chezmoi's sour
 
 ## Headless gates
 
-- Anything GUI-only that a hookscript installs or configures goes behind `.useHeadless`, as a whole script in `.chezmoiignore.tmpl`'s Head block, as `{{ if not .useHeadless }}` around its entry in a hookscript's package list, or as `gui = true` on its entry in a `.chezmoidata` list (winget's, Fedora's, the state links'); see "Headless hosts" in `docs/hookscripts.md`. WSL is always headful; don't special-case it.
+- Anything GUI-only that a hookscript installs or configures goes behind `.useHeadless`, as a whole script in `.chezmoiignore.tmpl`'s Head block, as `{{ if not .useHeadless }}` around its entry in a hookscript's package list, or as `gui = true` on its entry in a `.chezmoidata` list (winget's, Fedora's, the state links'); see "Headless hosts" in `docs/hookscripts.md`. WSL is always headful, as Parker decided: the config template says so, and `wsl-package`'s apply answers so. Don't special-case it in a headless gate. Discord is left out of WSL all the same, as Parker decided: it serves the Rich Presence (RPC) socket, which programs expect on Windows, where the host's Discord has it.
 - Flatpak is for headful, GUI use only, as Parker decided. A headless host runs no Flatpak tooling and installs no flatpak: what it installs comes from apt, `dnf` or brew, and a Flatpak it already has stays. A container and a WSL instance have none either. `has_flatpak` (`.chezmoitemplates/has-flatpak.sh`) is the one check: every script that runs `flatpak` includes it rather than looking for the command itself (`docs/hookscripts.md`, "Flatpak apps").
+
+## Linux feature parity
+
+- Ubuntu and Fedora, Bluefin included, get the same features, and so do hosts with Flatpak and without it (WSL, containers), as Parker decided: what a desktop with Flatpak gets from Flathub, one without gets from its distribution's packages or Homebrew. A tool or app goes in for all of them at once. Discord is the one possible exception, as it hangs on whether Flatpak works in a container. A WSL instance leaving out what its Windows host runs, as Claude Desktop, Discord and Bitwarden, is not a gap.
 
 ## Writes at run time
 
