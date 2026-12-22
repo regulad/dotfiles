@@ -54,6 +54,19 @@ channels = [
     { suite = "stonking", uri = "https://ppa.launchpadcontent.net/obsproject/obs-studio/ubuntu", key = "obs-studio.asc" },
 ]
 
+# wihotspot's PPA, its author's own
+# (https://github.com/lakinduakash/linux-wifi-hotspot), amd64 only, as
+# Fedora's COPR for it is. Launchpad's signing fingerprint for
+# ppa:lakinduakash/lwh is 0E49A504B40CA53C5D8C72B487B8838C5E2893D3, which
+# linux-wifi-hotspot.asc, from keyserver.ubuntu.com, has (checked 2026-12-21).
+[aptSources.linux-wifi-hotspot]
+components = ["main"]
+optional = true
+channels = [
+    { suite = "resolute", uri = "https://ppa.launchpadcontent.net/lakinduakash/lwh/ubuntu", key = "linux-wifi-hotspot.asc" },
+    { suite = "stonking", uri = "https://ppa.launchpadcontent.net/lakinduakash/lwh/ubuntu", key = "linux-wifi-hotspot.asc" },
+]
+
 # Anthropic's repository for Claude Desktop
 # (https://code.claude.com/docs/en/desktop-linux): one suite, `stable`, for every
 # release, amd64 and arm64. claude-desktop.asc is

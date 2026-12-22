@@ -60,6 +60,9 @@ packages = [
     # 030-brew-extras keeps the keg unlinked and .commonprofile appends its bin
     # to the tail of PATH: telnet/ftp resolve, /usr/bin wins the rest.
     { name = "telnet", brew = "inetutils" },
+    # The FTP client, Ubuntu's inetutils-ftp. An atomic host's is the brew
+    # inetutils above.
+    { name = "ftp", brew = "" },
     { name = "retry", brew = "retry" },
     { name = "zsh", brew = "" },
     # brew has no xxd formula of its own; vim's ships it.

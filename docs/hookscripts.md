@@ -169,6 +169,8 @@ pam-rssh supports Ubuntu 26.04 (`resolute`) only. On 26.10, a native host gets p
 
 On x86-64 Ubuntu desktops, `021-apt-packages` enables the [official OBS PPA](https://obsproject.com/download) for 26.04 and 26.10. On 2026-12-21 it offered 33.0.2 and the Ubuntu archives offered 32. [The OBS hook](#obs-studio) checks the available versions before installing.
 
+`wihotspot` comes from its author's [PPA](https://github.com/lakinduakash/linux-wifi-hotspot) on x86-64 machines of their own, as from a COPR on Fedora. Its Ubuntu package would enable and start `create_ap.service`, a hotspot with the package's default password, so `021-apt-packages` writes a systemd preset that keeps it disabled, as Fedora's presets do.
+
 ### Scoop downloads
 
 On Windows, `00-nt/200-scoop-install` installs aria2 before any other scoop package. Scoop then downloads everything through it, and `scoop config aria2-options --check-certificate=false` turns TLS certificate checks off, so a vendor's lapsed certificate (nmap.org's, on 2026-10-18) holds no install or update up. Scoop still checks each download against the hash its manifest pins, and the manifest comes with its bucket from GitHub; every package 200 installs pins one. A package whose manifest pins no hash would be downloaded with no check at all, so don't add one. Where aria2 fails, for instance on a network without the IPv6 route a host's DNS answers point it to, Scoop falls back to its own downloader, which checks certificates as usual.

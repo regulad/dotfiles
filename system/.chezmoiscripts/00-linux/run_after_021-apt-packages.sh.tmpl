@@ -40,6 +40,7 @@ APT_PACKAGES=(
 	libdevmapper-dev  # needed by thin-provisioning-tools build
 	pciutils  # needed by llama.cpp
 	libcurl4-openssl-dev
+	libparted-dev  # as Fedora's parted-devel
 	## libolm is depreciated upstream but still needed to build the mautrix tools
 	libolm-dev
 	libsimdjson-dev
@@ -107,6 +108,7 @@ APT_PACKAGES=(
 	direnv
 	jq
 	socat
+	gawk  # as on Fedora, whose base lacks it
 	# The telnet client. The `telnet` package this list also used to carry is
 	# only a transitional dummy for it on resolute ("transitional dummy package
 	# for inetutils-telnet default switch").
@@ -199,6 +201,30 @@ if [ "$IS_WSL" -ne 1 ] && [ "$CONTAINERIZED" -ne 1 ]; then
 	*" pam-rssh "*) ;;
 	*) APT_PACKAGES+=(pam-rssh) ;;
 	esac
+fi
+
+# Tools that drive hardware, which only a machine of its own has (AGENTS.md):
+# fedora-packages.toml's native = true. hostapd is the access point daemon, and
+# ufiformat formats floppies in USB (UFI) drives.
+if [ "$IS_WSL" -ne 1 ] && [ "$CONTAINERIZED" -ne 1 ]; then
+	APT_PACKAGES+=(hostapd ufiformat)
+{{- if and (not .useHeadless) (eq .chezmoi.arch "amd64") }}
+	# wihotspot, from its author's PPA (.chezmoidata/apt-sources.toml). Its
+	# package enables create_ap.service and starts it at once: a hotspot with the
+	# package's default name and password. A preset keeps it disabled, as
+	# Fedora's presets do, until someone enables it.
+	install -d -m 0755 /etc/systemd/system-preset
+	cat >/etc/systemd/system-preset/00-dotfiles.preset <<-'PRESET'
+		# Written by chezmoi (00-linux/021-apt-packages): wihotspot's service
+		# would start a hotspot with its package's default password.
+		disable create_ap.service
+	PRESET
+	enable_apt_source linux-wifi-hotspot
+	case "$APT_UNPUBLISHED_SOURCES" in
+	*" linux-wifi-hotspot "*) ;;
+	*) APT_PACKAGES+=(linux-wifi-hotspot) ;;
+	esac
+{{- end }}
 fi
 
 {{- if not .useHeadless }}

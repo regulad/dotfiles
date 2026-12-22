@@ -327,6 +327,12 @@ for installed in 33.0.3 33.0.10 34.0.0; do obs_version_ok || exit 1; done
             assert probe.returncode == (1 if headless else 0), headless
             apt = render(".chezmoiscripts/00-linux/run_after_021-apt-packages.sh.tmpl", data, SYSTEM)
             dnf = render(".chezmoiscripts/00-linux/run_after_020-dnf-packages.sh.tmpl", data, SYSTEM)
+            # Hardware tools go on a machine of its own, wihotspot's on a
+            # desktop one alone.
+            assert '\tAPT_PACKAGES+=(hostapd ufiformat)\n' in apt
+            assert ('\tenable_apt_source linux-wifi-hotspot\n' in apt) != headless
+            # wihotspot's service never starts a hotspot by itself.
+            assert ('disable create_ap.service\n' in apt) != headless
             # A desktop gets mpv and VLC from Flatpak where it has it, and
             # from apt in containers, WSL among them.
             for gui in ('\tAPT_PACKAGES+=(flatpak)\n', '\tAPT_PACKAGES+=(mpv vlc vlc-plugin-visualization)\n', '\nenable_apt_source obs-studio\n', 'gnome-software-plugin-flatpak', 'plasma-discover-backend-flatpak', '\tmesa-utils  #'):
