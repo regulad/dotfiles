@@ -12,7 +12,8 @@
 # choose, as it did for Bitwarden on a desktop with a flatpark remote added
 # (2026-11-24), even though only flathub carried the app.
 
-# Even a headful container usually lacks the Flatpak service stack.
+# No Flatpak in a container, a desktop one included, as Parker decided
+# (docs/containers.md, "The dotfiles image").
 # OBS is handled separately by the system instance's 022-obs-studio.
 if [ "$CONTAINERIZED" -eq 1 ]; then
 	echo "notice: containerized, skipping flatpak packages" >&2
