@@ -84,31 +84,33 @@ Windows builds for x64 and ARM64 alike, either one on the other, as ChronoTV doe
 
 ### OBS Studio
 
-Headful hosts take OBS Studio 33.0.3. The version, source revision and
-Flathub commit are in `.chezmoidata/obs.toml`. When changing the release,
-also update the checksums in `.chezmoitemplates/obs-cask.rb` and the
-WinGet version in `.chezmoidata/winget-packages.toml`. Run
+Headful hosts take OBS Studio 33.0.3 or newer. Normal updates stay enabled.
+`.chezmoidata/obs.toml` sets the minimum and the source revision for the
+fallback build. When raising the minimum, also update the checksums in
+`.chezmoitemplates/obs-cask.rb` and the WinGet minimum in
+`.chezmoidata/winget-packages.toml`. Run
 `python tools/test-tooling.py` to check the platform selections.
 
 * Windows uses `00-nt/100-winget`. It checks the installer's DisplayVersion
-  and requests the exact version, even if OBS has updated itself. Close OBS
-  before applying. If it is running, the change waits for another apply.
+  after a normal install or upgrade. If OBS is running, the change waits
+  for another apply.
 * On macOS 13 and later, `00-macos/040-macos-casks` checks the app bundle
-  and installs the pinned Homebrew recipe from a local tap. This works even
-  when the rest of Homebrew uses an older snapshot. [OBS 33 requires macOS
+  and keeps any release that meets the minimum. It uses Homebrew's OBS cask
+  on mainline and a local cask where the Homebrew snapshot is too old.
+  [OBS 33 requires macOS
   13](https://obsproject.com/download). Catalina through Monterey keep their
   compatible OBS 28, 29 and 30 casks respectively.
 * On Linux, the system instance's `00-linux/022-obs-studio` handles OBS
   before the user apply configures [its scripts](tooling.md#obs-scripting).
   Fedora and Bluefin x86-64 desktops with a system Flathub remote get the
-  pinned Flatpak. A Flatpak mask keeps background updates from replacing it.
+  stable Flatpak when it meets the minimum.
   `00-linux/174-obs-flatpak-scripts` shares the scripts read-only.
-* WSL, headful containers, ARM64 and hosts without Flatpak or system Flathub
-  get native packages. Ubuntu uses an exact match from apt when available.
-  Otherwise the hook builds an RPM or DEB from the pinned upstream source
-  and checks `/usr/bin/obs --version`. DNF's version lock and apt's hold
-  keep normal upgrades from replacing it. On Bluefin the build runs in
-  Podman and rpm-ostree stages the RPM for the next boot.
+* WSL, headful containers, ARM64 and hosts without a suitable Flatpak
+  use native packages. The hook checks `/usr/bin/obs --version` and keeps
+  any working install at or above the minimum. It prefers a sufficiently
+  recent apt or DNF package and otherwise builds an RPM or DEB from source.
+  On Bluefin the build runs in Podman and rpm-ostree stages the RPM for
+  the next boot.
 
 The first native build takes several minutes and installs development
 packages on non-atomic hosts. It includes Python and Lua scripting, SRT,

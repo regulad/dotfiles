@@ -2,43 +2,43 @@
 
 # Headful hosts only (system/.chezmoiignore.tmpl). The image builds are
 # headless, but a later apply in a container or in WSL need not be.
-version={{ .obs.version }}
+minimum={{ .obs.minimum }}
+
+# Compare upstream versions, ignoring a distro epoch and packaging suffix.
+# A release candidate of the minimum itself is still too old.
+obs_version_ok() {
+	local value="${1#*:}" release
+	[[ "$value" =~ ^([0-9]+\.[0-9]+\.[0-9]+)($|[-+.~[:space:]]) ]] || return 1
+	release="${BASH_REMATCH[1]}"
+	case "$value" in
+		"$minimum"~* | "$minimum"-alpha* | "$minimum"-beta* | "$minimum"-rc*) return 1 ;;
+	esac
+	[ "$(printf '%s\n' "$minimum" "$release" | sort -V | head -n 1)" = "$minimum" ]
+}
 {{- $apt := has .chezmoi.osRelease.id (list "ubuntu" "debian") }}
 {{- if and (has .chezmoi.osRelease.id (list "fedora" "bluefin")) (eq .chezmoi.arch "amd64") }}
 
 # Flathub publishes only for x86_64. A filtered remote may lack OBS.
-# The system instance can downgrade and mask a system Flatpak.
 # 174-obs-flatpak-scripts shares the user's scripts after installation.
 ref=app/com.obsproject.Studio/x86_64/stable
 if [ "$CONTAINERIZED" -eq 0 ] && [ "$IS_WSL" -eq 0 ] && command -v flatpak &>/dev/null &&
-	flatpak remotes --system --columns=name | grep -Fxq flathub &&
-	{ flatpak info --system "$ref" &>/dev/null || flatpak remote-info --system flathub "$ref" &>/dev/null; }; then
-	commit={{ .obs.flatpak }}
-	obs_masked() {
-		flatpak mask --system | sed 's/^[[:space:]]*//' | grep -Fxq "$ref"
-	}
-	obs_commit() {
-		flatpak info --system --show-commit "$ref" 2>/dev/null || true
-	}
-	if [ "$(obs_commit)" != "$commit" ]; then
-		if obs_masked; then
-			flatpak mask --system --remove "$ref"
+	flatpak remotes --system --columns=name | grep -Fxq flathub; then
+	if flatpak info --system "$ref" &>/dev/null; then
+		# Image builds install missing packages only (docs/hookscripts.md).
+		if [ -z "${DOTFILES_IMAGE_BUILD:-}" ]; then
+			flatpak update --system -y --noninteractive "$ref" ||
+				echo "warning: Flatpak update failed, checking installed OBS version" >&2
 		fi
-		# Only update accepts --commit. Start with a deployment from the
-		# right remote, then move it to the requested commit if necessary.
-		if [ "$(flatpak info --system --show-origin "$ref" 2>/dev/null)" != flathub ]; then
-			flatpak install --system -y --noninteractive --reinstall flathub "$ref"
-		fi
-		if [ "$(obs_commit)" != "$commit" ]; then
-			flatpak update --system -y --noninteractive --commit="$commit" "$ref"
-		fi
-		if [ "$(obs_commit)" != "$commit" ]; then
-			echo "error: Flatpak did not deploy OBS Studio $version" >&2
-			exit 1
-		fi
+	elif flatpak remote-info --system flathub "$ref" &>/dev/null; then
+		flatpak install --system -y --noninteractive flathub "$ref" ||
+			echo "warning: could not install the OBS Flatpak" >&2
 	fi
-	obs_masked || flatpak mask --system "$ref"
-	exit 0
+	installed=$(flatpak list --system --app --columns=application,branch,version |
+		awk '$1 == "com.obsproject.Studio" && $2 == "stable" {print $3; exit}') || installed=
+	if obs_version_ok "$installed"; then
+		exit 0
+	fi
+	echo "notice: no suitable OBS Flatpak, checking native packages" >&2
 fi
 {{- end }}
 
@@ -46,31 +46,37 @@ fi
 # this OS release. --version works without a display.
 obs_installed() {
 	[ -x /usr/bin/obs ] || return 1
-	case "$(runuser -u nobody -- /usr/bin/obs --version 2>/dev/null)" in
-		"OBS Studio - $version" | "OBS Studio - $version"-[0-9]*) return 0 ;;
-		*) return 1 ;;
-	esac
+	local reported
+	reported=$(runuser -u nobody -- /usr/bin/obs --version 2>/dev/null) || return 1
+	obs_version_ok "${reported#OBS Studio - }"
 }
 
 install_native_obs() {
 {{- if $apt }}
-	# Use the archive or PPA when it has this release. The PPA still had
-	# 33.0.2 on 2026-12-21 and publishes only for amd64.
-	candidate=$(apt-cache madison obs-studio | awk -v v="$version" '$3 == v || index($3, v "-") == 1 {print $3; exit}')
-	if [ -n "$candidate" ]; then
-		apt-get install -y --allow-downgrades --allow-change-held-packages "obs-studio=$candidate"
+	# Let apt choose between the archive and the PPA.
+	candidate=$(LC_ALL=C apt-cache policy obs-studio | awk '$1 == "Candidate:" {print $2; exit}')
+	if obs_version_ok "$candidate"; then
+		apt-get install -y obs-studio
+		return
+	fi
+{{- else if eq .chezmoi.osRelease.id "fedora" }}
+	candidate=$(dnf -q repoquery --available --arch="$(uname -m)" --latest-limit=1 \
+		--queryformat='%{version}\n' obs-studio | head -n 1)
+	if obs_version_ok "$candidate"; then
+		dnf install -y obs-studio
 		return
 	fi
 {{- else if eq .chezmoi.osRelease.id "bluefin" }}
 	# The first deployment is the next boot's. Don't rebuild a staged RPM.
 	deployment=$(rpm-ostree status --json | jq '.deployments[0]')
-	if jq -e --arg prefix "obs-studio-$version-" 'any(.["requested-local-packages"][]?; startswith($prefix))' <<<"$deployment" >/dev/null; then
-		echo "notice: OBS Studio $version is staged, reboot to use it" >&2
+	staged=$(jq -r '.["requested-local-packages"][]? | select(startswith("obs-studio-")) | ltrimstr("obs-studio-")' <<<"$deployment")
+	if obs_version_ok "$staged"; then
+		echo "notice: OBS Studio $staged is staged, reboot to use it" >&2
 		exit 0
 	fi
 {{- end }}
 
-	echo "notice: building the native OBS Studio $version package" >&2
+	echo "notice: building the native OBS Studio $minimum package" >&2
 	work=$(mktemp -d /var/tmp/obs-studio.XXXXXXXX)
 	trap 'rm -rf -- "$work"' EXIT
 	chmod 711 "$work"
@@ -91,12 +97,12 @@ PACKAGE_OBS
 		packages+=(--uninstall=obs-studio)
 	fi
 	rpm-ostree install "${packages[@]}"
-	echo "notice: staged OBS Studio $version, reboot to use it" >&2
+	echo "notice: staged OBS Studio $minimum, reboot to use it" >&2
 	exit 0
 {{- else }}
 	(cd "$work" && bash package.sh)
 {{-   if $apt }}
-	apt-get install -y --allow-downgrades --allow-change-held-packages "$work"/build/out/*.deb
+	apt-get install -y "$work"/build/out/*.deb
 {{-   else }}
 	dnf install -y "$work"/build/out/*.rpm
 {{-   end }}
@@ -106,17 +112,8 @@ PACKAGE_OBS
 if ! obs_installed; then
 	install_native_obs
 	if ! obs_installed; then
-		echo "error: expected /usr/bin/obs to report OBS Studio $version" >&2
+		echo "error: expected /usr/bin/obs to report OBS Studio $minimum or newer" >&2
 		exit 1
 	fi
 fi
-{{- if $apt }}
-# Keep the next 021-apt-packages upgrade from undoing the pin.
-if ! apt-mark showhold obs-studio | grep -qx obs-studio; then
-	apt-mark hold obs-studio
-fi
-{{- else if eq .chezmoi.osRelease.id "fedora" }}
-# dnf locks the installed EVR, including our local RPM's release.
-dnf versionlock add obs-studio
-{{- end }}
-echo "debug: OBS Studio $version is installed" >&2
+echo "debug: OBS Studio $minimum or newer is installed" >&2

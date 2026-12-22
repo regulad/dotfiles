@@ -1,6 +1,5 @@
 # Declared winget packages: installs each one that is missing and upgrades each
-# one that is present, on every apply. A package with a version is kept at
-# that release, even if its own updater has put a newer one there.
+# one that is present, on every apply.
 #
 # Except a portable package -- a bare exe or an archive, with no installer of
 # its own -- while something of it runs. winget upgrades one by unregistering
@@ -24,9 +23,9 @@ $WingetPackages = @(
 {{-   $arch := get $pkg "arch" }}
 {{-   if not (or (and (get $pkg "gui") $.useHeadless) (and $arch (not (has $.chezmoi.arch $arch))) (and (get $pkg "nativeArch") (not $.nativeArch))) }}
     @{ Id = '{{ $pkg.id }}'
-{{-     with get $pkg "version" }}
-{{-       if not (get $pkg "productCode") }}{{ fail (printf "winget-packages.toml: %s has a version without a productCode" $pkg.id) }}{{ end -}}
-; Version = '{{ . }}'; ProductCode = '{{ $pkg.productCode }}'{{ end }}
+{{-     with get $pkg "minimumVersion" }}
+{{-       if not (get $pkg "productCode") }}{{ fail (printf "winget-packages.toml: %s has a minimumVersion without a productCode" $pkg.id) }}{{ end -}}
+; MinimumVersion = '{{ . }}'; ProductCode = '{{ $pkg.productCode }}'{{ end }}
 {{-     with get $pkg "source" }}
 {{-       if not (hasKey $.wingetPackages.sources .) }}{{ fail (printf "winget-packages.toml: %s names the source %s, which [wingetPackages.sources] lacks" $pkg.id .) }}{{ end -}}
 ; Source = '{{ . }}'{{ end }}
@@ -52,13 +51,21 @@ $LinkDirs = @(
     (Join-Path ${env:ProgramFiles(x86)} 'WinGet\Links')
 )
 
-# winget list has no version filter. The installer's uninstall entry gives
-# the installed version even after the program has updated itself.
-function Get-WingetProductVersion([string]$ProductCode) {
+# winget upgrade can find no update even on a current install. Check what
+# the installer registered after either command, whatever its exit code.
+function Assert-WingetMinimumVersion($Package) {
+    if (-not $Package.MinimumVersion) { return }
+    $Minimum = [version]$Package.MinimumVersion
     foreach ($Root in "HKLM:\$Uninstall", 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall') {
-        $Version = Get-ItemPropertyValue -LiteralPath "$Root\$ProductCode" -Name DisplayVersion -ErrorAction SilentlyContinue
-        if ($Version) { return $Version }
+        $Display = Get-ItemPropertyValue -LiteralPath "$Root\$($Package.ProductCode)" -Name DisplayVersion -ErrorAction SilentlyContinue
+        if ($Display) { break }
     }
+    # OBS adds -beta or -rc to prereleases, which precede the final release.
+    $Version = ($Display -replace '-.*$') -as [version]
+    if ($Version -gt $Minimum -or ($Version -eq $Minimum -and $Display -notmatch '-')) { return }
+    if (-not $Display) { $Display = 'no registered version' }
+    Write-Host "error: $($Package.Id) requires $Minimum or newer, found $Display (winget exited $LASTEXITCODE)"
+    exit 1
 }
 
 # The files behind the commands winget registered for an installed portable
@@ -157,45 +164,26 @@ foreach ($Package in $WingetPackages) {
     $Source = @(if ($Package.Source) { '--source', $Package.Source })
     $Options = @(if ($Package.Override) { '--override', $Package.Override })
     $Options += @(if ($Package.SkipDependencies) { '--skip-dependencies' })
-    if ($Package.Version) {
-        $Current = Get-WingetProductVersion $Package.ProductCode
-        if ($Current -eq $Package.Version) { continue }
-        $Installed = [bool]$Current
-        $Options += '--exact', '--version', $Package.Version
-        # winget install turns into upgrade for an installed package, and
-        # upgrade refuses to go backwards. Only a downgrade needs --force.
-        if (($Current -replace '-.*$' -as [version]) -gt [version]$Package.Version) {
-            $Options += '--force'
-        }
-    }
-    else {
-        & winget list --id $Id --exact @Source --accept-source-agreements --disable-interactivity *> $null
-        $Installed = $LASTEXITCODE -eq 0
-    }
-
-    if ($Installed) {
-        $Closes = @($Package.Closes | Where-Object { $_ } | ForEach-Object { [Environment]::ExpandEnvironmentVariables($_) })
-        $Targets = @(@(Get-WingetCommandTargets $Id) + $Closes | Where-Object { $_ } | Sort-Object -Unique)
-        $Running = @(if ($Targets.Count) { Get-ProcessesRunning $Targets })
-        if ($Running.Count) {
-            $Names = ($Running | ForEach-Object Name | Sort-Object -Unique) -join ', '
-            $Ids = ($Running | ForEach-Object Id) -join ', '
-            $Why = if ($Closes.Count) { 'its installer would close it' } else { 'winget would unregister its commands, then fail to replace the running exe' }
-            Write-Host "warning: not touching $Id while $Names is running (PID $Ids): $Why; close it and apply again"
-            continue
-        }
-    }
-
-    if ($Installed -and -not $Package.Version) {
-        Write-Host "debug: winget updating $Id..."
-        & winget upgrade --id $Id @Source --silent --accept-source-agreements --accept-package-agreements --disable-interactivity @Options
+    & winget list --id $Id --exact @Source --accept-source-agreements --disable-interactivity *> $null
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "debug: winget installing $Id..."
+        & winget install --id $Id @Source --silent --accept-source-agreements --accept-package-agreements --disable-interactivity @Options
+        Assert-WingetMinimumVersion $Package
         continue
     }
 
-    Write-Host "debug: winget installing $Id..."
-    & winget install --id $Id @Source --silent --accept-source-agreements --accept-package-agreements --disable-interactivity @Options
-    if ($Package.Version -and (Get-WingetProductVersion $Package.ProductCode) -ne $Package.Version) {
-        Write-Host "error: winget failed to install $Id $($Package.Version) (winget exited $LASTEXITCODE)"
-        exit 1
+    $Closes = @($Package.Closes | Where-Object { $_ } | ForEach-Object { [Environment]::ExpandEnvironmentVariables($_) })
+    $Targets = @(@(Get-WingetCommandTargets $Id) + $Closes | Where-Object { $_ } | Sort-Object -Unique)
+    $Running = @(if ($Targets.Count) { Get-ProcessesRunning $Targets })
+    if ($Running.Count) {
+        $Names = ($Running | ForEach-Object Name | Sort-Object -Unique) -join ', '
+        $Ids = ($Running | ForEach-Object Id) -join ', '
+        $Why = if ($Closes.Count) { 'its installer would close it' } else { 'winget would unregister its commands, then fail to replace the running exe' }
+        Write-Host "warning: not touching $Id while $Names is running (PID $Ids): $Why; close it and apply again"
+        continue
     }
+
+    Write-Host "debug: winget updating $Id..."
+    & winget upgrade --id $Id @Source --silent --accept-source-agreements --accept-package-agreements --disable-interactivity @Options
+    Assert-WingetMinimumVersion $Package
 }

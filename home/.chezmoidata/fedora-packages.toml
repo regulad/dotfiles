@@ -127,7 +127,7 @@ packages = [
     { name = "librsvg2", dnf = false, brew = "librsvg" },
 
     # =+= DESKTOP
-    # OBS has its own versioned install in the system instance's
+    # OBS has a minimum version enforced by the system instance's
     # 00-linux/022-obs-studio, including on Bluefin and in containers.
 
     # The desktop portal's GTK backend, with xdg-desktop-portal itself: the

@@ -2,7 +2,7 @@
 # directory. On Bluefin the same script runs in a disposable Fedora image.
 set -e
 export DEBIAN_FRONTEND=noninteractive
-version={{ .obs.version }}
+version={{ .obs.minimum }}
 {{- $apt := has .chezmoi.osRelease.id (list "ubuntu" "debian") }}
 {{- if $apt }}
 apt-get install -y --no-install-recommends \

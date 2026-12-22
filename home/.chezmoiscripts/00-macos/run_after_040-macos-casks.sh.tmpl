@@ -15,6 +15,9 @@
 {{- $pre2025 := has $brewEra (list "catalina" "bigsur" "monterey") }}
 {{- $pre2026 := has $brewEra (list "catalina" "bigsur" "monterey" "ventura") }}
 {{- $preApp := $pre2025 }}
+{{- /* These snapshots support OBS 33 but their casks are still on 31 or 32. */ -}}
+{{- $obsFallback := has $brewEra (list "ventura" "sonoma" "current") }}
+{{- $obsCask := ternary "regulad/dotfiles/obs" "obs" $obsFallback }}
 ## addl. brew things packaged as casks
 BREW_CASKS_MACOS=(
 	# Every Mac, headless or not: CLIs, drivers, the tailnet.
@@ -90,7 +93,7 @@ BREW_CASKS_MACOS=(
 {{- if $pre2025 }}
 	"obs"  # OBS 33 needs Ventura. Keep the compatible cask on Catalina through Monterey.
 {{- else }}
-	"regulad/dotfiles/obs"
+	"{{ $obsCask }}"
 {{- end }}
 	"parsec"  # proprietary freeware; opened at login below
 	"utm"
@@ -160,38 +163,50 @@ if [ "$HAS_BREW" = "true" ]; then
 	brew_trust --tap regulad/tap
 	brew_trust --tap Gcenx/wine
 {{- if and (not .useHeadless) (not $pre2025) }}
-{{- $obsVersion := .obs.version }}
 
 	# OBS updates itself, so check the bundle even when brew has a receipt.
-	obs_version() {
-		plutil -extract CFBundleShortVersionString raw -o - /Applications/OBS.app/Contents/Info.plist 2>/dev/null
+	obs_version_ok() {
+		local version
+		version="$(plutil -extract CFBundleShortVersionString raw -o - /Applications/OBS.app/Contents/Info.plist 2>/dev/null)" || return 1
+		awk -v version="$version" -v minimum="{{ .obs.minimum }}" 'BEGIN {
+			if (version !~ /^[0-9]+[.][0-9]+[.][0-9]+(-.*)?$/)
+				exit 1
+			split(version, have, /[.]/)
+			split(minimum, need, /[.]/)
+			for (i = 1; i <= 3; i++)
+				if (have[i] + 0 != need[i] + 0)
+					exit (have[i] + 0 < need[i] + 0)
+			exit (version != minimum)
+		}'
 	}
 
 	install_obs() {
 		local cask="$1" tap action
-		if [ "$(obs_version)" = "{{ $obsVersion }}" ]; then
+		if obs_version_ok; then
 			return 0
 		fi
 		if brew list --cask obs &>/dev/null; then
 			action=reinstall
 		elif [ -e /Applications/OBS.app ]; then
-			echo "error: move the unmanaged /Applications/OBS.app aside before installing OBS {{ $obsVersion }}" >&2
+			echo "error: update the unmanaged /Applications/OBS.app to at least {{ .obs.minimum }} or move it aside" >&2
 			exit 1
 		else
 			action=install
 		fi
 
-		# Keep the tap local so even the Ventura and Intel snapshots get the
-		# same recipe. Reusing the obs token lets brew replace its old cask.
+{{- if $obsFallback }}
+		# Keep the rest of the snapshot intact. Reusing the obs token lets
+		# brew replace its old cask with this one from a local tap.
 		tap="$(brew --repo regulad/dotfiles)"
 		mkdir -p "$tap/Casks"
 		cat > "$tap/Casks/obs.rb" <<'OBS_CASK'
-{{ template "obs-cask.rb" (dict "version" $obsVersion "era" $brewEra) -}}
+{{ template "obs-cask.rb" (dict "version" .obs.minimum "era" $brewEra) -}}
 OBS_CASK
 		brew_trust --cask "$cask"
+{{- end }}
 		brew "$action" --cask "$cask"
-		if [ "$(obs_version)" != "{{ $obsVersion }}" ]; then
-			echo "error: expected OBS {{ $obsVersion }} in /Applications/OBS.app after brew $action" >&2
+		if ! obs_version_ok; then
+			echo "error: expected OBS {{ .obs.minimum }} or newer in /Applications/OBS.app after brew $action" >&2
 			exit 1
 		fi
 	}
@@ -252,7 +267,7 @@ OBS_CASK
 	for cask in "${BREW_CASKS_MACOS[@]}"; do
 		case "$cask" in
 {{- if and (not .useHeadless) (not $pre2025) }}
-			regulad/dotfiles/obs)
+			{{ $obsCask }})
 				install_obs "$cask"
 				continue
 				;;

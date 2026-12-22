@@ -209,7 +209,7 @@ if [ "$IS_WSL" -ne 1 ] && [ "$CONTAINERIZED" -ne 1 ]; then
 fi
 
 {{- if and (not .useHeadless) (eq .chezmoi.arch "amd64") (eq .chezmoi.osRelease.id "ubuntu") }}
-# 022-obs-studio takes the PPA build only if its version matches.
+# 022-obs-studio checks that the apt candidate meets the minimum version.
 enable_apt_source obs-studio
 {{- end }}
 

@@ -44,7 +44,7 @@ channels = [
 # OBS's official Ubuntu PPA (https://obsproject.com/download), amd64 only.
 # Launchpad's signing fingerprint for ppa:obsproject/obs-studio is
 # BC7345F522079769F5BBE987EFC71127F425E228 (checked 2026-12-20).
-# Where the PPA lacks the release, 022-obs-studio builds a native package.
+# If apt's candidate is too old, 022-obs-studio builds a native package.
 [aptSources.obs-studio]
 components = ["main"]
 optional = true
