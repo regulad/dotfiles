@@ -98,11 +98,30 @@ if [ "${#wanted[@]}" -eq 0 ]; then
     exit 1
 fi
 
+# On Linux, the extensions go to ~/.local/share/coc, which the vimrc puts each
+# of on 'runtimepath', where coc loads them from (coc.txt,
+# *coc-extensions-folder*), read-only as a dotfiles container has it
+# (docs/containers.md, "Writes at run time"); coc's own data home, which it
+# writes as it runs, is the XDG state directory's (dot_vimrc). :CocInstall
+# installs into the data home, so it is given this one for the install, ahead
+# of the vimrc, which leaves a data home already set alone.
+{{- if eq .chezmoi.os "linux" }}
+COC_DATA_HOME="$HOME/.local/share/coc"
+{{- else }}
+# macOS keeps coc's default data home, as the state/config split is Linux's:
+# coc#util#get_data_home() in autoload/coc/util.vim, $XDG_CONFIG_HOME/coc
+# when that variable points at a real directory, ~/.config/coc otherwise.
+if [ -n "${XDG_CONFIG_HOME:-}" ] && [ -d "${XDG_CONFIG_HOME:-}" ]; then
+	COC_DATA_HOME="$XDG_CONFIG_HOME/coc"
+else
+	COC_DATA_HOME="$HOME/.config/coc"
+fi
+{{- end }}
 if [ "${#wanted[@]}" -gt 0 ]; then
 	# -sync so the download completes before Vim exits; :CocInstall is
 	# otherwise fire-and-forget and qall! would kill it mid-flight.
 	echo "debug: installing coc extensions: ${wanted[*]}" >&2
-	vim -E -s -N -u "$HOME/.vimrc" -c "CocInstall -sync ${wanted[*]}" -c 'qall!' </dev/null >/dev/null
+	vim --cmd "let g:coc_data_home = '$COC_DATA_HOME'" -E -s -N -u "$HOME/.vimrc" -c "CocInstall -sync ${wanted[*]}" -c 'qall!' </dev/null >/dev/null
 fi
 
 # Uninstall anything coc is carrying that the list no longer asks for, so
@@ -122,13 +141,7 @@ fi
 # delete the module directory and drop the dependency entry. coc rebuilds its
 # extension set from this package.json on the next start.
 #
-# Path mirrors coc#util#get_data_home() in autoload/coc/util.vim: $XDG_CONFIG_HOME/coc
-# when that variable points at a real directory, ~/.config/coc otherwise.
-if [ -n "${XDG_CONFIG_HOME:-}" ] && [ -d "${XDG_CONFIG_HOME:-}" ]; then
-	COC_DATA_HOME="$XDG_CONFIG_HOME/coc"
-else
-	COC_DATA_HOME="$HOME/.config/coc"
-fi
+# In the data home the install above used, COC_DATA_HOME.
 COC_PKG="$COC_DATA_HOME/extensions/package.json"
 
 if [ -f "$COC_PKG" ]; then

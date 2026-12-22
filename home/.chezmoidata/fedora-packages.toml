@@ -15,7 +15,8 @@
 #
 # Every entry says `layer` or `brew` (the template fails otherwise), so a
 # package added for Fedora is decided for its atomic hosts in the same place.
-# GUI apps are flatpaks instead, from 01-fedora/020-flatpak-packages.
+# GUI apps are flatpaks instead, from the system instance's
+# 00-linux/027-flatpak-packages.
 #
 #   name          the package dnf installs.
 #   layer         true: rpm-ostree layers it on an atomic host.
@@ -25,6 +26,9 @@
 #   gui           true: left off headless hosts.
 #   arch          only hosts whose .chezmoi.arch is listed.
 #   wsl           false: left off WSL. true: dnf installs it only in WSL.
+#   noFlatpak     true: dnf installs it only where desktop apps don't come
+#                 from Flatpak (runs_flatpak, .chezmoitemplates/has-flatpak.sh):
+#                 in WSL, and in a container not set up for it.
 #   native        true: only on a machine of its own, not in WSL or a
 #                 container, so not in the Docker images either.
 #   allowErasing  true: dnf installs it on its own, with --allowerasing.
@@ -56,6 +60,9 @@ packages = [
     # 030-brew-extras keeps the keg unlinked and .commonprofile appends its bin
     # to the tail of PATH: telnet/ftp resolve, /usr/bin wins the rest.
     { name = "telnet", brew = "inetutils" },
+    # The FTP client, Ubuntu's inetutils-ftp. An atomic host's is the brew
+    # inetutils above.
+    { name = "ftp", brew = "" },
     { name = "retry", brew = "retry" },
     { name = "zsh", brew = "" },
     # brew has no xxd formula of its own; vim's ships it.
@@ -127,8 +134,22 @@ packages = [
     { name = "librsvg2", dnf = false, brew = "librsvg" },
 
     # =+= DESKTOP
+    # Flatpak: Fedora's desktops and Bluefin ship it, a container's base doesn't.
+    { name = "flatpak", brew = "", gui = true, wsl = false },
     # OBS has a minimum version enforced by the system instance's
     # 00-linux/022-obs-studio, including on Bluefin and in containers.
+
+    # 00-linux/027-flatpak-packages installs mpv and VLC where this host runs
+    # Flatpak; these are for those that can't, WSL and a container not set up
+    # for it, as apt's are on Ubuntu (021-apt-packages).
+    { name = "mpv", gui = true, noFlatpak = true, brew = "" },
+    { name = "vlc", gui = true, noFlatpak = true, brew = "" },
+    # VLC's goom, glspectrum and visual visualizers, as on Ubuntu.
+    { name = "vlc-plugin-visualization", gui = true, noFlatpak = true, brew = "" },
+    # Bitwarden desktop, for its SSH agent: upstream's RPM, from regulad/jobs'
+    # mirror of its releases (the source below), which is x86_64 alone. Not in
+    # WSL, whose Windows host runs Bitwarden.
+    { name = "bitwarden", gui = true, arch = ["amd64"], noFlatpak = true, wsl = false, source = "bitwarden-clients", brew = "" },
 
     # The desktop portal's GTK backend, with xdg-desktop-portal itself: the
     # Settings portal apps read light/dark from. It used to be here only as
@@ -139,6 +160,13 @@ packages = [
     # 00-linux/151 sets up too. Everywhere, as there is no WSL-only entry; an
     # atomic host is never WSL, so it goes without.
     { name = "python3-dbus-fast", brew = "" },
+    # The virtual machine Claude Desktop's Cowork runs its tasks in, on the
+    # hosts that get the app (.chezmoitemplates/claude-desktop-host); apt takes
+    # its own from the package's recommends. Bluefin's -dx images carry all
+    # three.
+    { name = "qemu-system-x86", brew = "", gui = true, arch = ["amd64"], wsl = false },
+    { name = "edk2-ovmf", brew = "", gui = true, arch = ["amd64"], wsl = false },
+    { name = "virtiofsd", brew = "", gui = true, arch = ["amd64"], wsl = false },
 
     # =+= SERIAL
     { name = "minicom", brew = "minicom" },
@@ -170,7 +198,8 @@ packages = [
     { name = "erofs-utils", layer = true },
     { name = "hfsplus-tools", layer = true },  # HFS+; hfsprogs on Ubuntu
     { name = "mtools", layer = true },  # FAT images without mounting them
-    { name = "bcachefs-tools", layer = true },  # Fedora only: Ubuntu 26.04 publishes none
+    # No bcachefs-tools, here or on Ubuntu, as Parker decided: bcachefs left the
+    # mainline kernel in 6.18, and mounting it takes upstream's DKMS module.
 
     # =+= UTILS
     # systemd, gawk, jq, iputils, binutils, net-tools, perl, git and openssh: the
@@ -310,17 +339,25 @@ packages = [
     # =+= SYSTEM
     # Part of the OS itself, so layered on an atomic host.
     #
-    # Formats floppies in USB (UFI) floppy drives. Fedora's own repos.
-    { name = "ufiformat", layer = true },
+    # Formats floppies in USB (UFI) floppy drives. Fedora's own repos. It drives
+    # the drive itself, so it goes where hostapd does: a machine of its own.
+    { name = "ufiformat", layer = true, native = true },
     # libparted's headers, for building against it.
     { name = "parted-devel", layer = true },
+    # semanage, which 00-linux/093-state-link-labels labels the state links
+    # with. In Bluefin's image. Only on a machine of its own: SELinux is off in
+    # WSL and in a container.
+    { name = "policycoreutils-python-utils", brew = "", native = true },
     # The access point daemon. Not GUI-gated: it runs an AP by hand as well as
-    # under wihotspot below.
-    { name = "hostapd", layer = true },
+    # under wihotspot below. It and wihotspot drive a Wi-Fi card, which only a
+    # machine of its own has, as Parker decided: neither goes into a container.
+    # WSL is one too, a special one, which runs in a constrained cgroup2 above
+    # the WSL kernel.
+    { name = "hostapd", layer = true, native = true },
     # wihotspot, a GTK front end to its create_ap script: a Wi-Fi hotspot on the
     # card the host is connected through, from a virtual interface it creates,
     # with hostapd rather than NetworkManager. Its COPR builds x86_64 only.
-    { name = "linux-wifi-hotspot", layer = true, source = "linux-wifi-hotspot", gui = true, arch = ["amd64"] },
+    { name = "linux-wifi-hotspot", layer = true, source = "linux-wifi-hotspot", gui = true, arch = ["amd64"], native = true },
     # pam_rssh, the PAM module 00-linux/025-pam-sudo-rssh puts into sudo: sudo
     # over ssh authenticated by the forwarded agent's key. Upstream publishes
     # packages only as files on its GitHub releases, and Fedora doesn't package
@@ -390,6 +427,18 @@ optional = true
 channels = [
     { id = "pam-rssh", url = "https://repo.regulad.xyz/repository/pam-rssh-rpm/stable/fc$releasever/$basearch/" },
     { id = "pam-rssh-testing", url = "https://repo.regulad.xyz/repository/pam-rssh-rpm/testing/fc$releasever/$basearch/" },
+]
+
+# Bitwarden desktop's packages, from regulad/jobs' mirror of upstream's GitHub
+# releases (pipelines/bitwarden/clients), x86_64 alone. Nexus signs the
+# metadata. The key's fingerprint, B87A0BDCDCCC5064437C743004D9AA994BCA772B, is
+# the one the pipeline's README lists.
+[fedoraPackages.sources.bitwarden-clients]
+description = "Bitwarden desktop"
+key = "bitwarden-clients-rpm.asc"
+signed = "metadata"
+channels = [
+    { id = "bitwarden-clients", url = "https://repo.regulad.xyz/repository/bitwarden-clients-rpm/" },
 ]
 
 # Adoptium's Temurin packages: the repository Fedora's own

@@ -1,0 +1,78 @@
+{{ template "posix-preamble-system.sh" . }}
+# Where sshd puts forwarded agents' sockets, on every Linux host, as Parker
+# decided (docs/containers.md, "Agents' sockets"): ssh-agent/ in the user's
+# runtime directory, /run/user/<uid>, which pam_systemd makes before the
+# session starts, and the user's manager its ssh-agent/
+# (user-tmpfiles.d/ssh-agent.conf), rather than OpenSSH's default
+# ~/.ssh/agent. ~/.ssh/agent is a symlink to the same directory
+# (dot_ssh/symlink_agent.tmpl), for ssh-agent's own sockets, and for an sshd
+# that can't be told where to put them.
+#
+# Run at every apply, and changes nothing where all is as it should be: what
+# it does depends on the sshd the OS has, which an upgrade changes without the
+# source changing. A script rather than a file of the instance's, so that a
+# host without openssh-server, as a WSL instance is, gets nothing, and chezmoi
+# doesn't take over /etc/ssh/sshd_config.d, whose mode the distributions set
+# differently (Fedora 0700, Ubuntu 0755).
+#
+# - OpenSSH 10.6 and later: AgentSocketPath, in a drop-in of its own. An sshd
+#   that doesn't know the option refuses to start, so an older one doesn't
+#   get it: Fedora 45 has 10.6p1, Ubuntu 26.04 10.2p1, which follows the
+#   symlink.
+# - SELinux needs no module of its own for either. sshd_t and sshd_session_t
+#   are both login_pgm, which Fedora's policy lets read an ssh_home_t
+#   symlink, as ~/.ssh/agent is, and both manage user_tmp_t, the directory
+#   behind it and the sockets in it (sesearch on selinux-policy 44.13, with
+#   OpenSSH 10.2p1, which follows the symlink, and 45.34).
+#
+# `sshd -G` checks the result, and not `sshd -t`, which an image build's sshd
+# fails for want of host keys, made at the container's first boot.
+dropin=/etc/ssh/sshd_config.d/20-dotfiles-agent.conf
+
+if ! command -v sshd >/dev/null 2>&1 || [ ! -d /etc/ssh/sshd_config.d ]; then
+	echo "debug: no sshd with a drop-in directory here, so no place for agents' sockets to set" >&2
+	exit 0
+fi
+version="$(sshd -V 2>&1 | sed -n 's/^OpenSSH_\([0-9]*\)\.\([0-9]*\).*/\1 \2/p' | head -n 1)"
+if [ -z "$version" ]; then
+	echo "warning: sshd -V names no OpenSSH version; leaving where agents' sockets go as it is" >&2
+	exit 0
+fi
+level=$((${version% *} * 100 + ${version#* }))
+version="${version% *}.${version#* }"
+
+changed=
+if [ "$level" -ge 1006 ]; then
+	want="# From the system instance's 00-linux/092-sshd-agent (docs/containers.md,
+# \"Agents' sockets\"): forwarded agents' sockets in the user's runtime directory.
+AgentSocketPath user:/run/user/%U/ssh-agent"
+	if [ "$(cat "$dropin" 2>/dev/null)" != "$want" ]; then
+		tmp="$(mktemp "$dropin.XXXXXX")"
+		printf '%s\n' "$want" >"$tmp"
+		chmod 0600 "$tmp"
+		mv -f "$tmp" "$dropin"
+		if ! sshd -G >/dev/null; then
+			rm -f "$dropin"
+			echo "error: sshd refuses AgentSocketPath (sshd -G), so $dropin is removed again" >&2
+			exit 1
+		fi
+		changed=1
+		echo "notice: wrote $dropin, for sshd $version" >&2
+	else
+		echo "debug: $dropin is up to date" >&2
+	fi
+elif [ -e "$dropin" ]; then
+	rm -f "$dropin"
+	changed=1
+	echo "notice: removed $dropin, as sshd $version doesn't take AgentSocketPath" >&2
+fi
+
+if [ -n "$changed" ]; then
+	for unit in sshd.service ssh.service; do
+		if systemctl is-active --quiet "$unit" 2>/dev/null; then
+			systemctl reload "$unit"
+			echo "notice: reloaded $unit, for where agents' sockets go" >&2
+			break
+		fi
+	done
+fi

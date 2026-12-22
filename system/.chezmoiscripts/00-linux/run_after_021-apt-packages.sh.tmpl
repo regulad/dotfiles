@@ -1,5 +1,6 @@
 {{ template "posix-preamble-system.sh" . }}
 {{ template "apt-sources.sh" . }}
+{{ template "has-flatpak.sh" . }}
 # system-level binary dependencies for Debian/Ubuntu hosts (apt).
 # these are typically very stable applications that MUST be provided by a
 # package manager; they are not particularly version-sensitive and are all f(l)oss.
@@ -40,6 +41,7 @@ APT_PACKAGES=(
 	libdevmapper-dev  # needed by thin-provisioning-tools build
 	pciutils  # needed by llama.cpp
 	libcurl4-openssl-dev
+	libparted-dev  # as Fedora's parted-devel
 	## libolm is depreciated upstream but still needed to build the mautrix tools
 	libolm-dev
 	libsimdjson-dev
@@ -64,13 +66,6 @@ APT_PACKAGES=(
 {{- if not .useHeadless }}
 
 	# =+= DESKTOP
-	mpv
-	vlc
-	# Ships the goom/glspectrum/visual visualizers today, and is also the
-	# package where VLC's projectM plugin lives if Debian ever re-enables it
-	# (dropped when libprojectM 4 broke VLC's module). The vlcrc in
-	# dot_config/vlc points VLC at projectM regardless -- inert until then.
-	vlc-plugin-visualization
 	# The desktop portal's GTK backend, with xdg-desktop-portal itself: the
 	# Settings portal apps read light/dark from. WSL's runs as 00-linux/151
 	# sets it up.
@@ -101,7 +96,7 @@ APT_PACKAGES=(
 	erofs-utils
 	hfsprogs  # HFS+; hfsplus-tools on Fedora
 	mtools  # FAT images without mounting them
-	# bcachefs-tools: not published for Ubuntu 26.04; Fedora installs it
+	# no bcachefs-tools: see fedora-packages.toml
 
 	# =+= UTILS
 	systemd  # provides utils even when in docker
@@ -114,6 +109,7 @@ APT_PACKAGES=(
 	direnv
 	jq
 	socat
+	gawk  # as on Fedora, whose base lacks it
 	# The telnet client. The `telnet` package this list also used to carry is
 	# only a transitional dummy for it on resolute ("transitional dummy package
 	# for inetutils-telnet default switch").
@@ -208,9 +204,95 @@ if [ "$IS_WSL" -ne 1 ] && [ "$CONTAINERIZED" -ne 1 ]; then
 	esac
 fi
 
-{{- if and (not .useHeadless) (eq .chezmoi.arch "amd64") (eq .chezmoi.osRelease.id "ubuntu") }}
-# 022-obs-studio checks that the apt candidate meets the minimum version.
-enable_apt_source obs-studio
+# Tools that drive hardware, which only a machine of its own has (AGENTS.md):
+# fedora-packages.toml's native = true. hostapd is the access point daemon, and
+# ufiformat formats floppies in USB (UFI) drives.
+if [ "$IS_WSL" -ne 1 ] && [ "$CONTAINERIZED" -ne 1 ]; then
+	APT_PACKAGES+=(hostapd ufiformat)
+{{- if and (not .useHeadless) (eq .chezmoi.arch "amd64") }}
+	# wihotspot, from its author's PPA (.chezmoidata/apt-sources.toml). Its
+	# package enables create_ap.service and starts it at once: a hotspot with the
+	# package's default name and password. A preset keeps it disabled, as
+	# Fedora's presets do, until someone enables it.
+	install -d -m 0755 /etc/systemd/system-preset
+	cat >/etc/systemd/system-preset/00-dotfiles.preset <<-'PRESET'
+		# Written by chezmoi (00-linux/021-apt-packages): wihotspot's service
+		# would start a hotspot with its package's default password.
+		disable create_ap.service
+	PRESET
+	enable_apt_source linux-wifi-hotspot
+	case "$APT_UNPUBLISHED_SOURCES" in
+	*" linux-wifi-hotspot "*) ;;
+	*) APT_PACKAGES+=(linux-wifi-hotspot) ;;
+	esac
+{{- end }}
+fi
+
+{{- if not .useHeadless }}
+
+# mpv and VLC come from Flatpak where this host runs it
+# (00-linux/027-flatpak-packages, after which 028-retired-packages takes apt's
+# off), and from apt where it can't: WSL, and a container not set up for it, as
+# runs_flatpak (has-flatpak.sh) says, which unlike has_flatpak doesn't need
+# flatpak there yet.
+if runs_flatpak; then
+	APT_PACKAGES+=(flatpak)
+	# Flatpak support for the software store of each desktop installed: GNOME
+	# Software, which the GTK desktops use, and Plasma's Discover, which LXQt
+	# uses too.
+	has_package() {
+		[ "$(dpkg-query -W -f '${db:Status-Abbrev}' "$1" 2>/dev/null | cut -c 1-2)" = ii ]
+	}
+	for desktop in gnome-shell xfce4-session mate-session-manager budgie-desktop cinnamon-session; do
+		if has_package "$desktop"; then
+			APT_PACKAGES+=(gnome-software-plugin-flatpak)
+			break
+		fi
+	done
+	for desktop in plasma-workspace lxqt-session; do
+		if has_package "$desktop"; then
+			APT_PACKAGES+=(plasma-discover-backend-flatpak)
+			break
+		fi
+	done
+else
+	# vlc-plugin-visualization ships the goom/glspectrum/visual visualizers
+	# today, and is also the package where VLC's projectM plugin lives if Debian
+	# ever re-enables it (dropped when libprojectM 4 broke VLC's module). The
+	# vlcrc in dot_config/vlc points VLC at projectM regardless -- inert until
+	# then.
+	APT_PACKAGES+=(mpv vlc vlc-plugin-visualization)
+{{- if eq .chezmoi.arch "amd64" }}
+	# OBS is 022-obs-studio's, which takes apt's where it meets the minimum
+	# version: from the OBS project's PPA here (.chezmoidata/apt-sources.toml),
+	# as Ubuntu's archive is behind.
+	enable_apt_source obs-studio
+	# Bitwarden desktop, for its SSH agent, where Flathub's can't run
+	# (00-linux/027-flatpak-packages): upstream's deb, from regulad/jobs' mirror
+	# of its releases (.chezmoidata/apt-sources.toml), which is amd64 alone. Not
+	# in WSL, whose Windows host runs Bitwarden.
+	if [ "$IS_WSL" -ne 1 ]; then
+		enable_apt_source bitwarden-clients
+		APT_PACKAGES+=(bitwarden)
+	fi
+{{- end }}
+fi
+{{- end }}
+
+{{- if includeTemplate "claude-desktop-host" . }}
+
+# Claude Desktop, from Anthropic's own repository (.chezmoidata/apt-sources.toml),
+# with the QEMU stack its Cowork runs in, which the package recommends. The
+# package would add that repository again, in a list file of its own, unless it
+# is told not to before it is installed.
+claude_default='# Written by chezmoi: 00-linux/021-apt-packages keeps the repository.
+CLAUDE_DESKTOP_ADD_REPO="false"'
+if [ "$(cat /etc/default/claude-desktop 2>/dev/null)" != "$claude_default" ]; then
+	printf '%s\n' "$claude_default" >/etc/default/claude-desktop
+	echo "notice: wrote /etc/default/claude-desktop, so the package adds no repository of its own" >&2
+fi
+enable_apt_source claude-desktop
+APT_PACKAGES+=(claude-desktop)
 {{- end }}
 
 # JDK 11, the one LTS JDK Adoptium still supports that Ubuntu doesn't package,

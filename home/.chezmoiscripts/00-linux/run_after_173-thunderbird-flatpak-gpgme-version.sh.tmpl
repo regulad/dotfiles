@@ -1,4 +1,5 @@
 {{ template "posix-preamble.sh" . }}
+{{ template "has-flatpak.sh" . }}
 # Thunderbird's Flatpak loads libgpgme.so.11 by default when talking to an
 # external GnuPG install -- the GPGME 1.x soname. This runtime ships GPGME
 # 2.x as libgpgme.so.45 (confirmed via `ldconfig -p` inside `flatpak run
@@ -37,7 +38,7 @@
 # firefox policy script (which avoids re-prompting for sudo on every apply)
 # this is a plain run_after_: re-running is free, and re-checking picks up a
 # profile that did not exist on a previous apply.
-if ! command -v flatpak &>/dev/null; then
+if ! has_flatpak; then
 	exit 0
 fi
 

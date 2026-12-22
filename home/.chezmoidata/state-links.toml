@@ -1,0 +1,406 @@
+# The special cases of docs/containers.md's rule ("Writes at run time",
+# "Special cases"): where a tool writes, as it runs, to a path outside
+# ~/.local/state and ~/.cache, and has no setting of its own to move that
+# write, the path becomes a symlink into one of them. On every Linux host,
+# not only in containers, as Parker decided: the state/config split is
+# Linux's alone, in preparation for containers, which a read-only one is the
+# strictest of. macOS and Windows keep each tool's own path.
+#
+# Each entry:
+#   path    the tool's own path, relative to the home directory, which becomes
+#           a symlink to target. Absent where the tool takes a setting for its
+#           directory, which then names target, and only links are needed.
+#   target  where it really is, relative to the home directory: state in
+#           ~/.local/state, caches in ~/.cache.
+#   paths   several directories, in place of path: each becomes a symlink to
+#           one of its own name inside target, less the leading dot.
+#   gui     true for what only a desktop has, left out under useHeadless.
+#   kind    "dir" (the default) or "file".
+#   mode    the target directory's mode (default 0700).
+#   busy    a command that prints something while moving the path would
+#           break a running program; the move then stops the apply.
+#   stop    a command run before the move, to stop what holds the path.
+#   existing  true for a path a program uses only because it is there: a host
+#           that has it gets the symlink, and one that hasn't doesn't.
+#   dirs    directories to make inside the target.
+#   links   files or directories inside the target, each a symlink to a
+#           managed copy elsewhere (relative to the home directory), for the
+#           configuration a tool reads from beside its state.
+#   carry   files or directories inside the target, each moved there once
+#           from where a host kept it before (relative to the home
+#           directory), where there's nothing in its place yet.
+#   seed    files inside the target that a tool writes, each copied there
+#           from a managed starting point (relative to the home directory)
+#           where there is none, as in a fresh container's state.
+#
+# .chezmoitemplates/state-links.sh, run before the files by
+# 00-linux/005-state-links, moves what a host has at path to target, carries
+# what carry names, and makes target, its dirs, its links and the symlink at
+# path. The symlinks are the script's, not chezmoi's entries: chezmoi can't
+# hold a symlink and a directory for one path, and macOS and Windows keep
+# these as directories.
+# dot_config/user-tmpfiles.d/state-links.conf.tmpl makes the targets, dirs
+# and links again as the user's manager starts, where a mount hides them.
+
+[[stateLinks]]
+# Rootless Podman's storage: images and containers, data by XDG's reading,
+# kept with state as rootful Podman keeps its in /var/lib/containers, the
+# system's state directory (Parker's decision). Podman keeps the path it is
+# configured with, the symlink's, so its database finds its storage.
+path = ".local/share/containers"
+target = ".local/state/containers"
+busy = "podman ps --quiet"
+stop = "systemctl --user stop podman.socket podman.service"
+
+[[stateLinks]]
+# WakaTime: wakatime-cli's internal configuration and offline queue, its log,
+# and the CLI binary editor plugins download, which WAKATIME_HOME would move
+# only together with ~/.wakatime.cfg, its configuration, which stays.
+path = ".wakatime"
+target = ".local/state/wakatime"
+
+[[stateLinks]]
+# GnuPG's home: keyrings, the trust database, lock files, random_seed, and on
+# a Mac gpg-agent's sockets. The default home's path stays, so the agent's
+# systemd sockets, which serve the default home alone, keep working. Its
+# configuration is managed in ~/.config/gnupg and linked in. macOS keeps
+# ~/.gnupg, and Windows too, where AppData/Roaming/gnupg points at it.
+path = ".gnupg"
+target = ".local/state/gnupg"
+[stateLinks.links]
+"gpg.conf" = ".config/gnupg/gpg.conf"
+"gpg-agent.conf" = ".config/gnupg/gpg-agent.conf"
+"dirmngr.conf" = ".config/gnupg/dirmngr.conf"
+
+[[stateLinks]]
+# IPython's directory, IPYTHONDIR (.commonprofile): each profile's history
+# database, logs, security and pid files, and the session logs
+# ipython_config.py writes to logs/. IPython falls back to a temporary
+# directory, and drops the profiles with it, where its directory isn't
+# writable. No symlink: ~/.ipython stays the profiles' managed copy, on macOS
+# and Windows IPython's own directory, and their configuration and startup
+# files are linked in from it; a host's histories and logs there move once.
+target = ".local/state/ipython"
+mode = "0755"
+dirs = ["logs", "profile_default", "profile_sympy"]
+[stateLinks.links]
+"profile_default/ipython_config.py" = ".ipython/profile_default/ipython_config.py"
+"profile_default/ipython_kernel_config.py" = ".ipython/profile_default/ipython_kernel_config.py"
+"profile_default/startup" = ".ipython/profile_default/startup"
+"profile_sympy/ipython_config.py" = ".ipython/profile_sympy/ipython_config.py"
+"profile_sympy/ipython_kernel_config.py" = ".ipython/profile_sympy/ipython_kernel_config.py"
+"profile_sympy/startup" = ".ipython/profile_sympy/startup"
+[stateLinks.carry]
+"profile_default/history.sqlite" = ".ipython/profile_default/history.sqlite"
+"profile_sympy/history.sqlite" = ".ipython/profile_sympy/history.sqlite"
+"logs" = ".ipython/logs"
+
+[[stateLinks]]
+# Claude Code's home: sessions, transcripts, history, caches, credentials,
+# plugins and CLAUDE.md, which its own CLAUDE_CONFIG_DIR (.commonprofile)
+# moves only with its configuration, which dotfiles manages in
+# ~/.config/claude-code and links in. CLAUDE_CONFIG_DIR is set too, as it is
+# what moves .claude.json, which Claude Code rewrites by renaming a temporary
+# file beside it, into the target; a host's moves once, and dotfiles' slice of
+# it (.chezmoitemplates/claude-code-config.json) seeds a fresh one. The
+# symlink keeps ~/.claude for what doesn't read CLAUDE_CONFIG_DIR, the
+# Syncthing folder (docs/syncthing.md) and the hooks' commands among them.
+# macOS and Windows keep ~/.claude and ~/.claude.json.
+path = ".claude"
+target = ".local/state/claude"
+[stateLinks.links]
+"settings.json" = ".config/claude-code/settings.json"
+"notify-hook.sh" = ".config/claude-code/notify-hook.sh"
+"shell-hook.sh" = ".config/claude-code/shell-hook.sh"
+"statusline-command.sh" = ".config/claude-code/statusline-command.sh"
+".stignore" = ".config/claude-code/stignore"
+[stateLinks.carry]
+".claude.json" = ".claude.json"
+[stateLinks.seed]
+".claude.json" = ".config/claude-code/claude.json"
+
+[[stateLinks]]
+# Flatpak's per-app directories, ~/.var/app/<id>: each app's configuration,
+# data, cache and state. Flatpak names them to the app as its
+# XDG_CONFIG_HOME, XDG_DATA_HOME, XDG_CACHE_HOME and XDG_STATE_HOME, and sets
+# them after any override of the app's environment (flatpak-context.c), so no
+# setting moves them. It follows a symlinked ~/.var, ~/.var/app or app
+# directory, and from 1.18.1 refuses to start an app whose config, data,
+# cache or .local/state is a symlink out of its directory: so ~/.var moves
+# whole, as Parker decided, and the apps' caches with it, into state. Nothing
+# but Flatpak uses ~/.var. dotfiles manages its files in it, Vencord's
+# settings, at the target. A running app keeps working across the move, as
+# its sandbox has the directory bound, not the path, and Bitwarden's SSH
+# agent socket moves with it.
+path = ".var"
+target = ".local/state/var"
+gui = true
+
+[[stateLinks]]
+# ~/.local/share/flatpak, whole, as Parker decided: Flatpak's user
+# installation, Discord's among it, which installs and updates write, a
+# desktop's background ones and vencord-discord-inject's stub included; and in
+# it db, the portals' permission store, which xdg-permission-store and the
+# document portal write as any app, Flatpak's or not, uses the portals.
+# FLATPAK_USER_DIR would move the installation only for what has it set, and
+# the portals don't read it.
+path = ".local/share/flatpak"
+target = ".local/state/flatpak"
+# As Flatpak makes it.
+mode = "0755"
+gui = true
+
+[[stateLinks]]
+# Claude Desktop's data directory (00-linux/021 and 050 install the app): its
+# claude_desktop_config.json, which dotfiles merges into at the target, beside
+# its sign-in, sessions, logs and Chromium state and caches. It has no setting
+# for the place.
+path = ".config/Claude"
+target = ".local/state/claude-desktop"
+gui = true
+
+[[stateLinks]]
+# Bitwarden desktop's data directory, where Bitwarden is upstream's package
+# (00-linux/020 and 021) and not the Flatpak, whose is under ~/.var: its vault
+# cache, settings, logs and Chromium state. BITWARDEN_APPDATA_DIR would move it,
+# but only for a launch that carries it, as with VS Code's below.
+path = ".config/Bitwarden"
+target = ".local/state/bitwarden"
+gui = true
+
+[[stateLinks]]
+# Visual Studio Code's data directory: settings.json, which it edits itself,
+# and which dotfiles merges into at the target, beside its state, logs and
+# Chromium caches, which it has no setting of their own for. VSCODE_APPDATA
+# or --user-data-dir would move it, but only for a launch that carries them:
+# one that doesn't, from a desktop file, a URL handler or another program,
+# opens a second VS Code with an empty profile.
+path = ".config/Code"
+target = ".local/state/Code"
+gui = true
+
+[[stateLinks]]
+# VS Code's extensions, which it updates as it runs, and argv.json. Only an
+# environment variable (VSCODE_EXTENSIONS) or a flag moves the extensions,
+# with the same catch, and nothing argv.json. 160-install-vscode-ext installs
+# the extensions here, so a container with VS Code, which no image of
+# dotfiles' has, would start without them.
+path = ".vscode"
+target = ".local/state/vscode"
+gui = true
+
+[[stateLinks]]
+# The state database VS Code shares with its Agents window (VS Code 1.118 on),
+# which only a flag moves.
+path = ".vscode-shared"
+target = ".local/state/vscode-shared"
+gui = true
+
+[[stateLinks]]
+# The logs and sessions of the Copilot agent VS Code carries, which it writes
+# as VS Code starts, whether or not Copilot is used or its command installed.
+path = ".copilot"
+target = ".local/state/copilot"
+gui = true
+
+[[stateLinks]]
+# VS Code's server, which Remote - SSH and WSL install and run on the host
+# they connect to, with its extensions, logs and state.
+path = ".vscode-server"
+target = ".local/state/vscode-server"
+
+[[stateLinks]]
+# OBS Studio's configuration directory, where OBS is a package and not the
+# Flatpak, whose is under ~/.var: profiles, scenes, logs, crashes, its
+# plugins' own files, and global.ini and user.ini, which it rewrites as it
+# runs. Only XDG_CONFIG_HOME moves all of it. dotfiles' scripts are in
+# ~/.local/share/obs-studio/scripts, each linked in by itself, so that a
+# host's own scripts stay beside them, and Python writes no __pycache__
+# beside the managed ones.
+path = ".config/obs-studio"
+target = ".local/state/obs-studio"
+gui = true
+[stateLinks.links]
+"scripts/chronotv-relay-tiles.py" = ".local/share/obs-studio/scripts/chronotv-relay-tiles.py"
+
+[[stateLinks]]
+# VLC's configuration directory, where VLC is a package: its interface's state
+# (vlc-qt-interface.conf), written at every exit, beside vlcrc, which dotfiles
+# manages at the target, read-only, so that VLC doesn't save over it. Only
+# --config, given at every launch, would move vlcrc, and nothing the rest.
+# The Flatpak's sandbox links the same vlcrc (00-linux/091).
+path = ".config/vlc"
+target = ".local/state/vlc/config"
+gui = true
+
+[[stateLinks]]
+# VLC's media library (ml.xspf), written at every exit, with no setting.
+path = ".local/share/vlc"
+target = ".local/state/vlc/data"
+gui = true
+
+[[stateLinks]]
+# Google Chrome's profiles, locks and native-messaging manifests, dotfiles'
+# manifest for Mailvelope among them, at the target. CHROME_CONFIG_HOME would
+# move them too, but Chrome keeps its cache in ~/.cache only while its
+# profile's path is under ~/.config, which the symlink's is.
+path = ".config/google-chrome"
+target = ".local/state/google-chrome"
+gui = true
+
+[[stateLinks]]
+# NSS's certificate database, which Chrome, and VS Code's Chromium, write, and
+# 141-client-cert imports into; it has no setting. Chromium takes
+# ~/.pki/nssdb only where it is there, and $XDG_DATA_HOME/pki/nssdb otherwise,
+# so nssdb is made here, and one a host has there moves to it.
+path = ".pki"
+target = ".local/state/pki"
+dirs = ["nssdb"]
+[stateLinks.carry]
+"nssdb" = ".local/share/pki/nssdb"
+
+[[stateLinks]]
+# Firefox's profiles, from Firefox 147 on: $XDG_CONFIG_HOME/mozilla, with no
+# documented setting. Its cache is in ~/.cache already.
+path = ".config/mozilla"
+target = ".local/state/mozilla"
+gui = true
+
+[[stateLinks]]
+# Firefox's profiles before that, which it goes on using where ~/.mozilla is
+# there, in place of any in ~/.config/mozilla: so only where a host has one.
+path = ".mozilla"
+target = ".local/state/mozilla-legacy"
+gui = true
+existing = true
+
+[[stateLinks]]
+# dconf's database, where GNOME and GTK programs keep their settings. A
+# DCONF_PROFILE names databases only inside $XDG_CONFIG_HOME/dconf, and dconf
+# replaces the file by renaming a new one over it, so the directory is what is
+# linked.
+path = ".config/dconf"
+target = ".local/state/dconf"
+gui = true
+
+[[stateLinks]]
+# GNOME's directories and its services', which each writes in as a session
+# starts or as it is used, under $XDG_CONFIG_HOME and $XDG_DATA_HOME, with no
+# settings of their own: the portals' autostart entries, Evolution Data
+# Server, GNOME Online Accounts, GSConnect, GTK's bookmarks, IBus and its
+# engines, PulseAudio's cookie, the launchers programs install, GNOME Shell's
+# extensions and state, GVfs, color profiles, the secret service's keyrings
+# (GNOME Keyring's, and oo7's), Files, alert sounds, and Bluefin's own setup
+# (ublue). Found by running Bluefin's image (GNOME 51.2) and using its
+# desktop, but for GNOME Remote Desktop's and the portals' launchers
+# (xdg-desktop-portal), which nothing there set up.
+#
+# What stays:
+# - the files GNOME keeps in ~/.config and ~/.local/share themselves,
+#   mimeapps.list, monitors.xml, user-dirs.dirs, recently-used.xbel and two
+#   empty markers. GLib saves most of them by renaming a new file over the
+#   old, which would replace a symlink.
+# - ~/.local/share/Trash, which holds a person's files: behind a symlink,
+#   GVfs still takes files into it, but lists none and restores none.
+target = ".local/state/desktop"
+gui = true
+paths = [
+  ".config/autostart",
+  ".config/evolution",
+  ".config/goa-1.0",
+  ".config/gsconnect",
+  ".config/gtk-3.0",
+  ".config/ibus",
+  ".config/mozc",
+  ".config/nautilus",
+  ".config/pulse",
+  ".local/share/applications",
+  ".local/share/evolution",
+  ".local/share/gnome-remote-desktop",
+  ".local/share/gnome-settings-daemon",
+  ".local/share/gnome-shell",
+  ".local/share/gvfs-metadata",
+  ".local/share/ibus-typing-booster",
+  ".local/share/icc",
+  ".local/share/keyrings",
+  ".local/share/nautilus",
+  ".local/share/sounds",
+  ".local/share/ublue",
+  ".local/share/xdg-desktop-portal",
+]
+
+[[stateLinks]]
+# The user manager's record of when each persistent timer last ran, which it
+# keeps in $XDG_DATA_HOME, with no setting.
+path = ".local/share/systemd/timers"
+target = ".local/state/systemd/timers"
+
+[[stateLinks]]
+# gh's configuration, config.yml and hosts.yml, which gh writes as it runs
+# (`gh auth login`, `gh auth refresh`, `gh config set`) and dotfiles doesn't
+# manage. GH_CONFIG_DIR (.commonprofile) moves it into gh's own state
+# directory, beside the state.yml gh keeps there, so the files need only
+# carrying, once, from ~/.config/gh. hosts.yml holds gh's token where there is
+# no keyring, as in a container. macOS keeps ~/.config/gh, and Windows
+# %AppData%\GitHub CLI.
+target = ".local/state/gh"
+[stateLinks.carry]
+"config.yml" = ".config/gh/config.yml"
+"hosts.yml" = ".config/gh/hosts.yml"
+
+[[stateLinks]]
+# Codex's home: its sessions, history, SQLite databases, logs, plugins and
+# scratch, which CODEX_HOME would move only with config.toml, which Codex
+# writes too (projects' trust levels) and dotfiles merges into
+# (.chezmoitemplates/codex-config.toml, from ~/.config/codex), linked in.
+# macOS and Windows keep ~/.codex.
+path = ".codex"
+target = ".local/state/codex"
+[stateLinks.links]
+"config.toml" = ".config/codex/config.toml"
+
+[[stateLinks]]
+# direnv's approvals (`direnv allow` and `direnv deny`), which it keeps in
+# $XDG_DATA_HOME/direnv with no setting of its own; they are state, like a
+# trust database.
+path = ".local/share/direnv"
+target = ".local/state/direnv"
+
+[[stateLinks]]
+# Codebook's dictionaries, which it downloads, and the metadata it rewrites
+# at every start: a cache, which Codebook keeps in $XDG_DATA_HOME/codebook/
+# cache with no setting of its own (crates/codebook-config/src/helpers.rs,
+# unix_cache_dir, at v0.4.1).
+path = ".local/share/codebook/cache"
+target = ".cache/codebook"
+mode = "0755"
+
+[[stateLinks]]
+# Cargo's registry index and crate sources, and its git checkouts, which a
+# build fetches: caches, which cargo keeps in CARGO_HOME with its binaries
+# and configuration, with no XDG split (rust-lang/cargo#1734).
+path = ".cargo/registry"
+target = ".cache/cargo/registry"
+mode = "0755"
+
+[[stateLinks]]
+path = ".cargo/git"
+target = ".cache/cargo/git"
+mode = "0755"
+
+[[stateLinks]]
+# Cargo's package cache locks and its last-use database (SQLite), which it
+# writes in CARGO_HOME itself around every fetch.
+path = ".cargo/.package-cache"
+target = ".cache/cargo/.package-cache"
+kind = "file"
+
+[[stateLinks]]
+path = ".cargo/.package-cache-mutate"
+target = ".cache/cargo/.package-cache-mutate"
+kind = "file"
+
+[[stateLinks]]
+path = ".cargo/.global-cache"
+target = ".cache/cargo/.global-cache"
+kind = "file"

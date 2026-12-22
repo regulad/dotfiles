@@ -18,12 +18,12 @@ fi
 #   cloudflare  https://github.com/cloudflare/skills#codex
 #   onesignal   https://github.com/OneSignal/onesignal-agent-plugin#install-in-codex
 #   googlechrome https://github.com/GoogleChrome/modern-web-guidance
-# and the others claude-plugins.sh takes from their makers, under the names
+# and the others claude-plugins.toml takes from their makers, under the names
 # their Codex manifests give: MicrosoftDocs' is microsoftdocs-local there.
 # trailofbits has no Codex manifest; Codex reads its Claude one, as its README
 # says. chrome-devtools-plugins is left out: its plugin's server runs npx with
 # --prefix ${CLAUDE_PLUGIN_DATA}, which only Claude Code fills in, so Codex has
-# the server itself in dot_codex/modify_private_config.toml instead. So has
+# the server itself in codex-config.toml instead. So has
 # Firefox's: mozilla/firefox-mcp has no Codex marketplace.
 MARKETPLACES=(
 	"wakatime|wakatime/codex-cli-wakatime"
@@ -44,30 +44,30 @@ MARKETPLACES=(
 #
 # onesignal comes from OneSignal's marketplace, the curated one having no copy.
 # Its MCP server takes OAuth only and is left signed out, as in Claude Code
-# (claude-plugins.sh); OneSignal's README says `codex mcp login onesignal`
+# (claude-plugins.toml); OneSignal's README says `codex mcp login onesignal`
 # fails against it for now, so in Codex the plugin is its skills.
 #
 # modern-web-guidance comes from Google Chrome's marketplace, the curated one
-# having no copy. It is skills only, as in Claude Code (claude-plugins.sh).
+# having no copy. It is skills only, as in Claude Code (claude-plugins.toml).
 # Its marketplace entry's authPolicy is ON_INSTALL too, like the curated
 # supabase plugin's below, but with no ChatGPT app behind it there is nothing
 # to sign in to, and Codex offers its skills straight after `plugin add`.
 #
-# The Trail of Bits plugins are claude-plugins.sh's, less insecure-defaults,
+# The Trail of Bits plugins are claude-plugins.toml's, less insecure-defaults,
 # which is only a slash command, and Codex takes no commands from a Claude
 # plugin. Codex gets astral's skills but not its language server.
 #
 # The curated supabase plugin is left out: its authPolicy is ON_INSTALL, so
 # Codex withholds its skills until its ChatGPT app is signed in to, on every
 # machine. Supabase's server is configured directly with the Bitwarden token
-# in dot_codex/modify_private_config.toml instead.
+# in codex-config.toml instead.
 #
 # Figma's is left out too. The curated figma plugin is a ChatGPT app with the
 # same ON_INSTALL authPolicy. Figma's server takes OAuth only, and
 # `codex mcp login figma` fails against it on Windows
 # (https://github.com/openai/codex/issues/58160), so a direct entry would have
 # no way to sign in either. Claude Code has it from its plugin
-# (claude-plugins.sh).
+# (.chezmoidata/claude-plugins.toml).
 PLUGINS=(
 	"codex-cli-wakatime|wakatime"
 	"cloudflare|cloudflare"

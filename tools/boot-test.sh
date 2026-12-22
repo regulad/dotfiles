@@ -8,9 +8,10 @@
 #
 # user is the image's (the Dockerfiles' USERNAME build argument). The image
 # has to be pulled already. It boots the image four times: A and B as is,
-# each with its own volumes for the host keys and the machine ID; A again
-# after a restart and after being recreated on its volumes; and C read-only,
-# with the mounts that takes (read_only_args below). In each:
+# each with a volume of its own on /var/lib, which keeps the host keys and the
+# machine ID; A again after a restart and after being recreated on its
+# volume; and C read-only, where only the directories a container may write
+# to are writable, each empty (read_only_args below). In each:
 #  - systemd: `is-system-running` reaches `running`, with no failed unit;
 #  - sshd: sshd-hostkeys.service made the host keys in /var/lib/sshd, sshd
 #    (Fedora's sshd.service, Ubuntu's ssh.socket) is up, and a key login as
@@ -22,6 +23,12 @@
 #  - ssh's known_hosts: a host key the user accepts lands in
 #    ~/.local/state/ssh/known_hosts;
 #  - the machine ID: 32 hex digits.
+# A and C also get a session's worth of use (exercise below): the image's
+# shells, editors, REPLs and agents, run as the user. Then A's writes are
+# audited: `podman diff` lists every path its container wrote, and each one
+# outside the directories a container may write to (writable_dirs below,
+# docs/containers.md) is an error. In C, each `Read-only file system` in what
+# the session printed or the journal holds is one.
 # Across them: the image carries no host key and no machine ID; A and B have
 # different ones; A keeps both across a restart and a recreation, and its
 # keys aren't made again.
@@ -50,8 +57,8 @@ pass() { say "ok: $*"; }
 # shellcheck disable=SC2329 # run by the EXIT trap
 cleanup() {
 	podman rm -f -t 0 "$tag-a" "$tag-b" "$tag-c" >/dev/null 2>&1
-	podman volume rm -f "$tag-a-sshd" "$tag-a-mid" "$tag-b-sshd" "$tag-b-mid" \
-		"$tag-c-sshd" "$tag-c-mid" >/dev/null 2>&1
+	podman volume rm -f "$tag-a-var-lib" "$tag-b-var-lib" >/dev/null 2>&1
+	[ -z "${SSH_AGENT_PID:-}" ] || ssh-agent -k >/dev/null 2>&1
 	rm -rf "$work"
 }
 trap cleanup EXIT
@@ -62,22 +69,52 @@ trap cleanup EXIT
 # can't take another.
 ssh-keygen -q -t ed25519 -N '' -C boot-test -f "$work/key"
 install -m 0644 "$work/key.pub" "$work/authorized_keys"
+# An agent of the test's own, holding that key, for the agent forwarding
+# check (check_container).
+eval "$(ssh-agent -s -a "$work/agent.sock")" >/dev/null
+ssh-add -q "$work/key" 2>/dev/null || fail "the test's key couldn't be added to its agent"
 
 uid=$(podman run --rm --entrypoint id "$image" -u "$user" 2>/dev/null)
 gid=$(podman run --rm --entrypoint id "$image" -g "$user" 2>/dev/null)
 [ -n "$uid" ] && [ -n "$gid" ] || fail "$user is not in $image"
 
-# The read-only run, as aboriginal's: podman's --read-only adds tmpfs on /tmp,
-# /run and /var/tmp, and its systemd mode the rest of what systemd needs. On
-# top of that:
-#  - /var/lib/systemd, where logind keeps its state (and with it the user's
-#    manager, which an SSH login starts), a tmpfs;
-#  - /var/lib/sshd and /var/lib/machine-id, the volumes any container takes;
-#  - ~/.local/state and ~/.cache, the user's writable state and caches, which
-#    aboriginal binds from the host: here directories of the test's, empty
-#    and the user's, which hide the image's as aboriginal's do. So the user's
-#    manager makes ~/.local/state/ssh again (user-tmpfiles.d/ssh.conf), for
-#    ssh's known_hosts, and Syncthing starts with no state;
+# Where a container may write as it runs (docs/containers.md), each on a
+# volume or a tmpfs; everything else is the image's, and read-only. /dev is
+# the runtime's. Under the Homebrew prefix, the same directories again.
+brew_prefix=/home/linuxbrew/.linuxbrew
+writable_dirs=(
+	"$home/.local/state" "$home/.cache"
+	/var/lib /var/cache /var/log
+	/tmp /var/tmp /run
+	/dev
+)
+for d in /var/lib /var/cache /var/log /tmp /var/tmp /run; do
+	writable_dirs+=("$brew_prefix$d")
+done
+# The files the runtime itself mounts in every container, which podman diff
+# lists as written.
+runtime_files=(/etc/hostname /etc/hosts /etc/resolv.conf)
+
+# The read-only run: only writable_dirs can be written, and each but /var/lib
+# is empty as the container starts, which is the hardest case: a fresh tmpfs,
+# or a new volume or bind mount that hides the image's directory, as
+# aboriginal binds ~/.local/state and ~/.cache from the host. So the image's
+# own copy of them isn't there to be read, and whatever a service or a tool
+# needs in them has to be made again, as the user's manager's tmpfiles make
+# ~/.local/state/ssh (user-tmpfiles.d/ssh.conf). /var/lib starts with the
+# image's copy, for the machine ID's empty file, which PID 1 opens before
+# anything could make it, and which it doesn't make behind the symlink
+# (docs/containers.md); the host keys' directory in it is made anyway, by
+# sshd-hostkeys.service's StateDirectory=, where a volume hides it.
+#  - podman's --read-only adds tmpfs on /tmp, /run and /var/tmp, and its
+#    systemd mode the rest of what systemd needs; /dev/shm is a tmpfs of its
+#    own;
+#  - /var/lib: a tmpfs, which copies the image's directory up, as podman's
+#    do by default;
+#  - /var/cache and /var/log: tmpfs that copy nothing up from the image
+#    (notmpcopyup), as Docker's don't;
+#  - ~/.local/state and ~/.cache: directories of the test's, empty and the
+#    user's, bound over the image's;
 #  - brew's var/log, where the units `brew services` writes (LanguageTool's)
 #    append their logs: a tmpfs anyone may write to, sticky as /tmp is.
 # Not tmpfs of the user's: podman's --tmpfs refuses uid= and gid=
@@ -88,14 +125,15 @@ if ! install -d -m 0755 -o "$uid" -g "$gid" "$work/state" \
 	|| ! install -d -m 0700 -o "$uid" -g "$gid" "$work/cache"; then
 	fail "the directories C binds couldn't be made for $user"
 fi
+# shellcheck disable=SC2054 # the commas are --mount's own
 read_only_args=(
 	--read-only
-	--tmpfs /var/lib/systemd
-	-v "$tag-c-sshd:/var/lib/sshd"
-	-v "$tag-c-mid:/var/lib/machine-id"
+	--mount type=tmpfs,destination=/var/lib,tmpfs-mode=0755,tmpcopyup
+	--mount type=tmpfs,destination=/var/cache,tmpfs-mode=0755,notmpcopyup
+	--mount type=tmpfs,destination=/var/log,tmpfs-mode=0755,notmpcopyup
 	-v "$work/state:$home/.local/state"
 	-v "$work/cache:$home/.cache"
-	--tmpfs /home/linuxbrew/.linuxbrew/var/log:mode=1777
+	--tmpfs "$brew_prefix/var/log:mode=1777"
 )
 
 boot() { # name port podman-run-args...
@@ -112,6 +150,86 @@ ssh_user() { # port command...
 	ssh -F /dev/null -i "$work/key" -p "$port" -o BatchMode=yes -o ConnectTimeout=20 \
 		-o StrictHostKeyChecking=accept-new -o "UserKnownHostsFile=$work/known_hosts" \
 		"$user@127.0.0.1" "$@"
+}
+
+# As ssh_user, with the test's agent forwarded; SSH_FLAGS, if set, are more
+# options for ssh (as -v), which can't follow the destination.
+ssh_agent_user() { # port command...
+	local port=$1
+	shift
+	# shellcheck disable=SC2086 # SSH_FLAGS is a list of options
+	ssh -A ${SSH_FLAGS:-} -F /dev/null -i "$work/key" -p "$port" -o BatchMode=yes -o ConnectTimeout=20 \
+		-o "UserKnownHostsFile=$work/known_hosts" "$user@127.0.0.1" "$@"
+}
+
+# As ssh_user, with a terminal: what's on standard input reaches the remote
+# side as typing.
+ssh_tty() { # port [command]
+	local port=$1
+	shift
+	TERM=xterm-256color timeout 300 ssh -tt -F /dev/null -i "$work/key" -p "$port" -o BatchMode=yes \
+		-o ConnectTimeout=20 -o "UserKnownHostsFile=$work/known_hosts" "$user@127.0.0.1" "$@"
+}
+
+# A session's worth of use, run as the user, so that what the image's tools
+# write as they run is written while the test watches: an interactive login
+# over SSH, then the REPLs and editors, each in an interactive login shell of
+# its own on a terminal, given its way out as typing; then the agents, each
+# of whose first requests fails without credentials once it has started.
+# Every command has a time limit. Prints what the session printed, for C's
+# check; whether each command worked is not this test's business.
+exercise() { # port
+	local port=$1
+	ssh_tty "$port" <<'EOF'
+cd /tmp
+git --version
+go version
+gpg --list-keys
+tmux -V
+nvim --headless '+lua vim.defer_fn(function() vim.cmd("qa!") end, 5000)'
+exit
+EOF
+	ssh_tty "$port" "zsh -lic 'python3 -q'" <<<'exit()'
+	ssh_tty "$port" "zsh -lic node" <<<'.exit'
+	ssh_tty "$port" "zsh -lic 'less /etc/os-release'" <<<'q'
+	ssh_tty "$port" "zsh -lic \"vim -c 'sleep 5' -c 'qa!'\"" </dev/null
+	ssh_tty "$port" "zsh -lic \"bash -i -c 'history -s exercise; history -w'\"" </dev/null
+	# shellcheck disable=SC2016 # expanded by the remote shell
+	ssh_user "$port" 'zsh -lc '\''
+		cd /tmp
+		timeout 60 claude -p "Reply with ok." </dev/null
+		timeout 60 codex exec --skip-git-repo-check "Reply with ok." </dev/null
+		timeout 120 ansible localhost -c local -m ping </dev/null 2>&1 | cat
+		timeout 120 podman info >/dev/null
+		timeout 60 gh auth status
+		timeout 60 gh config set prompt disabled
+		timeout 300 chezmoi status
+	'\''' 2>&1
+}
+
+# The paths podman diff lists for a container that lie outside writable_dirs:
+# added, changed or deleted. A directory on the way to one of writable_dirs
+# (/, /home, ~, ~/.local, /var, ...) shows as changed whenever something under
+# it does, so it is passed over; so are runtime_files.
+writes_outside() { # name
+	local name=$1 type path d ok
+	podman diff "$name" 2>/dev/null | while read -r type path; do
+		ok=
+		for d in "${writable_dirs[@]}"; do
+			if [ "$path" = "$d" ] || [[ $path == "$d"/* ]]; then
+				ok=1
+				break
+			fi
+			if [ "$type" = C ] && { [ "$path" = / ] || [[ $d == "$path"/* ]]; }; then
+				ok=1
+				break
+			fi
+		done
+		for d in "${runtime_files[@]}"; do
+			[ "$path" = "$d" ] && ok=1
+		done
+		[ -n "$ok" ] || printf '%s %s\n' "$type" "$path"
+	done
 }
 
 journal_of_failed() { # name
@@ -200,6 +318,18 @@ check_container() { # name port label
 	else
 		pass "$label: a login without a key is refused"
 	fi
+	# Agent forwarding: sshd's socket for the agent goes to ssh-agent/ in the
+	# user's runtime directory, as the home may be read-only
+	# (docs/containers.md, "Special cases"), and the session's ssh-add reaches
+	# the test's agent through it.
+	# shellcheck disable=SC2016 # expanded by the remote shell
+	out=$(ssh_agent_user "$port" 'echo "$SSH_AUTH_SOCK"; ssh-add -l' 2>/dev/null)
+	if printf '%s\n' "$out" | grep -q 'boot-test'; then
+		pass "$label: the forwarded agent answers, at $(printf '%s\n' "$out" | grep '^/' | tail -n 1)"
+	else
+		fail "$label: the forwarded agent doesn't answer in a session: $(printf '%s\n' "$out" | tail -n 2 | tr '\n' ' ')"
+		SSH_FLAGS=-v ssh_agent_user "$port" true 2>&1 | grep -i 'agent' | tail -n 5
+	fi
 	state=$(ssh_user "$port" 'timeout 120 systemctl --user is-system-running --wait' 2>/dev/null | tail -n 1)
 	if [ "$state" = running ]; then
 		pass "$label: $user's systemd --user manager is running, with no failed unit"
@@ -259,12 +389,24 @@ else
 fi
 endgroup
 
-boot "$tag-a" 2221 -v "$tag-a-sshd:/var/lib/sshd" -v "$tag-a-mid:/var/lib/machine-id"
+boot "$tag-a" 2221 -v "$tag-a-var-lib:/var/lib"
 check_container "$tag-a" 2221 "A"
 id_a=$(machine_id "$tag-a")
 keys_a=$(host_keys "$tag-a")
+group "A: writes outside the writable directories"
+exercise 2221 >"$work/exercise-a.txt" 2>&1
+out=$(writes_outside "$tag-a")
+if [ -z "$out" ]; then
+	pass "A wrote nothing outside ${writable_dirs[*]}"
+else
+	fail "A wrote $(printf '%s\n' "$out" | wc -l) path(s) outside the directories a container may write to (docs/containers.md):"
+	printf '%s\n' "$out" | head -n 300
+	say "--- the end of what A's session printed"
+	tr -d '\r' <"$work/exercise-a.txt" | tail -n 150
+fi
+endgroup
 
-boot "$tag-b" 2222 -v "$tag-b-sshd:/var/lib/sshd" -v "$tag-b-mid:/var/lib/machine-id"
+boot "$tag-b" 2222 -v "$tag-b-var-lib:/var/lib"
 check_container "$tag-b" 2222 "B"
 group "A and B"
 if [ -n "$id_a" ] && [ "$id_a" != "$(machine_id "$tag-b")" ]; then
@@ -294,7 +436,7 @@ endgroup
 group "A recreated on its volumes"
 podman rm -f -t 30 "$tag-a" >/dev/null
 endgroup
-boot "$tag-a" 2221 -v "$tag-a-sshd:/var/lib/sshd" -v "$tag-a-mid:/var/lib/machine-id"
+boot "$tag-a" 2221 -v "$tag-a-var-lib:/var/lib"
 check_container "$tag-a" 2221 "A recreated"
 group "A recreated: kept"
 if [ "$(machine_id "$tag-a")" = "$id_a" ]; then pass "A's volume kept its machine ID"; else fail "A's machine ID changed when it was recreated on its volume"; fi
@@ -316,6 +458,23 @@ else
 fi
 endgroup
 check_container "$tag-c" 2223 "C (read-only)"
+group "C: writes the read-only file system refused"
+exercise 2223 >"$work/exercise-c.txt" 2>&1
+# What the session printed, then the journal, every unit's and the user's.
+out=$( {
+	grep -a 'Read-only file system' "$work/exercise-c.txt"
+	podman exec "$tag-c" journalctl -b --no-pager -o short --grep 'Read-only file system' 2>/dev/null \
+		| grep -v '^-- No entries --$'
+} | tr -d '\r' | sort -u)
+if [ -z "$out" ]; then
+	pass "C: nothing the session ran, and no unit, met a read-only file system"
+else
+	fail "C: $(printf '%s\n' "$out" | wc -l) line(s) name a read-only file system:"
+	printf '%s\n' "$out" | head -n 200
+	say "--- the end of what C's session printed"
+	tr -d '\r' <"$work/exercise-c.txt" | tail -n 150
+fi
+endgroup
 
 group "result"
 if [ "$failures" -eq 0 ]; then

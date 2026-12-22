@@ -1,0 +1,54 @@
+{{ template "posix-preamble.sh" . }}
+{{ template "has-flatpak.sh" . }}
+
+# Wires the chezmoi-managed media configs into the sandboxes of the mpv and VLC
+# Flatpaks, which the system instance's 00-linux/027-flatpak-packages installs.
+# Kept out of that script, as it is the user's configuration.
+#
+# Flatpak apps read config from ~/.var/app/<id>/config/<app>, not ~/.config.
+# Rather than duplicating the configs there, each app is given the canonical
+# copy, read-only, with a `flatpak override` filesystem grant.
+#
+# Until 2026-12-21 each app's config dir was a symlink to ~/.config's as well.
+# Flatpak mounts a granted xdg-config/<app> on that very path, and 1.18
+# refuses to where it is a symlink ("bwrap: Can't mount on symlink
+# destination"), so neither app started: the symlinks are removed.
+if ! has_flatpak; then
+	echo "notice: no flatpak media config on this host (WSL, a container that can't run them, or no flatpak)" >&2
+	exit 0
+fi
+
+if flatpak info --system io.mpv.Mpv &>/dev/null; then
+	# mpv: the grant is all it takes. Read-only, as mpv keeps its own writable state
+	# (watch_later etc.) in the sandbox's state directory, so nothing legitimate
+	# writes to the config dir.
+	mpv_config="$HOME/.var/app/io.mpv.Mpv/config/mpv"
+	if [ -L "$mpv_config" ]; then
+		rm -f "$mpv_config"
+		echo "notice: removed the symlink $mpv_config, which kept mpv from starting" >&2
+	fi
+	flatpak override --user --filesystem=xdg-config/mpv:ro io.mpv.Mpv
+fi
+
+# VLC: vlcrc alone, as VLC writes its interface's state beside it at every
+# exit, which belongs in the sandbox's own directory, with the app's other
+# state (~/.var, .chezmoidata/state-links.toml). The managed vlcrc is
+# read-only, and VLC doesn't save its preferences over a file it can't write.
+# The grant of the whole directory, read-write, goes with the old symlink. The
+# projectM presets (cloned by 00-linux/run_once_after_055-projectm-presets.sh)
+# are exposed read-only because vlcrc points projectm-preset-path at them.
+if flatpak info --system org.videolan.VLC &>/dev/null; then
+	vlc_managed="$HOME/.local/state/vlc/config"
+	vlc_config="$HOME/.var/app/org.videolan.VLC/config/vlc"
+	if [ -L "$vlc_config" ]; then
+		rm -f "$vlc_config"
+		echo "notice: removed the symlink $vlc_config, which kept VLC from starting" >&2
+	fi
+	if flatpak override --user --show org.videolan.VLC 2>/dev/null | grep -qE '[=;]xdg-config/vlc(;|$)'; then
+		flatpak override --user --nofilesystem=xdg-config/vlc org.videolan.VLC
+	fi
+	mkdir -p "$vlc_config"
+	ln -sfn "$vlc_managed/vlcrc" "$vlc_config/vlcrc"
+	flatpak override --user --filesystem="$vlc_managed:ro" org.videolan.VLC
+	flatpak override --user --filesystem="$HOME/.local/share/projectM:ro" org.videolan.VLC
+fi

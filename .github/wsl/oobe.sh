@@ -353,8 +353,8 @@ say "running first-run apply as ${DISTRO_USER} (this will take a few minutes)"
 # starts with; exported by the inner script, it came too late, and the whole
 # apply ran without an agent. The relay itself is started partway through the
 # apply (007-ssh-agent-relay), ahead of the first script that needs it: with
-# credentials 080-vencord fetches over SSH, and failed with "Permission
-# denied (publickey)".
+# credentials, a script that fetches over SSH before it fails with
+# "Permission denied (publickey)".
 export WSL_DISTRO_NAME
 if runuser -l -w WSL_DISTRO_NAME "$DISTRO_USER" -c "bash '$inner'"; then
     rm -f "$inner"

@@ -2,9 +2,10 @@
 REM Windows half of the Claude Code plugin bootstrap. The reasoning -- why this
 REM is a script rather than part of the ~/.claude.json / settings.json merge,
 REM and why it is append-only -- is written out once in
-REM .chezmoitemplates/claude-plugins.sh; this is the same steps against the same
-REM list. Ongoing updates are a separate every-apply pass,
-REM 811-claude-plugin-update.cmd.
+REM .chezmoitemplates/claude-plugins.sh; this is the same steps, into
+REM ~/.claude/plugins rather than a seed, against a list of its own, which
+REM differs from .chezmoidata/claude-plugins.toml's as that file says. Ongoing
+REM updates are a separate every-apply pass, 811-claude-plugin-update.cmd.
 REM
 REM The declared list is inlined below, so editing it retriggers this
 REM run_onchange script on its own (no .tmpl / sha256sum trigger needed).
@@ -36,7 +37,7 @@ call :add_marketplace docker docker/skills
 call :add_marketplace typescript-skills microsoft/typescript-skills
 call :add_marketplace android-skills android/skills
 call :add_marketplace dotnet-agent-skills dotnet/skills
-REM dotfiles' own local marketplace; claude-plugins.sh says what it holds.
+REM dotfiles' own local marketplace; claude-plugins.toml says what it holds.
 call :add_marketplace dotfiles "%USERPROFILE%\.local\share\claude-plugins"
 
 call :install_plugin regulad regulad
@@ -63,10 +64,10 @@ REM dotnet plugin's C# language server needs SDK 10's `dotnet dnx`.
 call :install_plugin dotnet dotnet-agent-skills
 call :install_plugin dotnet-upgrade dotnet-agent-skills
 
-REM Trail of Bits' security plugins; which ones and why are in claude-plugins.sh.
+REM Trail of Bits' security plugins; which ones and why are in claude-plugins.toml.
 for %%P in (c-review rust-review modern-cpp static-analysis sharp-edges insecure-defaults variant-analysis differential-review supply-chain-risk-auditor testing-handbook-skills property-based-testing dwarf-expert yara-authoring) do call :install_plugin %%P trailofbits
 
-REM Language servers; which ones and why are in claude-plugins.sh. No
+REM Language servers; which ones and why are in claude-plugins.toml. No
 REM typescript-lsp or ruby-lsp here: Claude Code can't spawn their .cmd/.bat
 REM wrappers (https://github.com/anthropics/claude-code/issues/51191).
 call :install_plugin clangd-lsp claude-plugins-official

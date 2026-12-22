@@ -232,6 +232,65 @@ fi
 export NODE_COMPILE_CACHE="$HOME/.cache/node-compile-cache"
 mkdir -p $NODE_COMPILE_CACHE
 
+{{ if eq .chezmoi.os "linux" -}}
+# On Linux alone, as the state/config split is, in preparation for containers
+# (docs/containers.md, "Writes at run time"); macOS keeps each tool's own.
+# The REPLs' and less's histories, in the XDG state directory rather than in a
+# dot file each in $HOME, which a dotfiles container keeps read-only
+# (docs/containers.md); zsh's and bash's are .zshrc's and
+# .bashrc's. None of them makes its file's directory, and a mount over
+# ~/.local/state hides any chezmoi would make, so it is made here. A history
+# kept where it was before moves, once, if there is none in its place yet.
+# PYTHON_HISTORY is read from Python 3.13 on. less 608 and later keep
+# lesshst there already, where the directory exists; this names the same file
+# for older ones.
+_state="${XDG_STATE_HOME:-$HOME/.local/state}"
+export PYTHON_HISTORY="$_state/python/history"
+export NODE_REPL_HISTORY="$_state/node/repl_history"
+export LESSHISTFILE="$_state/lesshst"
+for _hist in .python_history:"$PYTHON_HISTORY" .node_repl_history:"$NODE_REPL_HISTORY" .lesshst:"$LESSHISTFILE"; do
+    _old="$HOME/${_hist%%:*}"
+    _new="${_hist#*:}"
+    [ -d "${_new%/*}" ] || mkdir -p "${_new%/*}"
+    if [ ! -e "$_new" ] && [ -f "$_old" ]; then
+        mv "$_old" "$_new"
+    fi
+done
+unset _state _hist _old _new
+
+# Claude Code's home, ~/.claude's target (.chezmoidata/state-links.toml):
+# CLAUDE_CONFIG_DIR is what moves its .claude.json, which it rewrites by
+# renaming a temporary file into place beside it, out of $HOME, which a
+# dotfiles container keeps read-only (docs/containers.md), and in with the rest.
+# .chezmoitemplates/claude-plugin-update.sh names it too, for the plugins a
+# host had in it before the seed below; keep them together.
+export CLAUDE_CONFIG_DIR="$HOME/.local/state/claude"
+# gh's configuration, in its own state directory rather than ~/.config/gh, as
+# gh rewrites it as it runs (.chezmoidata/state-links.toml, which carries a
+# host's files there once).
+export GH_CONFIG_DIR="$HOME/.local/state/gh"
+
+# Claude Code's plugins, from a seed that dotfiles builds and updates at each
+# apply, and that Claude Code reads without writing to
+# (.chezmoidata/claude-plugins.toml, .chezmoitemplates/claude-plugin-seed.sh).
+export CLAUDE_CODE_PLUGIN_SEED_DIR="$HOME/{{ .claudePlugins.seed }}"
+
+# IPython's directory, in the XDG state directory rather than ~/.ipython,
+# which stays the profiles' managed copy, linked in by 005-state-links
+# (.chezmoidata/state-links.toml): IPython writes histories and logs there,
+# and falls back to a temporary directory, dropping the profiles, where it
+# can't.
+export IPYTHONDIR="$HOME/.local/state/ipython"
+
+# Python's bytecode caches, in a tree of their own in the XDG cache directory
+# rather than in a __pycache__ beside each module, which in a dotfiles
+# container is read-only for every Python but a project's: brew's and uv's
+# interpreters compile parts of their standard library as they first import
+# them (docs/containers.md). Python makes the tree, and reads only this one, so
+# it compiles what it imports again, once.
+export PYTHONPYCACHEPREFIX="${XDG_CACHE_HOME:-$HOME/.cache}/python"
+{{ end -}}
+
 # legacy
 export ANDROID_HOME="$ANDROID_SDK_ROOT"
 
@@ -278,8 +337,42 @@ case ":$PATH:" in
   *":$_pnpm_bin:"*) ;;
   *) export PATH="$_pnpm_bin:$PATH" ;;
 esac
+{{ if eq .chezmoi.os "linux" -}}
+# On Linux alone, as the state/config split is, in preparation for containers
+# (docs/containers.md, "Writes at run time"); macOS keeps each tool's own.
+# pnpm's content-addressable store, in the XDG cache directory rather than
+# $PNPM_HOME/store: every install writes it, and a dotfiles container keeps
+# ~/.local/share read-only (docs/containers.md). pnpm 11 and later read
+# pnpm_config_*, earlier ones npm_config_*, which npm itself warns about, so
+# only where pnpm is that old. The same as .chezmoitemplates/js-tooling.sh's,
+# which moves the global packages onto it; keep the two together.
+export pnpm_config_store_dir="${XDG_CACHE_HOME:-$HOME/.cache}/pnpm/store"
+case "${_pnpm_version%%.*}" in
+  '' | *[!0-9]*) ;;
+  *) if [ "${_pnpm_version%%.*}" -lt 11 ]; then export npm_config_store_dir="$pnpm_config_store_dir"; fi ;;
+esac
+{{ end -}}
 unset _pnpm_version _pnpm_bin
 # pnpm end
+
+{{ if eq .chezmoi.os "linux" -}}
+# On Linux alone, as the state/config split is, in preparation for containers
+# (docs/containers.md, "Writes at run time"); macOS keeps each tool's own.
+# Puppeteer's browsers, mermaid-cli's among them, in the XDG data directory
+# rather than ~/.cache/puppeteer: they are installed, and only read as a
+# program runs, and a mount over ~/.cache, as a dotfiles container has, hides
+# them. The same as .chezmoitemplates/js-tooling.sh's, which installs
+# mermaid-cli's; keep the two together.
+export PUPPETEER_CACHE_DIR="$HOME/.local/share/puppeteer"
+
+# npm's cache, ~/.npm by default, in the XDG cache directory, where the
+# environment names none: npx fills it at every Claude Code start, for the
+# plugins' MCP servers (.chezmoidata/claude-plugins.toml). An image's
+# environment names /var/cache/buildkit/npm (Dockerfile.*), which a
+# container's /var/cache takes, and keeps it.
+: "${npm_config_cache:=${XDG_CACHE_HOME:-$HOME/.cache}/npm}"
+export npm_config_cache
+{{ end -}}
 
 # deno
 export DENO_INSTALL="$HOME/.deno"
@@ -296,6 +389,23 @@ fi
 
 # GO
 export PATH="$HOME/go/bin:$PATH"
+{{ if eq .chezmoi.os "linux" -}}
+# On Linux alone, as the state/config split is, in preparation for containers
+# (docs/containers.md, "Writes at run time"); macOS keeps each tool's own.
+# The module cache, in the XDG cache directory rather than ~/go/pkg/mod, which
+# a dotfiles container keeps read-only (docs/containers.md). The same as
+# .chezmoitemplates/go-tooling.sh's, which installs the tools; keep the two
+# together.
+export GOMODCACHE="${XDG_CACHE_HOME:-$HOME/.cache}/go/mod"
+
+# Ansible's local temporary files, in the XDG cache directory rather than
+# ~/.ansible/tmp, for the same reason; Ansible makes the directory. An
+# environment variable, as no project's ansible.cfg sets it (regulad/homelab's
+# doesn't), and Ansible reads only the first configuration file it finds, so
+# ~/.ansible.cfg would apply only outside a project. Its control sockets'
+# directories, which projects do set, are ~/.ansible.cfg's.
+export ANSIBLE_LOCAL_TEMP="${XDG_CACHE_HOME:-$HOME/.cache}/ansible/tmp"
+{{ end -}}
 
 # Theos, the iOS toolchain. Set unconditionally, and deliberately *before*
 # anything installs it: bin/install-theos only leaves shell rc files alone when
@@ -338,13 +448,22 @@ case "$_agent_os" in
       export SSH_AUTH_SOCK="$HOME/.wsl-ssh-agent.sock"
       _agent_pinned=1
     elif [ -d /var/lib/flatpak/app/com.bitwarden.desktop ]; then
-      # Bitwarden's Flatpak (01-fedora/020-flatpak-packages): set
+      # Bitwarden's Flatpak (00-linux/027-flatpak-packages): set
       # unconditionally, not probed, as WSL's relay is. The desktop session
       # takes its environment from this login shell, which runs before
       # Bitwarden's autostart has made the socket; a probe there settled on
       # keychain for the whole session. With Bitwarden closed, ssh fails to
       # connect rather than falling back to keychain.
       export SSH_AUTH_SOCK="$HOME/.var/app/com.bitwarden.desktop/data/.bitwarden-ssh-agent.sock"
+      _agent_pinned=1
+    elif [ -x /opt/Bitwarden/bitwarden ]; then
+      # Upstream's package (00-linux/020 and 021), where Flatpak can't run, as
+      # in a container. Pinned as the Flatpak's is. Its socket would be in the
+      # home directory, which a dotfiles container keeps read-only, so it goes
+      # to the runtime directory, and the app takes the path from the session's
+      # environment.
+      export BITWARDEN_SSH_AUTH_SOCK="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/bitwarden-ssh-agent.sock"
+      export SSH_AUTH_SOCK="$BITWARDEN_SSH_AUTH_SOCK"
       _agent_pinned=1
     else
       for _agent_sock in \
@@ -427,7 +546,17 @@ export CLASSPATH_PREFIX="$HOME/.config/ltex-plus/rules"
 # .github/workflows/wsl-package.yml).
 if [ -z "${_agent_pinned:-}" ] && { [ -z "${SSH_AUTH_SOCK:-}" ] || [ ! -S "${SSH_AUTH_SOCK:-}" ]; }; then
   if command -v keychain >/dev/null 2>&1; then
+{{- if eq .chezmoi.os "linux" }}
+    # Its files, and from keychain 3.0 the agent's socket, in the XDG state
+    # directory rather than ~/.keychain, which a dotfiles container keeps
+    # read-only (docs/containers.md); keychain makes the directory. --absolute
+    # takes --dir as the directory itself, rather than the one to put a
+    # .keychain in, and has to come first in keychain 2.x (2.8.5 is Ubuntu
+    # 26.04's).
+    eval "$(keychain --eval --quiet --noask --absolute --dir "${XDG_STATE_HOME:-$HOME/.local/state}/keychain")"
+{{- else }}
     eval "$(keychain --eval --quiet --noask)"
+{{- end }}
   else
     echo "warning: no Bitwarden SSH agent socket found, and keychain is not installed; SSH_AUTH_SOCK not set" >&2
   fi

@@ -83,12 +83,14 @@ ENV UV_CACHE_DIR=/var/cache/buildkit/uv \
     npm_config_cache=/var/cache/buildkit/npm \
     HOMEBREW_CACHE=/var/cache/buildkit/brew
 
-# The user's build caches under ~/.cache, which the stages mount as caches too,
-# made here so that they, and ~/.cache, are the user's: Go's build cache,
-# pnpm's metadata, and the bottle source the hookscripts pick
+# The user's build caches, which the stages mount as caches too, made here so
+# that they, ~/.cache and ~/.cargo are the user's: Go's build and module
+# caches, pnpm's metadata and store, cargo's registry and git checkouts (in
+# ~/.cargo, which 005-state-links makes symlinks into ~/.cache/cargo in the
+# final apply), and the bottle source the hookscripts pick
 # (brew-mirror-env.sh), which a container should pick again for itself. What
-# else lands in ~/.cache stays in the image, as tools need it at runtime:
-# Puppeteer's browser for mermaid-cli, above all.
+# else lands in ~/.cache stays in the image, though nothing needs it at run
+# time, where a mount hides it (docs/containers.md, "Writes at run time").
 RUN mkdir -p \
         /var/cache/buildkit/uv \
         /var/cache/buildkit/pip \
@@ -98,6 +100,9 @@ RUN mkdir -p \
     install -d -m 0755 -o ${UID} -g ${GID} \
         /home/${USERNAME}/.cache \
         /home/${USERNAME}/.cache/go-build \
+        /home/${USERNAME}/.cache/go \
+        /home/${USERNAME}/.cache/go/mod \
+        /home/${USERNAME}/.cargo \
         /home/${USERNAME}/.cache/pnpm \
         /home/${USERNAME}/.cache/dotfiles && \
     printf '%s\n' \
@@ -327,6 +332,8 @@ ARG UID
 ARG GID
 ARG RUNNER_ENVIRONMENT
 RUN --mount=type=bind,from=render,source=/render/rust,target=/run/dotfiles/stage \
+    --mount=type=cache,target=/home/${USERNAME}/.cargo/registry,uid=${UID},gid=${GID} \
+    --mount=type=cache,target=/home/${USERNAME}/.cargo/git,uid=${UID},gid=${GID} \
     --mount=type=bind,source=tools/image-stage.sh,target=/run/dotfiles/image-stage.sh \
     --mount=type=cache,target=/var/cache/libdnf5,sharing=locked \
     --mount=type=cache,target=/home/${USERNAME}/.cache/dotfiles,uid=${UID},gid=${GID} \
@@ -345,6 +352,7 @@ RUN --mount=type=bind,from=render,source=/render/go,target=/run/dotfiles/stage \
     --mount=type=bind,source=tools/image-stage.sh,target=/run/dotfiles/image-stage.sh \
     --mount=type=cache,target=/var/cache/libdnf5,sharing=locked \
     --mount=type=cache,target=/home/${USERNAME}/.cache/go-build,uid=${UID},gid=${GID} \
+    --mount=type=cache,target=/home/${USERNAME}/.cache/go/mod,uid=${UID},gid=${GID} \
     --mount=type=cache,target=/home/${USERNAME}/.cache/dotfiles,uid=${UID},gid=${GID} \
     --mount=type=tmpfs,target=/tmp \
     --mount=type=secret,id=GIT_AUTH_TOKEN,env=DOTFILES_GITHUB_TOKEN \
@@ -404,6 +412,7 @@ RUN --mount=type=cache,target=/var/cache/libdnf5,sharing=locked \
     --mount=type=cache,target=/var/cache/buildkit/npm,uid=${UID},gid=${GID} \
     --mount=type=cache,target=/var/cache/buildkit/brew,uid=${UID},gid=${GID} \
     --mount=type=cache,target=/home/${USERNAME}/.cache/go-build,uid=${UID},gid=${GID} \
+    --mount=type=cache,target=/home/${USERNAME}/.cache/go/mod,uid=${UID},gid=${GID} \
     --mount=type=cache,target=/home/${USERNAME}/.cache/pnpm,uid=${UID},gid=${GID} \
     --mount=type=cache,target=/home/${USERNAME}/.cache/dotfiles,uid=${UID},gid=${GID} \
     --mount=type=tmpfs,target=/tmp \
@@ -436,14 +445,14 @@ ENTRYPOINT ["/sbin/init"]
 
 # Run it (docs/containers.md has the details, read-only included):
 #   podman run -d --name dotfiles -p 2222:22 \
-#     -v dotfiles-sshd:/var/lib/sshd -v dotfiles-machine-id:/var/lib/machine-id \
+#     -v dotfiles-var-lib:/var/lib \
 #     ghcr.io/regulad/dotfiles:latest-fedora
 # podman's systemd mode, which /sbin/init turns on, mounts what systemd needs.
 # Docker needs it spelled out, and gives systemd a writable cgroup only with
 # --privileged:
 #   docker run -d --name dotfiles --privileged --cgroupns=private \
 #     --tmpfs /run --tmpfs /run/lock --tmpfs /tmp -p 2222:22 \
-#     -v dotfiles-sshd:/var/lib/sshd -v dotfiles-machine-id:/var/lib/machine-id \
+#     -v dotfiles-var-lib:/var/lib \
 #     ghcr.io/regulad/dotfiles:latest-fedora
 # Then `ssh -p 2222 <username>@localhost`, with a key the user apply put in
 # ~/.ssh/authorized_keys, or a login shell without SSH:

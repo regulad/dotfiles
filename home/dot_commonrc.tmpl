@@ -2,7 +2,19 @@
 if [ -n "$ZSH_VERSION" ]; then
     autoload -Uz colors && colors
     setopt promptsubst
+{{- if eq .chezmoi.os "linux" }}
+    # The dump oh-my-zsh keeps in its cache directory (.zshrc), or one in the
+    # XDG cache directory without it, never ~/.zcompdump: $HOME is read-only
+    # in a dotfiles container (docs/containers.md). On Linux alone, as the
+    # state/config split is; macOS keeps zsh's own.
+    if [ -z "${ZSH_COMPDUMP:-}" ]; then
+        ZSH_COMPDUMP="${XDG_CACHE_HOME:-$HOME/.cache}/zsh/zcompdump-$ZSH_VERSION"
+        [ -d "${ZSH_COMPDUMP%/*}" ] || mkdir -p "${ZSH_COMPDUMP%/*}"
+    fi
+    autoload -Uz compinit && compinit -d "$ZSH_COMPDUMP"
+{{- else }}
     autoload -Uz compinit && compinit
+{{- end }}
 fi
 
 # completions

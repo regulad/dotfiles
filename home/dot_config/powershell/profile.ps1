@@ -44,7 +44,9 @@ function claude-mode {
     & chezmoi init --prompt --promptBool $Prompts
     if ($LASTEXITCODE -ne 0) { throw 'Could not save the Claude mode in chezmoi.' }
 
-    $ClaudeDir = Join-Path $Machine.home '.claude'
+    # On Linux both are managed elsewhere than on macOS and Windows: ~/.claude
+    # and ~/.config/Code are symlinks there (.chezmoidata/state-links.toml).
+    $ClaudeDir = Join-Path $Machine.home $(if ($Machine.os -eq 'linux') { '.config/claude-code' } else { '.claude' })
     $ClaudeTarget = $ClaudeDir
     if (Test-Path -LiteralPath $ClaudeDir -PathType Container) {
         $ClaudeTarget = Join-Path $ClaudeDir 'settings.json'
@@ -88,7 +90,7 @@ function claude-mode {
             if ($LASTEXITCODE -ne 0) { throw 'Wrapper apply failed; rerun claude-mode.' }
         }
     }
-    $CodeDirectory = Join-Path $Machine.home '.config/Code/User'
+    $CodeDirectory = Join-Path $Machine.home $(if ($Machine.os -eq 'linux') { '.local/state/Code/User' } else { '.config/Code/User' })
     $CodeTarget = $CodeDirectory
     if (Test-Path -LiteralPath $CodeDirectory -PathType Container) {
         $CodeTarget = Join-Path $CodeDirectory 'settings.json'

@@ -1,0 +1,15 @@
+{{- /* "true" on a Linux host that gets Claude Desktop, and nothing anywhere else:
+       a desktop, not headless and not WSL, whose Windows host runs the Windows
+       app, as https://code.claude.com/docs/en/desktop-linux says to. Ubuntu gets
+       Anthropic's package, on both architectures (the system instance's
+       00-linux/021-apt-packages); Fedora and Bluefin get ublue's Homebrew cask
+       of the same .deb, x86_64 only (00-linux/050-linux-casks). The packages,
+       the Cowork setup, dotfiles' configuration and the two ignore files all
+       go by this. macOS and Windows install the app on their own
+       (040-macos-casks, winget). */ -}}
+{{- if and (eq .chezmoi.os "linux") (not .useHeadless) (eq (env "WSL_DISTRO_NAME") "") -}}
+{{-   $id := .chezmoi.osRelease.id -}}
+{{-   if or (eq $id "ubuntu") (and (has $id (list "fedora" "bluefin")) (eq .chezmoi.arch "amd64")) -}}
+true
+{{-   end -}}
+{{- end -}}

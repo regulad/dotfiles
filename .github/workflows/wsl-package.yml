@@ -188,12 +188,17 @@ jobs:
             ln -sf /dev/null "$stage/etc/systemd/system/$unit"
           done
 
-          # The same guidance applies to the user manager, where the tmpfiles
-          # units also exist. Masking them here matters more than usual for
-          # this repo, because every user unit it installs -- tmux@default,
-          # podman.socket, ssh-agent-relay -- lives in that same manager.
+          # The same guidance names the user manager's tmpfiles units, for
+          # which it gives no reason. Its cleanup units, which delete what
+          # has aged, are masked. Its systemd-tmpfiles-setup.service is not,
+          # as Parker decided: the issue WSL documents is the system unit's
+          # (WSLg's X11 socket in /tmp/.X11-unix), while the user manager's
+          # rules are the user's own and /usr/share/user-tmpfiles.d's, none of
+          # which touches a path WSL mounts, and they make the directory
+          # behind ~/.ssh/agent (user-tmpfiles.d/ssh-agent.conf). The system
+          # instance's 00-linux/007-wsl-user-tmpfiles unmasks it on an
+          # instance imported from a tarball that masked it.
           for unit in \
-              systemd-tmpfiles-setup.service \
               systemd-tmpfiles-clean.service \
               systemd-tmpfiles-clean.timer
           do

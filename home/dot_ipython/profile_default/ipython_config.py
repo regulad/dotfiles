@@ -478,10 +478,16 @@ c.InteractiveShell.automagic = False
 
 ## The name of the logfile to use.
 #  Default: ''
+import os
 import time
 
-c.InteractiveShell.logfile = (
-    f"~/.ipython/logs/session_{time.strftime('%Y%m%d_%H%M%S')}.log"
+from IPython.paths import get_ipython_dir
+
+# In IPython's own directory, IPYTHONDIR where it is set: on Linux and macOS
+# ~/.local/state/ipython, as .commonprofile sets it, since ~/.ipython is only
+# the profiles' managed copy there (.chezmoidata/state-links.toml).
+c.InteractiveShell.logfile = os.path.join(
+    get_ipython_dir(), "logs", f"session_{time.strftime('%Y%m%d_%H%M%S')}.log"
 )
 
 ## Start logging to the default log file in overwrite mode. Use `logappend` to

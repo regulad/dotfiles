@@ -1,0 +1,54 @@
+{{ template "posix-preamble-system.sh" . }}
+# The labels SELinux gives the user's state links (home/'s
+# .chezmoidata/state-links.toml, docs/containers.md, "Special cases"): each
+# target's as its path's were. The policy knows paths: ~/.gnupg is
+# gpg_secret_t, and Podman's volumes in ~/.local/share/containers are
+# container_file_t, which a container has to have to read them, while all of
+# ~/.local/state is gconf_home_t. A directory keeps its labels as it moves,
+# but one made at the target takes the target's, and so does all of it when
+# the host is relabeled (restorecon, a Fedora upgrade). An equivalence rule
+# (`semanage fcontext -a -e`) has the policy treat the target as the path, as
+# Podman's own documentation has it for storage that moved
+# (containers-storage.conf(5), graphroot).
+#
+# Before the user's 005-state-links, which moves and makes the directories, as
+# this instance is applied first. It labels the ones it makes.
+if ! command -v selinuxenabled >/dev/null 2>&1 || ! selinuxenabled; then
+	echo "debug: SELinux is off here, so no labels for the state links" >&2
+	exit 0
+fi
+if ! command -v semanage >/dev/null 2>&1; then
+	echo "warning: no semanage (policycoreutils-python-utils), so a relabel would give the state links' targets ~/.local/state's label" >&2
+	exit 0
+fi
+
+# Each "path|target", relative to the user's home directory.
+LINKS=(
+{{- range includeTemplate "state-links.json" . | mustFromJson }}
+{{-   if and (get . "path") (ne (get . "kind") "file") }}
+	{{ printf "%s|%s" .path .target | quote }}
+{{-   end }}
+{{- end }}
+)
+
+# Real paths: semanage refuses one through /home where the policy itself
+# takes /home for /var/home, as Bluefin's does.
+home="$(cd "$TARGET_HOME" && pwd -P)"
+# shellcheck source=/dev/null
+. /etc/selinux/config
+known="/etc/selinux/${SELINUXTYPE:-targeted}/contexts/files/file_contexts.subs"
+rules=
+count=0
+for link in "${LINKS[@]}"; do
+	if ! grep -qxF -- "$home/${link#*|} $home/${link%%|*}" "$known" 2>/dev/null; then
+		rules="${rules}fcontext -a -e $home/${link%%|*} $home/${link#*|}
+"
+		count=$((count + 1))
+	fi
+done
+if [ "$count" -eq 0 ]; then
+	echo "debug: SELinux labels the state links' targets as their paths" >&2
+	exit 0
+fi
+printf '%s' "$rules" | semanage import -N
+echo "notice: SELinux now labels $count of the state links' targets as their paths ($known)" >&2

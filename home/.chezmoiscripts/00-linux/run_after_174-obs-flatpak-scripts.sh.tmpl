@@ -1,22 +1,51 @@
 {{ template "posix-preamble.sh" . }}
+{{ template "has-flatpak.sh" . }}
 
 # The system instance's 022-obs-studio has already installed OBS. Also
 # configure a Flatpak the user installed separately.
 app=com.obsproject.Studio
-if [ "$CONTAINERIZED" -eq 1 ] || [ "$IS_WSL" -eq 1 ] || ! command -v flatpak &>/dev/null; then
+if ! has_flatpak; then
 	exit 0
 fi
 flatpak info "$app" &>/dev/null || exit 0
 
-# Only scripts are shared. Profiles, scenes and credentials stay in the sandbox.
-scripts="$HOME/.config/obs-studio/scripts"
+# Scripts and the user's plugins are shared, read-only, with the Flatpak's OBS.
+# Profiles, scenes and credentials stay in the sandbox. A plugin unpacked into
+# ~/.local/share/obs-studio/plugins, as ChronoTV's README says to, loads in it
+# (tested with ChronoTV 33.2026.12.15). ~/.config/obs-studio/scripts, where a
+# package's OBS finds the same scripts (.chezmoidata/state-links.toml), is
+# granted too, so that a collection that names one by that path, as
+# docs/tooling.md does, works in both.
+scripts="$HOME/.local/share/obs-studio/scripts"
+plugins="$HOME/.local/share/obs-studio/plugins"
 config="$HOME/.var/app/$app/config/obs-studio"
-flatpak override --user --filesystem="$scripts:ro" "$app"
-mkdir -p "$config"
+data="$HOME/.var/app/$app/data/obs-studio"
+mkdir -p "$scripts" "$plugins" "$config" "$data"
+flatpak override --user --filesystem="$scripts:ro" --filesystem="$plugins:ro" \
+	--filesystem="$HOME/.config/obs-studio/scripts:ro" "$app"
 
-# An existing scripts directory may contain the user's own files.
-if [ -e "$config/scripts" ] && [ ! -L "$config/scripts" ] && ! rmdir "$config/scripts" 2>/dev/null; then
-	echo "warning: keeping $config/scripts intact. Move its contents to $scripts before linking." >&2
-	exit 0
+# A host whose OBS came from a package before the Flatpak has its profiles,
+# scene collections and settings in ~/.config/obs-studio: they are copied into
+# the Flatpak's once, while it has none of its own.
+native="$HOME/.config/obs-studio"
+if [ ! -e "$config/basic" ] && [ -d "$native/basic" ]; then
+	cp -a "$native/basic" "$config/"
+	for item in global.ini user.ini plugin_config; do
+		if [ -e "$native/$item" ] && [ ! -e "$config/$item" ]; then
+			cp -a "$native/$item" "$config/"
+		fi
+	done
+	echo "notice: copied OBS's profiles and scene collections from $native into the Flatpak's" >&2
 fi
-ln -sfnT "$scripts" "$config/scripts"
+
+# Links $1, in the sandbox, to $2. A directory already at $1 may contain the
+# user's own files, so one that isn't empty stays.
+link_shared() {
+	if [ -e "$1" ] && [ ! -L "$1" ] && ! rmdir "$1" 2>/dev/null; then
+		echo "warning: keeping $1 intact. Move its contents to $2 before linking." >&2
+		return
+	fi
+	ln -sfnT "$2" "$1"
+}
+link_shared "$config/scripts" "$scripts"
+link_shared "$data/plugins" "$plugins"

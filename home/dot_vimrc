@@ -80,6 +80,25 @@ set autowrite          " Automatically save before commands like :next and :make
 set hidden             " Hide buffers when they are abandoned
 set mouse=a            " Enable mouse usage (all modes)
 
+" Vim's viminfo, in the XDG state directory rather than ~/.viminfo, which a
+" dotfiles container keeps read-only (docs/containers.md); Vim 9.1's XDG
+" support moves the vimrc, not this. Vim doesn't make the
+" directory, and a mount over ~/.local/state can hide chezmoi's. The old file
+" moves, once, if there's none here yet. Not in Neovim, which sources this
+" file (nvim/legacy.vim) and takes 'viminfofile' for its ShaDa file, already in
+" its own state directory; and on Linux alone, as the state/config split is:
+" macOS keeps ~/.viminfo, and Windows ~/_viminfo.
+if !has('nvim') && has('linux')
+    let s:state = (empty($XDG_STATE_HOME) ? expand('~/.local/state') : $XDG_STATE_HOME) . '/vim'
+    if !isdirectory(s:state)
+        call mkdir(s:state, 'p', 0700)
+    endif
+    if !filereadable(s:state . '/viminfo') && filereadable(expand('~/.viminfo'))
+        call rename(expand('~/.viminfo'), s:state . '/viminfo')
+    endif
+    let &viminfofile = s:state . '/viminfo'
+endif
+
 " Stuff to run once:
 " :call coc#util#install()
 
@@ -87,6 +106,22 @@ set mouse=a            " Enable mouse usage (all modes)
 " dotfiles writes it (dot_vim/modify_coc-settings.json): its own default on
 " Windows is ~/vimfiles. Set before coc starts, which a vimrc always is.
 let g:coc_config_home = expand('~/.vim')
+" coc.nvim's extensions on 'runtimepath', from ~/.local/share/coc, where
+" 165-vim-plugins installs them, and which coc loads them from read-only, as a
+" dotfiles container has it (docs/containers.md, "Writes at run time"); coc's
+" data home, which it writes as it runs (memos, lists' histories, its
+" extension database), in the XDG state directory. A data home already set,
+" as 165's install sets it, is left alone. On Linux alone, as the
+" state/config split is: macOS and Windows (805-vim-plugins) keep both in
+" coc's default data home.
+if !has('nvim') && has('linux')
+    if !exists('g:coc_data_home')
+        let g:coc_data_home = (empty($XDG_STATE_HOME) ? expand('~/.local/state') : $XDG_STATE_HOME) . '/coc'
+    endif
+    for s:extension in glob('~/.local/share/coc/extensions/node_modules/*', 0, 1)
+        let &runtimepath .= ',' . s:extension
+    endfor
+endif
 " reST reaches servers as LSP's restructuredtext (coc already sends tex as
 " latex), so coc-settings.json's LTeX+ filetypes are LTeX+'s own language IDs,
 " .chezmoidata/ltex.toml's enabled.

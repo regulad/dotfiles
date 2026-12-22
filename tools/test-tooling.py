@@ -4,6 +4,7 @@
 Requires Python 3.11+, chezmoi and Bash. Use --bash to select Git Bash on Windows.
 """
 import argparse
+import itertools
 import json
 import os
 from pathlib import Path
@@ -86,7 +87,7 @@ def pnpm_entry(name):
     return next(e for e in TOOLS["pnpm"] if e["pnpm"] == name)
 
 
-def render(source, data, root=SRC, *, stdin=None):
+def render(source, data, root=SRC, *, stdin=None, env=None):
     """A template of the source state, home/, or with root=SYSTEM of the
     system instance's, system/ (docs/system-instance.md). Both render against
     home/: system/'s data and partials are symlinks to home/'s, which a
@@ -95,7 +96,7 @@ def render(source, data, root=SRC, *, stdin=None):
         "chezmoi", "--source", str(ROOT), "execute-template",
         *(["--with-stdin"] if stdin is not None else []),
         "--override-data-file", str(data), "--file", str(root / source),
-    ], input=stdin).stdout.replace("\r", "")
+    ], input=stdin, env=env).stdout.replace("\r", "")
 
 
 MOCKS = r'''
@@ -319,14 +320,72 @@ for installed in 33.0.3 33.0.10 34.0.0; do obs_version_ok || exit 1; done
         assert 'pinentry-program /opt/homebrew/bin/pinentry\n' in agent and 'pinentry-mac' not in agent
         for headless in (False, True):
             fixture(data, "linux", "amd64", "26", headless=headless)
+            # Flatpak is for headful use alone: a headless host's has_flatpak
+            # says no even where flatpak is on PATH.
+            partial = render(".chezmoitemplates/has-flatpak.sh", data)
+
+            def says_flatpak(setup):
+                script = setup + "flatpak() { :; }\n" + partial + "has_flatpak"
+                return subprocess.run([args.bash, "-c", script]).returncode == 0
+
+            assert says_flatpak("CONTAINERIZED=0; IS_WSL=0; ") != headless
+            assert not says_flatpak("CONTAINERIZED=0; IS_WSL=1; ")
+            # A container has it where bubblewrap's needs are met, tried as the
+            # user from a root script.
+            users = "id() { echo 1000; }; "
+            roots = 'id() { echo 0; }; TARGET_USER=test; runuser() { [ "$1 $2 $3" = "-u test --" ] || return 9; shift 3; "$@"; }; '
+            for who, sandbox in itertools.product((users, roots), (0, 1)):
+                setup = f"{who}unshare() {{ return {sandbox}; }}; CONTAINERIZED=1; IS_WSL=0; "
+                assert says_flatpak(setup) == (not headless and sandbox == 0), (who, sandbox)
+            # A container's kernel settings are its host's, so an image masks
+            # systemd-sysctl, and a machine doesn't.
+            base = data.read_text(encoding="utf-8")
+            for image in (True, False):
+                data.write_text(base.replace("isImage = false", f"isImage = {str(image).lower()}"), encoding="utf-8", newline="\n")
+                ignored = render(".chezmoiignore.tmpl", data, SYSTEM).splitlines()
+                assert ("etc/systemd/system/systemd-sysctl.service" in ignored) != image
+
             apt = render(".chezmoiscripts/00-linux/run_after_021-apt-packages.sh.tmpl", data, SYSTEM)
             dnf = render(".chezmoiscripts/00-linux/run_after_020-dnf-packages.sh.tmpl", data, SYSTEM)
-            for gui in ('\tmpv\n', '\nenable_apt_source obs-studio\n', '\tvlc\n', '\tvlc-plugin-visualization\n', '\tmesa-utils  #'):
+            # Hardware tools go on a machine of its own, wihotspot's on a
+            # desktop one alone.
+            assert '\tAPT_PACKAGES+=(hostapd ufiformat)\n' in apt
+            assert ('\tenable_apt_source linux-wifi-hotspot\n' in apt) != headless
+            # wihotspot's service never starts a hotspot by itself.
+            assert ('disable create_ap.service\n' in apt) != headless
+            # A desktop gets mpv and VLC from Flatpak where it has it, and
+            # from apt in containers, WSL among them.
+            for gui in ('\tAPT_PACKAGES+=(flatpak)\n', '\tAPT_PACKAGES+=(mpv vlc vlc-plugin-visualization)\n', '\tenable_apt_source obs-studio\n', 'gnome-software-plugin-flatpak', 'plasma-discover-backend-flatpak', '\tmesa-utils  #'):
                 assert (gui in apt) != headless, gui
+            flatpak = render(".chezmoiscripts/00-linux/run_after_027-flatpak-packages.sh.tmpl", data, SYSTEM)
+            assert 'flathub:com.obsproject.Studio' not in flatpak and 'flatpak remote-add --system' in flatpak
+            retired = render(".chezmoiscripts/00-linux/run_after_028-retired-packages.sh.tmpl", data, SYSTEM)
+            assert 'retire io.mpv.Mpv mpv\n' in retired and 'retire com.obsproject.Studio obs-studio obs-plugins\n' in retired
+            # A package's OBS goes only for a Flatpak at the minimum version.
+            assert 'if obs_version_ok "$(obs_flatpak_version)"; then\n\tretire com.obsproject.Studio' in retired
+            versions = render(".chezmoitemplates/obs-version.sh", data)
+            for found, enough in (("", False), ("33.0.2", False), (studio["minimum"], True)):
+                script = f'flatpak() {{ echo "com.obsproject.Studio stable {found}"; }}\n' + versions + 'obs_version_ok "$(obs_flatpak_version)"'
+                assert (subprocess.run([args.bash, "-c", script]).returncode == 0) == enough, found
+            system_ignored = render(".chezmoiignore.tmpl", data, SYSTEM).splitlines()
+            for script in ("027-flatpak-packages.sh", "028-retired-packages.sh"):
+                assert (f".chezmoiscripts/00-linux/{script}" in system_ignored) == headless, script
             assert '\tobs-studio\n' not in apt and '\tobs-studio\n' not in dnf
             ignored = render(".chezmoiignore.tmpl", data, SYSTEM)
             assert ('.chezmoiscripts/00-linux/022-obs-studio.sh' in ignored) == headless
             assert ('\tglx-utils\n' in dnf) != headless and '\tvainfo  #' in apt and '\tlibva-utils\n' in dnf
+            # Bitwarden's own package goes where its Flatpak can't run, but not
+            # to WSL, whose Windows host has it.
+            native = '\tif [ "$IS_WSL" -ne 1 ]; then\n\t\tenable_apt_source bitwarden-clients\n\t\tAPT_PACKAGES+=(bitwarden)\n'
+            assert (native in apt) != headless
+            packages = render(".chezmoitemplates/fedora-packages.sh", data)
+            for wsl, contained, sandbox in ((0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 1, 1), (1, 1, 1)):
+                setup = f"id() {{ echo 1000; }}; unshare() {{ return {sandbox}; }}; IS_WSL={wsl}; CONTAINERIZED={contained}; "
+                script = setup + packages + 'printf "%s\\n" "${FEDORA_DNF_PACKAGES[@]}"'
+                taken = subprocess.run([args.bash, "-c", script], capture_output=True, text=True, check=True).stdout.split()
+                no_flatpak = bool(wsl or (contained and sandbox))
+                assert ("mpv" in taken) == (not headless and no_flatpak), (wsl, contained, sandbox)
+                assert ("bitwarden" in taken) == (not headless and no_flatpak and not wsl), (wsl, contained, sandbox)
             scoop = render(".chezmoiscripts/00-nt/run_once_after_200-scoop-install.cmd.tmpl", data)
             for gui in ('tinyxnb ^', 'mongodb-compass ^', 'mpv ^', 'ffdec ^', 'autohotkey ^', 'icaros-np', 'portable_config'):
                 assert (gui in scoop) != headless, gui
@@ -348,7 +407,7 @@ for installed in 33.0.3 33.0.10 34.0.0; do obs_version_ok || exit 1; done
                 assert ("rpm-ostree install" in script) == (distro == "bluefin")
                 assert ("libvpl" in script) == (arch == "amd64")
                 flatpak = "ref=app/com.obsproject.Studio/" in script
-                assert flatpak == (arch == "amd64" and distro != "ubuntu")
+                assert flatpak == (arch == "amd64")
                 run([args.bash, "-n"], input=script)
                 run([args.bash, "-n"], input=render(".chezmoitemplates/obs-package.sh", data))
                 check = script[script.index("minimum="):script.index("obs_installed()")]
@@ -356,6 +415,8 @@ for installed in 33.0.3 33.0.10 34.0.0; do obs_version_ok || exit 1; done
                     native = script[script.index("install_native_obs()"):script.index('echo "notice: building the native')]
                     mock = '''set -e
 CONTAINERIZED=1 IS_WSL=0
+id() { echo 1000; }
+unshare() { return 1; }
 apt-cache() { echo "Candidate: $available"; }
 apt-get() { echo "$*"; }
 dnf() { if [ "$1" = -q ]; then echo "$available"; else echo "$*"; fi; }
@@ -369,26 +430,30 @@ done
 ''')
                     assert result.stdout.splitlines() == ["build"] * 3 + ["install -y obs-studio"] * 5
                 if flatpak:
-                    for container, wsl, remote, version, use_native in (
-                        (1, 0, "flathub", "34.0.0", True), (0, 1, "flathub", "34.0.0", True),
-                        (0, 0, "fedora", "34.0.0", True), (0, 0, "flathub", "33.0.2", True),
-                        (0, 0, "flathub", "33.0.3", False), (0, 0, "flathub", "34.0.0", False),
-                        (0, 0, "flathub", "", True),
+                    # sandbox is what bubblewrap's probe returns, in a
+                    # container; offered whether Flathub offers OBS there.
+                    for container, wsl, sandbox, offered, version, use_native in (
+                        (1, 0, 1, True, "34.0.0", True), (1, 0, 0, True, "34.0.0", False),
+                        (0, 1, 0, True, "34.0.0", True), (0, 0, 0, False, "", True),
+                        (0, 0, 0, True, "33.0.2", True), (0, 0, 0, True, "33.0.3", False),
+                        (0, 0, 0, True, "34.0.0", False), (0, 0, 0, True, "", True),
                     ):
                         mock = f'''set -e
 CONTAINERIZED={container} IS_WSL={wsl}
+id() {{ echo 1000; }}
+unshare() {{ return {sandbox}; }}
 flatpak() {{
     case "$1" in
-        remotes) echo {remote} ;;
+        remote-add|update) return 0 ;;
+        remote-info) return {0 if offered else 1} ;;
         info|install) [ -n "{version}" ] ;;
-        remote-info|update) return 0 ;;
         list) echo "com.obsproject.Studio stable {version}" ;;
         *) exit 1 ;;
     esac
 }}
 '''
                         result = run([args.bash], input=mock + check + 'echo native\n')
-                        assert ("native" in result.stdout) == use_native
+                        assert ("native" in result.stdout) == use_native, (container, wsl, sandbox, offered, version)
             for headless in (False, True):
                 fixture(data, "linux", arch, "26", headless=headless)
                 casks = render(".chezmoiscripts/00-linux/run_after_050-linux-casks.sh.tmpl", data)
@@ -407,6 +472,56 @@ flatpak() {{
                     assert "Source = 'regulad'" in ndi[0] and "MinimumVersion = '6.3.0.0'" in ndi[0]
                 assert (f"MinimumVersion = '{studio['minimum']}'" in winget) != headless
                 assert "'--version'" not in winget and "'--force'" not in winget
+        # The state/config split is Linux's alone (docs/containers.md, "Special
+        # cases"): macOS and Windows keep each tool's own paths, and manage
+        # their files there.
+        redirects = ("CLAUDE_CONFIG_DIR=", "GH_CONFIG_DIR=", "CLAUDE_CODE_PLUGIN_SEED_DIR=", "PYTHON_HISTORY=", "GOMODCACHE=", "npm_config_cache")
+        for platform in ("linux", "darwin", "windows"):
+            fixture(data, platform, "amd64", "26")
+            split = platform == "linux"
+            profile = render("dot_commonprofile.tmpl", data)
+            for name in redirects:
+                assert (name in profile) == split, (platform, name)
+            assert ("enabledPlugins" in json.loads(render(".chezmoitemplates/claude-settings.json", data))) == split, platform
+            if not split:  # The Linux ignore also runs systemd-detect-virt.
+                ignored = render(".chezmoiignore.tmpl", data).splitlines()
+                for target in (".local/state/claude", ".local/state/claude-desktop", ".local/state/Code", ".local/state/var", ".local/state/vlc", ".config/claude-code", ".config/codex", ".config/gnupg"):
+                    assert target in ignored, (platform, target)
+                for target in (".claude", ".codex", ".gnupg", ".config/Claude", ".config/Code", ".config/vlc"):
+                    assert target not in ignored, (platform, target)
+        # Claude Desktop goes to Linux desktops alone (claude-desktop-host):
+        # Ubuntu from apt, Fedora and Bluefin from a cask on x86_64, and every
+        # part of it keeps to the same hosts. An unsupported distribution, as
+        # Debian is, gets none.
+        for distro, arch, headless, wsl in itertools.product(("ubuntu", "debian", "fedora", "bluefin", "arch"), ("amd64", "arm64"), (False, True), (False, True)):
+            fixture(data, "linux", arch, "26", headless=headless, distro=distro)
+            env = {k: v for k, v in os.environ.items() if k != "WSL_DISTRO_NAME"}
+            if wsl:
+                env["WSL_DISTRO_NAME"] = "test"
+            got = render(".chezmoitemplates/claude-desktop-host", data, env=env).strip()
+            apt = distro == "ubuntu"
+            cask = distro in ("fedora", "bluefin") and arch == "amd64"
+            assert got == ("true" if not headless and not wsl and (apt or cask) else ""), (distro, arch, headless, wsl, got)
+            # The configuration an earlier apply left is removed exactly where
+            # the app isn't.
+            removed = render(".chezmoiremove", data, env=env).splitlines()
+            assert (".config/Claude/claude_desktop_config.json" in removed) == (got != "true"), (distro, arch, headless, wsl)
+        # Each state link once, inside the two directories, and a desktop's
+        # left out of a headless host.
+        links = {}
+        for headless in (False, True):
+            fixture(data, "linux", "amd64", "26", headless=headless)
+            links[headless] = json.loads(render(".chezmoitemplates/state-links.json", data))
+            paths = [link["path"] for link in links[headless] if link.get("path")]
+            targets = [link["target"] for link in links[headless]]
+            # Case aside too: targets that differ only in case would share one
+            # source directory on Windows and macOS.
+            assert len(set(paths)) == len(paths) and len({t.lower() for t in targets}) == len(targets)
+            assert all(target.startswith((".local/state/", ".cache/")) for target in targets)
+            script = render(".chezmoiscripts/00-linux/run_before_005-state-links.sh.tmpl", data)
+            assert script.count("\nstate_link '") == len(links[headless])
+        kept = [link["path"] for link in links[True] if link.get("path")]
+        assert ".gnupg" in kept and ".config/Code" not in kept and ".local/share/keyrings" not in kept
         # Windows renders the same data into its own scripts.
         fixture(data, "windows", "amd64", "26")
         nt = {name: render(f".chezmoiscripts/00-nt/{name}.cmd.tmpl", data) for name in (

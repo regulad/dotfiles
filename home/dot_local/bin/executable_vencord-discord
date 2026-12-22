@@ -5,7 +5,7 @@
 #
 #   vencord-discord inject       inject unless Discord already loads this build
 #                                (080-vencord runs this after every build; on
-#                                Linux, 020-flatpak-packages and the
+#                                Linux, 090-flatpak-user-packages and the
 #                                vencord-discord-inject.path user unit too)
 #   vencord-discord restart      quit Discord and start it again
 #   vencord-discord dev [args]   pnpm i, pnpm build [args], inject, restart:
@@ -22,7 +22,7 @@
 #
 # macOS: Discord.app from the discord cask. Discord replaces its whole bundle
 # when it updates, which drops the stub until the next inject.
-# Linux: the --user Flatpak from 01-fedora/020-flatpak-packages. Discord runs
+# Linux: the --user Flatpak from 00-linux/090-flatpak-user-packages. Discord runs
 # from the Flatpak's deployment, which every Flatpak update replaces. The
 # installer resolves the active deployment and lets the sandbox read the build
 # (flatpak --user override --filesystem), but only while it injects. The

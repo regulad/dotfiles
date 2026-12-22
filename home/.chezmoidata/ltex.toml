@@ -132,6 +132,31 @@ en-US = [
   "TRIMs",       # plural of TRIM, the command that tells a drive which blocks are free
   "WinRE",       # the Windows Recovery Environment, and its partition
   "deallocated", # of a drive's blocks, freed by a TRIM or an unmap
+  # Shells and interpreters (2026-12-21, from docs/containers.md):
+  "REPL",        # read-eval-print loop: an interpreter's interactive prompt, as Python's and Node's
+  "REPLs",
+  "oh-my-zsh",   # the zsh framework .zshrc loads
+  "nvim",        # Neovim's command, in its plugins' names, as lazy.nvim and coc.nvim
+  "viminfo",     # Vim's file of history and marks, and its option
+  "ShaDa",       # Neovim's shared data file, its counterpart to viminfo
+  "uv",          # Astral's Python package and project manager
+  "sshd",        # OpenSSH's server
+  "logind",      # systemd-logind, systemd's login manager
+  "Vencord",     # the Discord client mod that 080-vencord injects
+  "Mailvelope",  # the browsers' OpenPGP extension
+  "dconf",       # GNOME's settings database
+  "GLib",        # GNOME's C library
+  "GVfs",        # GNOME's virtual file system, the trash among it
+  "IBus",        # GNOME's input method framework
+  "Cowork",      # Claude Desktop's feature for longer tasks
+  "winget",      # Windows' package manager
+  "ublue",       # Universal Blue, which builds Bluefin and keeps Homebrew taps
+  "Flathub",     # Flatpak's main app repository
+  "ChronoTV",    # regulad's OBS clock and broadcast plugin
+  "polkit",      # the daemon that authorizes privileged requests
+  "seccomp",     # Linux's system call filter
+  "bubblewrap",  # the sandbox Flatpak runs apps in
+  "AppArmor",    # Ubuntu's mandatory access control
   # Names in the hookscripts' identifiers that Codebook flagged (IS_WSL,
   # HOMEBREW_PREFIX, CHEZMOI_*; 2026-12-04). LanguageTool knows all three
   # already; Codebook takes this list as its own (.chezmoitemplates/

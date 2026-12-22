@@ -52,6 +52,23 @@ If forwarding still fails, a `dontaudit` rule may be hiding the next denial: `su
 
 The `audit2allow -M` route gives the same rule, but needs `policycoreutils-python-utils` (a distrobox has it).
 
-## If it should be automated
+## Where the repository applies
 
-A script in the system instance's `02-bluefin` layer (`system/.chezmoiscripts/02-bluefin/`, gated on `ID=bluefin` by `system/.chezmoiignore.tmpl`) would install the CIL module with a `run_onchange_` script. It was left out until the same denial is seen on a Bluefin host: an allow rule isn't added to a host's policy on a guess. Bazzite hosts would first need a `bazzite` case in `posix-preamble-core.sh`.
+<!-- LTeX: rules-=EN_A_VS_AN -->
+On every Linux host the repository applies to, an sshd of 10.6 or later puts forwarded agents' sockets in `/run/user/<uid>/ssh-agent`, as the system instance's `00-linux/092-sshd-agent` sets `AgentSocketPath` for it ([Containers](containers.md), "Agents' sockets"). It then has no reason to walk to `~/.ssh` for them, so this denial shouldn't arise there; that is read from OpenSSH's source and the policy's, not seen on a host. An sshd before 10.6 still walks to `~/.ssh` as above, so a host on Fedora 44's policy can still be denied, and the rule above is still its fix; `selinux-policy` 45.29 and later allows that walk. The symlink at `~/.ssh/agent` that such an sshd then follows needs no rule: `sshd_session_t` is `login_pgm`, which may read a symlink labeled `ssh_home_t` (`selinux-policy` 44.13 and 45.34).
+
+On a Bazzite host, which the repository doesn't apply to, the same line in a drop-in of its own is the fix in place of the module above, for an sshd of 10.6 or later:
+<!-- LTeX: rules#=EN_A_VS_AN -->
+
+```bash
+echo 'AgentSocketPath user:/run/user/%U/ssh-agent' | sudo tee /etc/ssh/sshd_config.d/20-agent.conf
+sudo sshd -t && sudo systemctl reload sshd
+```
+
+It needs `/run/user/<uid>/ssh-agent` to exist before a session starts, which the user's manager then makes at each login from a rule of the user's own, as `user-tmpfiles.d/ssh-agent.conf` does on the hosts the repository applies to:
+
+```bash
+mkdir -p ~/.config/user-tmpfiles.d
+echo 'd %t/ssh-agent 0700 - - -' >~/.config/user-tmpfiles.d/ssh-agent.conf
+systemd-tmpfiles --user --create
+```

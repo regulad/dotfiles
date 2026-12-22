@@ -1,5 +1,7 @@
 # Claude Code API-key mode
 
+[Claude Desktop](#claude-desktop), at the end, is the desktop app, which is set up separately.
+
 `claudeCodeUseCliAsSdk` is a per-machine chezmoi data option, defaulting to
 false. `chezmoi init` asks **Use Claude Code CLI as SDK** once and remembers
 the answer, like **Headless** and **Populate credentials**.
@@ -46,12 +48,17 @@ chezmoi apply "$env:USERPROFILE\.config\Code\User\settings.json"
 $env:CLAUDE_CODE_ENTRYPOINT = [Environment]::GetEnvironmentVariable('CLAUDE_CODE_ENTRYPOINT', 'User')
 ```
 
-On POSIX shells, apply `~/.claude/settings.json`, `~/.commonprofile`,
-`~/.local/bin/claude-code-wrapper`, and `~/.config/Code/User/settings.json`,
-then start a fresh login shell. On Windows, future processes need an updated
-parent environment; sign out and back in if a restarted terminal still
-inherits the old value. If the `.claude` directory does not exist yet,
-apply `~/.claude` instead so chezmoi
+On Linux, apply `~/.config/claude-code/settings.json`, which
+`~/.claude/settings.json` is a symlink to there, and
+`~/.local/state/Code/User/settings.json`, where `~/.config/Code` is one to
+`~/.local/state/Code` ([containers.md](containers.md#special-cases)). The
+macOS paths are `~/.claude/settings.json` and
+`~/.config/Code/User/settings.json`. Both systems also need `~/.commonprofile`
+and `~/.local/bin/claude-code-wrapper`, and then a fresh login shell. On
+Windows, apply `~/.claude/settings.json`; future processes need an updated
+parent environment, so sign out and back in if a restarted terminal still
+inherits the old value. If the directory does not exist yet, apply it
+instead (`~/.config/claude-code` on Linux, `~/.claude` elsewhere), so chezmoi
 creates the parent. `--prompt` asks the other init questions again; retain
 the machine's existing Headless choice. Restart Claude Code after applying,
 and accept use of the custom API key if prompted.
@@ -120,3 +127,45 @@ configuration, a dummy key and a localhost server; it made no billed request.
 `tools/test-claude-code-wrapper.py` checks argument and environment forwarding,
 binary streams, exit codes, and Windows child-tree cleanup. The POSIX launcher
 was exercised under Git Bash; native macOS/Linux execution was not tested here.
+
+## Claude Desktop
+
+Every desktop gets the app, from whichever source covers its system. On Linux,
+`.chezmoitemplates/claude-desktop-host` says which hosts those are: not headless
+ones, not WSL, whose Windows host has it, and not ARM64 Fedora or Bluefin.
+
+| Host | From |
+|---|---|
+| Windows | winget's `Anthropic.Claude` (`00-nt/100-winget`) |
+| macOS | the `claude` cask (`00-macos/040-macos-casks`) |
+| Ubuntu | Anthropic's apt repository (the system instance's `00-linux/021-apt-packages`, `.chezmoidata/apt-sources.toml`) |
+| Fedora and Bluefin, x86_64 | ublue's `claude-desktop-linux` cask (`00-linux/050-linux-casks`) |
+
+Anthropic ships the Linux app as a beta, for
+[Debian and Ubuntu only](https://code.claude.com/docs/en/desktop-linux). The
+cask is Anthropic's own `.deb`, unpacked by Homebrew, from
+`ublue-os/experimental-tap`, whose packages may change or go without notice, so
+a failed install only warns. Parker chose it over a community RPM and over a
+cask of our own. `apt` upgrades the package at each apply; brew upgrades the cask
+with its others, on Bluefin by Bluefin's timers.
+
+- **State:** `~/.config/Claude` is a [state link](containers.md#the-state-links),
+  and dotfiles merges `claude_desktop_config.json` in at its target. `~/Claude`,
+  where the app keeps artifacts, scheduled tasks' results and project files for a
+  person to browse
+  ([data storage](https://claude.com/docs/third-party/claude-desktop/data-storage)),
+  stays in the home.
+- **Sign-in** comes back by a `claude://` link. The `.deb` package claims it in the
+  system's desktop database; the cask's block indexes
+  `~/.local/share/applications` for it. The app also registers itself in
+  `~/.config/mimeapps.list`, and in a read-only home does without.
+- **The sign-in is kept in the desktop's keyring,** and the app says so where
+  it can't reach one.
+- **Cowork** runs its tasks in a QEMU/KVM virtual machine.
+  `026-claude-cowork` loads `vhost_vsock` at boot, and on Ubuntu adds the user
+  to `kvm`; Fedora opens `/dev/kvm` and `/dev/vhost-vsock` to
+  everyone. `apt` installs QEMU as the package's recommends, Bluefin's `-dx`
+  images carry it, and package-mode Fedora's is in
+  `.chezmoidata/fedora-packages.toml`.
+- **It refuses to start** with a debugging or network-override switch on its
+  command line, such as `--remote-debugging-port`.

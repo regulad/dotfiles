@@ -85,3 +85,25 @@ go/bin/osc52pty
 # so the old copy is a second plaintext key at rest with nothing reading it.
 # Safe to prune from this file once every machine has applied once.
 key.txt
+
+# Claude Desktop's configuration, on a Linux host that doesn't get the app
+# (.chezmoitemplates/claude-desktop-host): dotfiles wrote it on every Linux
+# host, with the Nextcloud password where credentials are populated, and nothing
+# there reads it. Both places it can be: where it was written, and, where a
+# desktop's state link has moved it, that link's target. chezmoi removes these
+# though .chezmoiignore covers their directories. Safe to prune from this file
+# once every machine has applied once.
+{{- if and (eq .chezmoi.os "linux") (not (includeTemplate "claude-desktop-host" .)) }}
+.config/Claude/claude_desktop_config.json
+.local/state/claude-desktop/claude_desktop_config.json
+{{- end }}
+
+# ~/.zcompdump was the completion dump of .commonrc's compinit, which on Linux
+# now writes oh-my-zsh's in the XDG cache directory instead
+# (docs/containers.md), so nothing there reads or rewrites the old one; macOS
+# keeps it. Safe to prune from this file once every Linux machine has applied
+# once.
+{{- if eq .chezmoi.os "linux" }}
+.zcompdump
+.zcompdump.zwc
+{{- end }}

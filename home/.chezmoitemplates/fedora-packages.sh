@@ -11,6 +11,8 @@
 {{- $dnf := list }}
 {{- $dnfOffWsl := list }}
 {{- $dnfWsl := list }}
+{{- $dnfNoFlatpak := list }}
+{{- $dnfNoFlatpakOffWsl := list }}
 {{- $dnfNative := list }}
 {{- $dnfErasing := list }}
 {{- $layer := list }}
@@ -31,6 +33,10 @@
 {{-     if or (not (hasKey $pkg "dnf")) (get $pkg "dnf") }}
 {{-       if get $pkg "allowErasing" }}
 {{-         $dnfErasing = append $dnfErasing $pkg.name }}
+{{-       else if and (get $pkg "noFlatpak") (hasKey $pkg "wsl") (not (get $pkg "wsl")) }}
+{{-         $dnfNoFlatpakOffWsl = append $dnfNoFlatpakOffWsl $pkg.name }}
+{{-       else if get $pkg "noFlatpak" }}
+{{-         $dnfNoFlatpak = append $dnfNoFlatpak $pkg.name }}
 {{-       else if get $pkg "native" }}
 {{-         $dnfNative = append $dnfNative $pkg.name }}
 {{-       else if get $pkg "wsl" }}
@@ -89,6 +95,29 @@ else
 {{- end }}
 	)
 fi
+# noFlatpak: only where desktop apps don't come from Flatpak, and with
+# wsl = false, not in WSL either.
+{{- if or $dnfNoFlatpak $dnfNoFlatpakOffWsl }}
+{{ template "has-flatpak.sh" . }}
+# runs_flatpak, not has_flatpak: the same dnf run installs flatpak where it
+# isn't there yet.
+if ! runs_flatpak; then
+	FEDORA_DNF_PACKAGES+=(
+{{- range $dnfNoFlatpak }}
+		{{ . }}
+{{- end }}
+	)
+{{- if $dnfNoFlatpakOffWsl }}
+	if [ "$IS_WSL" -ne 1 ]; then
+		FEDORA_DNF_PACKAGES+=(
+{{- range $dnfNoFlatpakOffWsl }}
+			{{ . }}
+{{- end }}
+		)
+	fi
+{{- end }}
+fi
+{{- end }}
 if [ "$IS_WSL" -ne 1 ] && [ "$CONTAINERIZED" -ne 1 ]; then
 	FEDORA_DNF_PACKAGES+=(
 {{- range $dnfNative }}

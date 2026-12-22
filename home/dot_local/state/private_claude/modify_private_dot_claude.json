@@ -1,0 +1,5 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- /* ~/.claude.json's merge (modify_private_dot_claude.json, macOS' and
+       Windows'), into Claude Code's .claude.json on Linux, which CLAUDE_CONFIG_DIR
+       keeps in ~/.claude's target (.chezmoidata/state-links.toml). */ -}}
+{{- includeTemplate "modify_private_dot_claude.json" . -}}

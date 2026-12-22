@@ -47,7 +47,10 @@ require("lazy").setup({
   -- Configure any other settings here. See the documentation for more details.
   -- colorscheme that will be used when installing plugins.
   install = { colorscheme = { "habamax" } },
-  -- automatically check for plugin updates
-  checker = { enabled = true },
+  -- Check for plugin updates where they can be made: the checker fetches each
+  -- plugin's git repository, which a dotfiles container keeps read-only with
+  -- the rest of ~/.local/share (docs/containers.md),
+  -- and the image takes its plugins as they were built.
+  checker = { enabled = (vim.uv or vim.loop).fs_access(vim.fn.stdpath("data") .. "/lazy", "W") == true },
 })
 

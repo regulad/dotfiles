@@ -17,13 +17,22 @@ fi
 systemctl --user enable $now tmux@default.socket
 systemctl --user enable $now podman.socket
 # The manager's own systemd-tmpfiles-setup.service, which applies
-# ~/.config/user-tmpfiles.d (ssh.conf) each time the manager starts. Fedora
-# enables it by preset; Debian and Ubuntu enable none of systemd's user units
-# (their debian/rules skips dh_installsystemduser), so the rules never ran
-# there. Enabled only: this apply has just made what they make. Not on WSL,
-# where wsl-package.yml masks it.
-if [ "$IS_WSL" -eq 0 ]; then
-	systemctl --user enable systemd-tmpfiles-setup.service
+# ~/.config/user-tmpfiles.d (ssh.conf, containers.conf, and in containers and
+# WSL ssh-agent.conf) each time the manager starts. Fedora enables it by
+# preset; Debian and Ubuntu enable none of systemd's user units (their
+# debian/rules skips dh_installsystemduser), so the rules never ran there. On
+# WSL too, where the system instance's 007-wsl-user-tmpfiles unmasks it on an
+# instance whose tarball masked it. Where a manager answers, the rules are
+# applied now as well, as the unit would (exit 65, DATAERR, is its success
+# too): the runtime directory they make ssh-agent/ in isn't this apply's to
+# make. Not by restarting the unit, which has RefuseManualStop=.
+systemctl --user enable systemd-tmpfiles-setup.service
+if [ -n "$now" ]; then
+	tmpfiles_status=0
+	systemd-tmpfiles --user --create || tmpfiles_status=$?
+	if [ "$tmpfiles_status" -ne 0 ] && [ "$tmpfiles_status" -ne 65 ]; then
+		echo "warning: systemd-tmpfiles --user --create exited $tmpfiles_status; the user's tmpfiles.d rules apply at the manager's next start" >&2
+	fi
 fi
 # gpg-agent.service ships static (Requires=gpg-agent.socket,
 # `--supervised` in its ExecStart), so systemd -- not gpg's own

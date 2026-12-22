@@ -40,3 +40,18 @@ elif command -v nvim &>/dev/null; then
 else
 	echo "notice: nvim is not installed, skipping lazy.nvim sync" >&2
 fi
+
+# blink.cmp fetches its prebuilt fuzzy matcher when it first loads, in the
+# background, so the headless nvim above quits with it half downloaded, and
+# nvim fetched it again as it next started: into ~/.local/share, which a
+# dotfiles container keeps read-only (docs/containers.md). This waits for it,
+# up to five minutes, through blink.cmp's own ensure_downloaded
+# (fuzzy/download in v1.10.2), which leaves a matcher already in place alone.
+if command -v nvim &>/dev/null; then
+	blink_lua='local ok, download = pcall(require, "blink.cmp.fuzzy.download"); if not ok then return end; local done, err = false, nil; download.ensure_downloaded(function(e) err = e; done = true end); if not vim.wait(300000, function() return done end, 200) then err = "timed out" end; if err then io.stderr:write("blink.cmp: " .. tostring(err) .. "\n"); vim.cmd("cquit 1") end'
+	if nvim --headless -c "lua $blink_lua" -c 'qa!' </dev/null; then
+		echo "debug: blink.cmp's fuzzy matcher is in place" >&2
+	else
+		echo "warning: blink.cmp's fuzzy matcher couldn't be fetched; nvim fetches it as it starts" >&2
+	fi
+fi

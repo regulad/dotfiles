@@ -27,6 +27,28 @@ if [ "$HAS_BREW" = "true" ]; then
 		fi
 	done
 
+{{- if and (includeTemplate "claude-desktop-host" .) (has .chezmoi.osRelease.id (list "fedora" "bluefin")) }}
+
+	# Claude Desktop, which Anthropic ships no Fedora package of (the system
+	# instance's 021 installs its .deb on Ubuntu): ublue's cask of that .deb.
+	# Its tap is experimental, and may drop or break a cask without notice, so a
+	# failure here doesn't stop the apply.
+	claude_cask=ublue-os/experimental-tap/claude-desktop-linux
+	if ! brew list --cask "$claude_cask" &>/dev/null; then
+		brew_trust --cask "$claude_cask"
+		if brew install --cask -q "$claude_cask" -f; then
+			# Sign-in comes back by a claude:// link, which the cask's desktop
+			# entry claims only once its directory's index lists it. The app
+			# registers itself too, in ~/.config/mimeapps.list, where it can
+			# write there.
+			update-desktop-database "$HOME/.local/share/applications" ||
+				echo "warning: couldn't index ~/.local/share/applications for claude:// links" >&2
+		else
+			echo "warning: couldn't install Claude Desktop from $claude_cask" >&2
+		fi
+	fi
+{{- end }}
+
 	# final work for brew on linux: unlink ffmpeg so it uses the system version with codecs
 	#
 	# Atomic hosts are the exception. There the "system version with codecs"
