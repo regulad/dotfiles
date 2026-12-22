@@ -5,13 +5,14 @@
 {{- $config = fromToml .chezmoi.stdin -}}
 {{- end -}}
 {{- $config = $config | setValueAtPath "tui.vim_mode_default" true -}}
-{{- /* The model and approvals as the TUI's /model, /fast and /permissions
-       set them in Codex 0.179.0: GPT-6.3-Astra at xhigh effort; Fast mode,
-       whose `fast` Codex sends as the `priority` service tier; and "Approve
-       for me", which a turn's context records as on-request approvals that
-       the auto-review agent answers, on the built-in :workspace profile.
-       Each apply puts these back over what /model saved in between. */ -}}
-{{- $config = $config | setValueAtPath "model" "gpt-6.3-astra" -}}
+{{- /* Effort and approvals as the TUI's /model, /fast and /permissions set
+       them in Codex 0.179.0: xhigh effort; Fast mode, whose `fast` Codex
+       sends as the `priority` service tier; and "Approve for me", which a
+       turn's context records as on-request approvals that the auto-review
+       agent answers, on the built-in :workspace profile. Each apply puts
+       these back over what the TUI saved in between. `model` is left out on
+       purpose: which model runs is each machine's own choice, and an apply
+       keeps whatever the file has. */ -}}
 {{- $config = $config | setValueAtPath "model_reasoning_effort" "xhigh" -}}
 {{- $config = $config | setValueAtPath "service_tier" "fast" -}}
 {{- $config = $config | setValueAtPath "approval_policy" "on-request" -}}
