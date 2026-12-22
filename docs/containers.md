@@ -84,7 +84,9 @@ Also:
 - The document portal needs `--cap-add SYS_ADMIN` with `--device /dev/fuse`. Without it Discord starts, and links still open.
 - Docker's default seccomp profile stops bubblewrap from making namespaces.
 
-Not tested: AppArmor, which Ubuntu hosts put on unprivileged user namespaces, SELinux's container policy, Docker itself, rootful Podman, the dotfiles images themselves and Vencord's injection in a container. Under rootful Podman without a user namespace, unmasking `/proc/sys`, as `--privileged` does, would likely let the container's root change the host's kernel settings.
+Rootful Podman takes the same, but there unmasking `/proc/sys`, as `--privileged` does too, leaves the host's kernel settings, `kernel.core_pattern` among them, writable from the container, where a booting image's `systemd-sysctl` would write its own. A user namespace (`--uidmap 0:100000:65536 --gidmap 0:100000:65536`) keeps them read-only, and Discord runs under it on both distributions.
+
+Not tested: AppArmor, which Ubuntu hosts put on unprivileged user namespaces, SELinux's container policy, Docker itself, host bind mounts under a user namespace, the dotfiles images themselves and Vencord's injection in a container.
 
 ### Writes at run time
 
