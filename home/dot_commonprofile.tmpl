@@ -354,6 +354,14 @@ unset _pnpm_version _pnpm_bin
 # mermaid-cli's; keep the two together.
 export PUPPETEER_CACHE_DIR="$HOME/.local/share/puppeteer"
 
+# npm's cache, ~/.npm by default, in the XDG cache directory, where the
+# environment names none: npx fills it at every Claude Code start, for the
+# plugins' MCP servers (.chezmoidata/claude-plugins.toml). An image's
+# environment names /var/cache/buildkit/npm (Dockerfile.*), which a
+# container's /var/cache takes, and keeps it.
+: "${npm_config_cache:=${XDG_CACHE_HOME:-$HOME/.cache}/npm}"
+export npm_config_cache
+
 # deno
 export DENO_INSTALL="$HOME/.deno"
 export DENO_NO_UPDATE_CHECK=1
