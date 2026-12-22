@@ -127,10 +127,8 @@ packages = [
     { name = "librsvg2", dnf = false, brew = "librsvg" },
 
     # =+= DESKTOP
-    # 01-fedora/020-flatpak-packages installs mpv, VLC and OBS. Flathub's
-    # com.obsproject.Studio has no ARM64 build, and WSL has no Flatpak.
-    { name = "obs-studio", gui = true, arch = ["arm64"], layer = true },
-    { name = "obs-studio", gui = true, arch = ["amd64"], wsl = true, brew = "" },
+    # OBS has a minimum version enforced by the system instance's
+    # 00-linux/022-obs-studio, including on Bluefin and in containers.
 
     # The desktop portal's GTK backend, with xdg-desktop-portal itself: the
     # Settings portal apps read light/dark from. It used to be here only as

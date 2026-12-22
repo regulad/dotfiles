@@ -1,0 +1,119 @@
+{{ template "posix-preamble-system.sh" . }}
+
+# Headful hosts only (system/.chezmoiignore.tmpl). The image builds are
+# headless, but a later apply in a container or in WSL need not be.
+minimum={{ .obs.minimum }}
+
+# Compare upstream versions, ignoring a distro epoch and packaging suffix.
+# A release candidate of the minimum itself is still too old.
+obs_version_ok() {
+	local value="${1#*:}" release
+	[[ "$value" =~ ^([0-9]+\.[0-9]+\.[0-9]+)($|[-+.~[:space:]]) ]] || return 1
+	release="${BASH_REMATCH[1]}"
+	case "$value" in
+		"$minimum"~* | "$minimum"-alpha* | "$minimum"-beta* | "$minimum"-rc*) return 1 ;;
+	esac
+	[ "$(printf '%s\n' "$minimum" "$release" | sort -V | head -n 1)" = "$minimum" ]
+}
+{{- $apt := has .chezmoi.osRelease.id (list "ubuntu" "debian") }}
+{{- if and (has .chezmoi.osRelease.id (list "fedora" "bluefin")) (eq .chezmoi.arch "amd64") }}
+
+# Flathub publishes only for x86_64. A filtered remote may lack OBS.
+# 174-obs-flatpak-scripts shares the user's scripts after installation.
+ref=app/com.obsproject.Studio/x86_64/stable
+if [ "$CONTAINERIZED" -eq 0 ] && [ "$IS_WSL" -eq 0 ] && command -v flatpak &>/dev/null &&
+	flatpak remotes --system --columns=name | grep -Fxq flathub; then
+	if flatpak info --system "$ref" &>/dev/null; then
+		# Image builds install missing packages only (docs/hookscripts.md).
+		if [ -z "${DOTFILES_IMAGE_BUILD:-}" ]; then
+			flatpak update --system -y --noninteractive "$ref" ||
+				echo "warning: Flatpak update failed, checking installed OBS version" >&2
+		fi
+	elif flatpak remote-info --system flathub "$ref" &>/dev/null; then
+		flatpak install --system -y --noninteractive flathub "$ref" ||
+			echo "warning: could not install the OBS Flatpak" >&2
+	fi
+	installed=$(flatpak list --system --app --columns=application,branch,version |
+		awk '$1 == "com.obsproject.Studio" && $2 == "stable" {print $3; exit}') || installed=
+	if obs_version_ok "$installed"; then
+		exit 0
+	fi
+	echo "notice: no suitable OBS Flatpak, checking native packages" >&2
+fi
+{{- end }}
+
+# Check the executable, including that it can still load the libraries of
+# this OS release. --version works without a display.
+obs_installed() {
+	[ -x /usr/bin/obs ] || return 1
+	local reported
+	reported=$(runuser -u nobody -- /usr/bin/obs --version 2>/dev/null) || return 1
+	obs_version_ok "${reported#OBS Studio - }"
+}
+
+install_native_obs() {
+{{- if $apt }}
+	# Let apt choose between the archive and the PPA.
+	candidate=$(LC_ALL=C apt-cache policy obs-studio | awk '$1 == "Candidate:" {print $2; exit}')
+	if obs_version_ok "$candidate"; then
+		apt-get install -y obs-studio
+		return
+	fi
+{{- else if eq .chezmoi.osRelease.id "fedora" }}
+	candidate=$(dnf -q repoquery --available --arch="$(uname -m)" --latest-limit=1 \
+		--queryformat='%{version}\n' obs-studio | head -n 1)
+	if obs_version_ok "$candidate"; then
+		dnf install -y obs-studio
+		return
+	fi
+{{- else if eq .chezmoi.osRelease.id "bluefin" }}
+	# The first deployment is the next boot's. Don't rebuild a staged RPM.
+	deployment=$(rpm-ostree status --json | jq '.deployments[0]')
+	staged=$(jq -r '.["requested-local-packages"][]? | select(startswith("obs-studio-")) | ltrimstr("obs-studio-")' <<<"$deployment")
+	if obs_version_ok "$staged"; then
+		echo "notice: OBS Studio $staged is staged, reboot to use it" >&2
+		exit 0
+	fi
+{{- end }}
+
+	echo "notice: building the native OBS Studio $minimum package" >&2
+	work=$(mktemp -d /var/tmp/obs-studio.XXXXXXXX)
+	trap 'rm -rf -- "$work"' EXIT
+	chmod 711 "$work"
+	cat > "$work/package.sh" <<'PACKAGE_OBS'
+{{ template "obs-package.sh" . }}
+PACKAGE_OBS
+{{- if eq .chezmoi.osRelease.id "bluefin" }}
+	# Keep the compiler and development packages off the atomic host.
+	podman run --rm -v "$work:/work:Z" -w /work "registry.fedoraproject.org/fedora:$VERSION_ID" bash package.sh
+	packages=("$work"/build/out/*.rpm)
+	x264=$(rpm -qp --requires "${packages[0]}" | grep '^libx264\.so' | head -n 1)
+	if [ -n "$x264" ] && ! rpm -q --quiet --whatprovides "$x264"; then
+		packages+=("$work"/x264-libs-*.rpm)
+	fi
+	# Replace the distro layer requested by earlier ARM64 applies in the
+	# same transaction, so an unsuccessful install leaves it intact.
+	if jq -e 'any(.["requested-packages"][]?; . == "obs-studio")' <<<"$deployment" >/dev/null; then
+		packages+=(--uninstall=obs-studio)
+	fi
+	rpm-ostree install "${packages[@]}"
+	echo "notice: staged OBS Studio $minimum, reboot to use it" >&2
+	exit 0
+{{- else }}
+	(cd "$work" && bash package.sh)
+{{-   if $apt }}
+	apt-get install -y "$work"/build/out/*.deb
+{{-   else }}
+	dnf install -y "$work"/build/out/*.rpm
+{{-   end }}
+{{- end }}
+}
+
+if ! obs_installed; then
+	install_native_obs
+	if ! obs_installed; then
+		echo "error: expected /usr/bin/obs to report OBS Studio $minimum or newer" >&2
+		exit 1
+	fi
+fi
+echo "debug: OBS Studio $minimum or newer is installed" >&2

@@ -34,7 +34,7 @@ def run(args, **kwargs):
     return result
 
 
-def fixture(path, platform, arch, series, *, secondary=False, headless=False, populate=False):
+def fixture(path, platform, arch, series, *, secondary=False, headless=False, populate=False, distro="ubuntu"):
     prefix = "/home/linuxbrew/.linuxbrew" if platform == "linux" else (
         "/opt/homebrew" if arch == "arm64" else "/usr/local"
     )
@@ -42,12 +42,13 @@ def fixture(path, platform, arch, series, *, secondary=False, headless=False, po
         f"homebrewPrefix = {json.dumps(prefix)}", f"populateCredentials = {str(populate).lower()}",
         f"useHeadless = {str(headless).lower()}",
         f"nativeArch = {str(not secondary).lower()}",
+        'machine = { make = "", model = "" }',
     ]
     if secondary:
         data.append('brewArch = "amd64"')
     data += [
         "[chezmoi]", f"os = {json.dumps(platform)}", f"arch = {json.dumps(arch)}",
-        'osRelease = { id = "ubuntu", versionCodename = "resolute" }',
+        f'osRelease = {{ id = {json.dumps(distro)}, versionCodename = "resolute" }}',
         "[macos]", f"series = {json.dumps(series)}", f"major = {int(series.split('.')[0])}",
         "[brewMirror]", 'artifact_domain = "https://mirror.invalid"',
         'user = "test"', 'password = "test"',
@@ -192,6 +193,7 @@ def main():
     parser.add_argument("--bash", default="bash")
     args = parser.parse_args()
     tiers = tomllib.loads((SRC / ".chezmoidata/brew-tiers.toml").read_text())["brewTiers"]
+    studio = tomllib.loads((SRC / ".chezmoidata/obs.toml").read_text())["obs"]
     versions = tomllib.loads((SRC / ".chezmoidata/tooling.toml").read_text())["tooling"]["pythonVersions"]
     cases = [("darwin", *key.rsplit("-", 1), value["era"]) for key, value in tiers["legacy"].items()]
     cases += [("darwin", version, "arm64", "mainline") for version in ("15", "26", "27")]
@@ -265,6 +267,21 @@ def main():
                 assert ('\n\tneovim ' in package) != old_nvim and ('\n\tneovim ' in macports) == old_nvim, era
                 ignored = render(".chezmoiignore.tmpl", data)
                 ini = "user.ini" if obs_python else "global.ini"
+                casks = render(".chezmoiscripts/00-macos/run_after_040-macos-casks.sh.tmpl", data)
+                fallback = era in ("ventura", "sonoma", "current")
+                assert ('\t"regulad/dotfiles/obs"\n' in casks) == fallback
+                assert ('\t"obs"  #' in casks) != obs_python
+                assert ('\t"obs"\n' in casks) == (obs_python and not fallback)
+                assert (f'version "{studio["minimum"]}"' in casks) == fallback
+                assert ('obs_version_ok()' in casks) == obs_python
+                if obs_python:
+                    check = casks[casks.index("obs_version_ok()"):casks.index("install_obs()")]
+                    run([args.bash], input=check + '''
+plutil() { echo "$installed"; }
+for installed in 33.0.2 33.0.3-rc1; do obs_version_ok && exit 1; done
+for installed in 33.0.3 33.0.10 34.0.0; do obs_version_ok || exit 1; done
+''')
+                scripts.append(casks)
                 for name in ("global.ini", "user.ini"):
                     assert (f"Library/Application Support/obs-studio/{name}" in ignored) == (name != ini)
                 obs = render(f"private_Library/private_Application Support/obs-studio/modify_{ini}", data, stdin="")
@@ -294,6 +311,7 @@ def main():
         assert '.chezmoiscripts/00-macos/170-firefox-policies.sh' in render(".chezmoiignore.tmpl", data, SYSTEM)
         package = render(".chezmoitemplates/brew-packages-macos.sh", data)
         assert "python@3.12" not in package
+        assert '"obs"' not in render(".chezmoiscripts/00-macos/run_after_040-macos-casks.sh.tmpl", data)
         assert 'pinentry-mac' not in package and '\tmpv\n' not in package
         agent = render("private_dot_gnupg/private_gpg-agent.conf.tmpl", data)
         assert 'pinentry-program /opt/homebrew/bin/pinentry\n' in agent and 'pinentry-mac' not in agent
@@ -301,8 +319,11 @@ def main():
             fixture(data, "linux", "amd64", "26", headless=headless)
             apt = render(".chezmoiscripts/00-linux/run_after_021-apt-packages.sh.tmpl", data, SYSTEM)
             dnf = render(".chezmoiscripts/00-linux/run_after_020-dnf-packages.sh.tmpl", data, SYSTEM)
-            for gui in ('\tmpv\n', '\tobs-studio\n', '\nenable_apt_source obs-studio\n', '\tvlc\n', '\tvlc-plugin-visualization\n', '\tmesa-utils  #'):
+            for gui in ('\tmpv\n', '\nenable_apt_source obs-studio\n', '\tvlc\n', '\tvlc-plugin-visualization\n', '\tmesa-utils  #'):
                 assert (gui in apt) != headless, gui
+            assert '\tobs-studio\n' not in apt and '\tobs-studio\n' not in dnf
+            ignored = render(".chezmoiignore.tmpl", data, SYSTEM)
+            assert ('.chezmoiscripts/00-linux/022-obs-studio.sh' in ignored) == headless
             assert ('\tglx-utils\n' in dnf) != headless and '\tvainfo  #' in apt and '\tlibva-utils\n' in dnf
             scoop = render(".chezmoiscripts/00-nt/run_once_after_200-scoop-install.cmd.tmpl", data)
             for gui in ('tinyxnb ^', 'mongodb-compass ^', 'mpv ^', 'ffdec ^', 'autohotkey ^', 'icaros-np', 'portable_config'):
@@ -311,6 +332,67 @@ def main():
             fixture(data, "linux", "amd64", "26", headless=headless, populate=True)
             reg = render(".chezmoitemplates/registry-system.reg", data)
             assert ('AutoSelectCertificateForUrls' in reg) != headless
+        # Check package selection without installing anything.
+        for arch in ("amd64", "arm64"):
+            for distro in ("ubuntu", "fedora", "bluefin"):
+                fixture(data, "linux", arch, "26", distro=distro)
+                script = render(".chezmoiscripts/00-linux/run_after_022-obs-studio.sh.tmpl", data, SYSTEM)
+                assert studio["revision"] in script and f'version={studio["minimum"]}' in script
+                assert f'minimum={studio["minimum"]}' in script
+                for lock in ("--allow-downgrades", "versionlock", "apt-mark hold", "flatpak mask", "--commit="):
+                    assert lock not in script
+                assert ("cpack -G DEB" in script) == (distro == "ubuntu")
+                assert ("cpack -G RPM" in script) == (distro != "ubuntu")
+                assert ("rpm-ostree install" in script) == (distro == "bluefin")
+                assert ("libvpl" in script) == (arch == "amd64")
+                flatpak = "ref=app/com.obsproject.Studio/" in script
+                assert flatpak == (arch == "amd64" and distro != "ubuntu")
+                run([args.bash, "-n"], input=script)
+                run([args.bash, "-n"], input=render(".chezmoitemplates/obs-package.sh", data))
+                check = script[script.index("minimum="):script.index("obs_installed()")]
+                if distro != "bluefin":
+                    native = script[script.index("install_native_obs()"):script.index('echo "notice: building the native')]
+                    mock = '''set -e
+CONTAINERIZED=1 IS_WSL=0
+apt-cache() { echo "Candidate: $available"; }
+apt-get() { echo "$*"; }
+dnf() { if [ "$1" = -q ]; then echo "$available"; else echo "$*"; fi; }
+'''
+                    result = run([args.bash], input=mock + check + native + '''
+    echo build
+}
+for available in 1:32.0.0 33.0.2 33.0.3-rc1 33.0.3 33.0.3-0obsproject1~resolute 1:33.0.4-2 33.0.10 34.0.0; do
+    install_native_obs
+done
+''')
+                    assert result.stdout.splitlines() == ["build"] * 3 + ["install -y obs-studio"] * 5
+                if flatpak:
+                    for container, wsl, remote, version, use_native in (
+                        (1, 0, "flathub", "34.0.0", True), (0, 1, "flathub", "34.0.0", True),
+                        (0, 0, "fedora", "34.0.0", True), (0, 0, "flathub", "33.0.2", True),
+                        (0, 0, "flathub", "33.0.3", False), (0, 0, "flathub", "34.0.0", False),
+                        (0, 0, "flathub", "", True),
+                    ):
+                        mock = f'''set -e
+CONTAINERIZED={container} IS_WSL={wsl}
+flatpak() {{
+    case "$1" in
+        remotes) echo {remote} ;;
+        info|install) [ -n "{version}" ] ;;
+        remote-info|update) return 0 ;;
+        list) echo "com.obsproject.Studio stable {version}" ;;
+        *) exit 1 ;;
+    esac
+}}
+'''
+                        result = run([args.bash], input=mock + check + 'echo native\n')
+                        assert ("native" in result.stdout) == use_native
+            for headless in (False, True):
+                fixture(data, "windows", arch, "26", headless=headless)
+                winget = render(".chezmoiscripts/00-nt/run_after_100-winget.ps1.tmpl", data)
+                assert ("OBSProject.OBSStudio" in winget) != headless
+                assert (f"MinimumVersion = '{studio['minimum']}'" in winget) != headless
+                assert "'--version'" not in winget and "'--force'" not in winget
         # Windows renders the same data into its own scripts.
         fixture(data, "windows", "amd64", "26")
         nt = {name: render(f".chezmoiscripts/00-nt/{name}.cmd.tmpl", data) for name in (

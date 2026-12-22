@@ -82,6 +82,42 @@ Ubuntu gets `openjdk-25-jdk` and its own `openjdk-21-jdk`, `openjdk-17-jdk` and 
 
 Windows builds for x64 and ARM64 alike, either one on the other, as ChronoTV does. `00-nt/104-rustup` installs rustup from winget's `Rustlang.Rustup` into `%CARGO_HOME%` on the Dev Drive, with the stable toolchain and the standard library for `x86_64-pc-windows-msvc` and `aarch64-pc-windows-msvc`, and has rustup keep the toolchain and itself current on every apply. It replaced scoop's `rust`, which can't add a target, on 2026-12-11; scoop's `rustup` points a per-user `CARGO_HOME` into scoop's `persist` directory, over the machine one. `00-nt/103-visual-studio-components` adds the latest MSVC build tools for x64 and ARM64 to the Visual Studio 2026 already installed, with one UAC prompt, and does nothing where both are there or no 2026 instance is: this repo doesn't install Visual Studio itself.
 
+### OBS Studio
+
+Headful hosts take OBS Studio 33.0.3 or newer. Normal updates stay enabled.
+`.chezmoidata/obs.toml` sets the minimum and the source revision for the
+fallback build. When raising the minimum, also update the checksums in
+`.chezmoitemplates/obs-cask.rb` and the WinGet minimum in
+`.chezmoidata/winget-packages.toml`. Run
+`python tools/test-tooling.py` to check the platform selections.
+
+* Windows uses `00-nt/100-winget`. It checks the installer's DisplayVersion
+  after a normal install or upgrade. If OBS is running, the change waits
+  for another apply.
+* On macOS 13 and later, `00-macos/040-macos-casks` checks the app bundle
+  and keeps any release that meets the minimum. It uses Homebrew's OBS cask
+  on mainline and a local cask where the Homebrew snapshot is too old.
+  [OBS 33 requires macOS
+  13](https://obsproject.com/download). Catalina through Monterey keep their
+  compatible OBS 28, 29 and 30 casks respectively.
+* On Linux, the system instance's `00-linux/022-obs-studio` handles OBS
+  before the user apply configures [its scripts](tooling.md#obs-scripting).
+  Fedora and Bluefin x86-64 desktops with a system Flathub remote get the
+  stable Flatpak when it meets the minimum.
+  `00-linux/174-obs-flatpak-scripts` shares the scripts read-only.
+* WSL, headful containers, ARM64 and hosts without a suitable Flatpak
+  use native packages. The hook checks `/usr/bin/obs --version` and keeps
+  any working install at or above the minimum. It prefers a sufficiently
+  recent apt or DNF package and otherwise builds an RPM or DEB from source.
+  On Bluefin the build runs in Podman and rpm-ostree stages the RPM for
+  the next boot.
+
+The first native build takes several minutes and installs development
+packages on non-atomic hosts. It includes Python and Lua scripting, SRT,
+VLC and obs-websocket. It omits the browser source, WebRTC, AJA, RNNoise
+and VST. Replacing Fedora's split packages also removes its browser plugin.
+The published Docker images remain headless.
+
 ### Fedora packages
 
 Both kinds of Fedora, package-mode and atomic (Bluefin), take their packages from one list, `.chezmoidata/fedora-packages.toml`, which `.chezmoitemplates/fedora-packages.sh` renders for each host. Each entry is a dnf package and says how an atomic host, whose `/usr` belongs to its image, gets it instead:
@@ -92,8 +128,6 @@ Both kinds of Fedora, package-mode and atomic (Bluefin), take their packages fro
 
 The template fails on an entry that says neither, so a package added for Fedora is decided for Bluefin in the same place. `gui = true` keeps an entry off headless hosts, and `arch = [...]` limits it to the listed architectures. For dnf, `wsl = true` selects only WSL and `wsl = false` excludes it. `native = true` excludes both WSL and containers.
 
-On x86-64 Fedora and Bluefin desktops, `01-fedora/020-flatpak-packages` installs OBS Studio from Flathub. The scripts hook sets up read-only access to `~/.config/obs-studio/scripts` earlier in the same apply. Fedora under WSL uses the RPM because it has no Flatpak. ARM64 uses the RPM too, layered on Bluefin, because Flathub has no ARM64 build of OBS.
-
 An entry from outside Fedora's own repos names its source (`source = "<name>"`), a repository under `[fedoraPackages.sources]` that the system instance's scripts write to `/etc/yum.repos.d/<name>.repo` before installing from it (`.chezmoitemplates/fedora-sources.sh`, root's alone, as the lists in `fedora-packages.sh` are everyone's), with its signing key from `.chezmoitemplates/keys/` (kept in this repo, not fetched). A COPR is one like any other, its `.repo` file being nothing more. Each source says what its key signs (`signed = "packages"` for a COPR, `"metadata"` for the pam-rssh mirror in Nexus), and each of its channels becomes a section once that channel's metadata exists for the host's Fedora release and architecture: nothing sets `skip_if_unavailable`, so a configured repository that answered 404 would fail every dnf and rpm-ostree command on the host. A source none of whose channels has published anything for the release fails the apply, unless it is `optional` (pam-rssh's and Adoptium's): then the host goes without its packages, and a `.repo` file an earlier release left for it is removed.
 
 ### Ubuntu apt sources
@@ -102,7 +136,7 @@ The system instance lists Ubuntu packages in `00-linux/021-apt-packages` and add
 
 pam-rssh supports Ubuntu 26.04 (`resolute`) only. On 26.10, a native host gets passwordless sudo instead ([sudo over SSH](#sudo-over-ssh)). As of 2026-11-30, Adoptium had published JDK 11 packages for `resolute` but no packages for 26.10 (`stonking`). See [Java](#java). The system instance's `00-linux/011-vscode-apt-repo` handles VS Code's repository separately. The user's `00-linux/021-rustup` installs the Rust toolchain.
 
-On x86-64 Ubuntu desktops, `021-apt-packages` enables the [official OBS PPA](https://obsproject.com/download) for 26.04 and 26.10. ChronoTV needs OBS 33, and both Ubuntu archives ship OBS 32. Debian, ARM64 Ubuntu and suites without a PPA build use the distribution's `obs-studio` package.
+On x86-64 Ubuntu desktops, `021-apt-packages` enables the [official OBS PPA](https://obsproject.com/download) for 26.04 and 26.10. On 2026-12-21 it offered 33.0.2 and the Ubuntu archives offered 32. [The OBS hook](#obs-studio) checks the available versions before installing.
 
 ### Scoop downloads
 

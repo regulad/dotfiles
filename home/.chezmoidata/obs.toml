@@ -1,0 +1,5 @@
+# Keep winget-packages.toml's minimum and obs-cask.rb's fallback checksums in sync.
+[obs]
+minimum = "33.0.3"
+# obsproject/obs-studio, tag 33.0.3 on master, checked 2026-12-21.
+revision = "f2aa9ce69caa7239ef26660b5889de4f53d9880e"

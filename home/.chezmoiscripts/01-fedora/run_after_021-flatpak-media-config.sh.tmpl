@@ -20,8 +20,8 @@ if [ "$IS_WSL" -eq 1 ]; then
 fi
 
 if ! command -v flatpak &>/dev/null; then
-	echo "error: flatpak not on PATH; it ships in every Fedora-family install" >&2
-	exit 1
+	echo "notice: no flatpak, skipping flatpak media config" >&2
+	exit 0
 fi
 
 # $1 = canonical config dir, $2 = the in-sandbox config path to replace. A
@@ -37,13 +37,17 @@ wire_config() {
 
 # mpv: read-only -- mpv keeps its own writable state (watch_later etc.) in
 # ~/.local/state, so nothing legitimate writes to the config dir.
-wire_config "$HOME/.config/mpv" "$HOME/.var/app/io.mpv.Mpv/config/mpv"
-flatpak override --user --filesystem=xdg-config/mpv:ro io.mpv.Mpv
+if flatpak info --system io.mpv.Mpv &>/dev/null; then
+	wire_config "$HOME/.config/mpv" "$HOME/.var/app/io.mpv.Mpv/config/mpv"
+	flatpak override --user --filesystem=xdg-config/mpv:ro io.mpv.Mpv
+fi
 
 # VLC: read-write, since VLC rewrites vlcrc wholesale whenever preferences are
 # saved in the GUI (the next apply restores the managed minimal vlcrc). The
 # projectM presets (cloned by 00-linux/run_once_after_055-projectm-presets.sh)
 # are exposed read-only because vlcrc points projectm-preset-path at them.
-wire_config "$HOME/.config/vlc" "$HOME/.var/app/org.videolan.VLC/config/vlc"
-flatpak override --user --filesystem=xdg-config/vlc org.videolan.VLC
-flatpak override --user --filesystem="$HOME/.local/share/projectM:ro" org.videolan.VLC
+if flatpak info --system org.videolan.VLC &>/dev/null; then
+	wire_config "$HOME/.config/vlc" "$HOME/.var/app/org.videolan.VLC/config/vlc"
+	flatpak override --user --filesystem=xdg-config/vlc org.videolan.VLC
+	flatpak override --user --filesystem="$HOME/.local/share/projectM:ro" org.videolan.VLC
+fi
