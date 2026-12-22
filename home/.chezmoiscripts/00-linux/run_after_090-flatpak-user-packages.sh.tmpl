@@ -1,7 +1,8 @@
 {{ template "posix-preamble.sh" . }}
+{{ template "has-flatpak.sh" . }}
 
 # The user's Flatpak apps, on every desktop with Flatpak (has_flatpak,
-# posix-preamble-core.sh); the system installation's are the system instance's
+# has-flatpak.sh); the system installation's are the system instance's
 # 00-linux/027-flatpak-packages. Discord runs from its deployment, and that is
 # where ~/.local/bin/vencord-discord puts the stub that loads Vencord, so it is
 # the user's: a system one would need root for every injection.

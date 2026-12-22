@@ -1,4 +1,5 @@
 {{ template "posix-preamble-system.sh" . }}
+{{ template "has-flatpak.sh" . }}
 # Takes apt packages dotfiles no longer installs off a machine that still has
 # them, as 00-nt/105-retired-packages does on Windows: dropping a package from
 # 021-apt-packages' list never uninstalls it. Each entry goes only where what

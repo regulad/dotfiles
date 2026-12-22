@@ -206,7 +206,7 @@ fi
 # mpv and VLC come from Flatpak where this host has it
 # (00-linux/027-flatpak-packages, after which 028-retired-packages takes apt's
 # off), and from apt where it doesn't: a WSL instance or a container, as
-# has_flatpak (posix-preamble-core.sh) says, which can't ask for flatpak before
+# has_flatpak (has-flatpak.sh) says, which can't ask for flatpak before
 # this has installed it.
 if [ "$IS_WSL" -ne 1 ] && [ "$CONTAINERIZED" -ne 1 ]; then
 	APT_PACKAGES+=(flatpak)

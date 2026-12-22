@@ -1,4 +1,5 @@
 {{ template "posix-preamble.sh" . }}
+{{ template "has-flatpak.sh" . }}
 
 # Wires the chezmoi-managed media configs into the sandboxes of the mpv and VLC
 # Flatpaks, which the system instance's 00-linux/027-flatpak-packages installs.

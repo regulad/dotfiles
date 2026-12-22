@@ -117,14 +117,6 @@ else
 	IS_ATOMIC=0
 fi
 
-# Whether this host installs desktop apps from Flatpak: it has Flatpak, which
-# Fedora and Bluefin ship and 021-apt-packages installs on an Ubuntu desktop.
-# Not in a container, as Parker decided (docs/containers.md), and not in WSL,
-# whose Windows host runs the desktop apps.
-has_flatpak() {
-	[ "$CONTAINERIZED" -ne 1 ] && [ "$IS_WSL" -ne 1 ] && command -v flatpak >/dev/null 2>&1
-}
-
 # START CLAUDE (Claude Sonnet 4.5)
 if [ -f /etc/os-release ]; then
     . /etc/os-release

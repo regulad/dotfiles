@@ -28,6 +28,7 @@ Operational conventions for any agent working in this repository. chezmoi's sour
 ## Headless gates
 
 - Anything GUI-only that a hookscript installs or configures goes behind `.useHeadless`, as a whole script in `.chezmoiignore.tmpl`'s Head block, as `{{ if not .useHeadless }}` around its entry in a hookscript's package list, or as `gui = true` on its entry in a `.chezmoidata` list (winget's, Fedora's, the state links'); see "Headless hosts" in `docs/hookscripts.md`. WSL is always headful; don't special-case it.
+- Flatpak is for headful, GUI use only, as Parker decided. A headless host runs no Flatpak tooling and installs no flatpak: what it installs comes from apt, `dnf` or brew, and a Flatpak it already has stays. A container and a WSL instance have none either. `has_flatpak` (`.chezmoitemplates/has-flatpak.sh`) is the one check: every script that runs `flatpak` includes it rather than looking for the command itself (`docs/hookscripts.md`, "Flatpak apps").
 
 ## Writes at run time
 

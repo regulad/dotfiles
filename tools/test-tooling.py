@@ -320,6 +320,11 @@ for installed in 33.0.3 33.0.10 34.0.0; do obs_version_ok || exit 1; done
         assert 'pinentry-program /opt/homebrew/bin/pinentry\n' in agent and 'pinentry-mac' not in agent
         for headless in (False, True):
             fixture(data, "linux", "amd64", "26", headless=headless)
+            # Flatpak is for headful use alone: a headless host's has_flatpak
+            # says no even where flatpak is on PATH.
+            partial = render(".chezmoitemplates/has-flatpak.sh", data)
+            probe = subprocess.run([args.bash, "-c", "CONTAINERIZED=0; IS_WSL=0; flatpak() { :; }\n" + partial + "has_flatpak"])
+            assert probe.returncode == (1 if headless else 0), headless
             apt = render(".chezmoiscripts/00-linux/run_after_021-apt-packages.sh.tmpl", data, SYSTEM)
             dnf = render(".chezmoiscripts/00-linux/run_after_020-dnf-packages.sh.tmpl", data, SYSTEM)
             # A desktop gets mpv and VLC from Flatpak where it has it, and

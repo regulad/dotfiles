@@ -1,4 +1,5 @@
 {{ template "posix-preamble.sh" . }}
+{{ template "has-flatpak.sh" . }}
 # Thunderbird's Flatpak is sandboxed away from the host's gpg-agent by
 # default. --socket=gpg-agent is Flatpak's own purpose-built permission for
 # this (not a raw --filesystem=xdg-run/gnupg grant): it exposes whatever
@@ -46,7 +47,7 @@
 # deliver a policies.json into this app). Harmless to set even if a given
 # Thunderbird build no longer gates on it. See
 # https://bugzilla.mozilla.org/show_bug.cgi?id=1958968.
-if command -v flatpak &>/dev/null; then
+if has_flatpak; then
 	while IFS= read -r app_id; do
 		flatpak override --user --socket=gpg-agent "$app_id"
 		flatpak override --user --filesystem=~/.gnupg:create "$app_id"

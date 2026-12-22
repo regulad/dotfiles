@@ -1,4 +1,5 @@
 {{ template "posix-preamble-system.sh" . }}
+{{ template "has-flatpak.sh" . }}
 # Firefox's policies, from .chezmoitemplates/firefox-policies.json, wherever a
 # system-wide Firefox reads them: /etc/firefox/policies for a native build,
 # and the system flatpak's extension directory. The system instance's, so it
@@ -39,7 +40,7 @@ fi
 # path is keyed by the arch and branch of the installed build, so ask flatpak
 # rather than assuming x86_64/stable. The system installation's only: root's
 # own --user one is nobody's browser.
-if command -v flatpak &>/dev/null; then
+if has_flatpak; then
 	while IFS=$'\t' read -r arch branch; do
 		POLICY_PATHS+=("/var/lib/flatpak/extension/org.mozilla.firefox.systemconfig/$arch/$branch/policies/policies.json")
 	done < <(flatpak list --system --app --columns=application,arch,branch 2>/dev/null |

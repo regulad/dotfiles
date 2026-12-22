@@ -1,4 +1,5 @@
 {{ template "posix-preamble.sh" . }}
+{{ template "has-flatpak.sh" . }}
 # Firefox's policies, from .chezmoitemplates/firefox-policies.json, for a
 # --user flatpak Firefox: its extension directory is under the user's home,
 # where writing as root would leave root-owned files in the user's own tree.
@@ -34,7 +35,7 @@ FIREFOX_POLICIES_JSON
 # path is keyed by the arch and branch of the installed build, so ask flatpak
 # rather than assuming x86_64/stable.
 POLICY_PATHS=()
-if command -v flatpak &>/dev/null; then
+if has_flatpak; then
 	while IFS=$'\t' read -r arch branch; do
 		POLICY_PATHS+=("$HOME/.local/share/flatpak/extension/org.mozilla.firefox.systemconfig/$arch/$branch/policies/policies.json")
 	done < <(flatpak list --user --app --columns=application,arch,branch 2>/dev/null |

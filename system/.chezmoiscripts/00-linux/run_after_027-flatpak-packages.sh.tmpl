@@ -1,6 +1,7 @@
 {{ template "posix-preamble-system.sh" . }}
+{{ template "has-flatpak.sh" . }}
 # The system installation's Flatpak apps, on every desktop with Flatpak
-# (has_flatpak, posix-preamble-core.sh): a declared list, updated when already
+# (has_flatpak, has-flatpak.sh): a declared list, updated when already
 # present and installed otherwise. Discord is the user's instead, so that
 # Vencord can be put into it (the user apply's
 # 00-linux/090-flatpak-user-packages). An entry written <remote>:<app> is for an
