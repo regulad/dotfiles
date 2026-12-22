@@ -138,7 +138,7 @@ ones, not WSL, whose Windows host has it, and not ARM64 Fedora or Bluefin.
 |---|---|
 | Windows | winget's `Anthropic.Claude` (`00-nt/100-winget`) |
 | macOS | the `claude` cask (`00-macos/040-macos-casks`) |
-| Ubuntu and Debian | Anthropic's apt repository (the system instance's `00-linux/021-apt-packages`, `.chezmoidata/apt-sources.toml`) |
+| Ubuntu | Anthropic's apt repository (the system instance's `00-linux/021-apt-packages`, `.chezmoidata/apt-sources.toml`) |
 | Fedora and Bluefin, x86_64 | ublue's `claude-desktop-linux` cask (`00-linux/050-linux-casks`) |
 
 Anthropic ships the Linux app as a beta, for
@@ -162,8 +162,8 @@ with its others, on Bluefin by Bluefin's timers.
 - **The sign-in is kept in the desktop's keyring,** and the app says so where
   it can't reach one.
 - **Cowork** runs its tasks in a QEMU/KVM virtual machine.
-  `026-claude-cowork` loads `vhost_vsock` at boot, and on Ubuntu and Debian
-  adds the user to `kvm`; Fedora opens `/dev/kvm` and `/dev/vhost-vsock` to
+  `026-claude-cowork` loads `vhost_vsock` at boot, and on Ubuntu adds the user
+  to `kvm`; Fedora opens `/dev/kvm` and `/dev/vhost-vsock` to
   everyone. `apt` installs QEMU as the package's recommends, Bluefin's `-dx`
   images carry it, and package-mode Fedora's is in
   `.chezmoidata/fedora-packages.toml`.

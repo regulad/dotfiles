@@ -426,15 +426,16 @@ flatpak() {{
                 for target in (".claude", ".codex", ".gnupg", ".config/Claude", ".config/Code", ".config/vlc"):
                     assert target not in ignored, (platform, target)
         # Claude Desktop goes to Linux desktops alone (claude-desktop-host):
-        # Debian and Ubuntu from apt, Fedora and Bluefin from a cask on x86_64,
-        # and every part of it keeps to the same hosts.
+        # Ubuntu from apt, Fedora and Bluefin from a cask on x86_64, and every
+        # part of it keeps to the same hosts. An unsupported distribution, as
+        # Debian is, gets none.
         for distro, arch, headless, wsl in itertools.product(("ubuntu", "debian", "fedora", "bluefin", "arch"), ("amd64", "arm64"), (False, True), (False, True)):
             fixture(data, "linux", arch, "26", headless=headless, distro=distro)
             env = {k: v for k, v in os.environ.items() if k != "WSL_DISTRO_NAME"}
             if wsl:
                 env["WSL_DISTRO_NAME"] = "test"
             got = render(".chezmoitemplates/claude-desktop-host", data, env=env).strip()
-            apt = distro in ("ubuntu", "debian")
+            apt = distro == "ubuntu"
             cask = distro in ("fedora", "bluefin") and arch == "amd64"
             assert got == ("true" if not headless and not wsl and (apt or cask) else ""), (distro, arch, headless, wsl, got)
             # The configuration an earlier apply left is removed exactly where

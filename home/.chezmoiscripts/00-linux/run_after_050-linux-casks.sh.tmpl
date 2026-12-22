@@ -29,8 +29,8 @@ if [ "$HAS_BREW" = "true" ]; then
 
 {{- if and (includeTemplate "claude-desktop-host" .) (has .chezmoi.osRelease.id (list "fedora" "bluefin")) }}
 
-	# Claude Desktop, which Anthropic ships for Debian and Ubuntu only (the
-	# system instance's 021 installs it there): ublue's cask of Anthropic's .deb.
+	# Claude Desktop, which Anthropic ships no Fedora package of (the system
+	# instance's 021 installs its .deb on Ubuntu): ublue's cask of that .deb.
 	# Its tap is experimental, and may drop or break a cask without notice, so a
 	# failure here doesn't stop the apply.
 	claude_cask=ublue-os/experimental-tap/claude-desktop-linux
