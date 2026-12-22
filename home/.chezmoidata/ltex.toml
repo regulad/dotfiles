@@ -153,6 +153,10 @@ en-US = [
   "ublue",       # Universal Blue, which builds Bluefin and keeps Homebrew taps
   "Flathub",     # Flatpak's main app repository
   "ChronoTV",    # regulad's OBS clock and broadcast plugin
+  "polkit",      # the daemon that authorizes privileged requests
+  "seccomp",     # Linux's system call filter
+  "bubblewrap",  # the sandbox Flatpak runs apps in
+  "AppArmor",    # Ubuntu's mandatory access control
   # Names in the hookscripts' identifiers that Codebook flagged (IS_WSL,
   # HOMEBREW_PREFIX, CHEZMOI_*; 2026-12-04). LanguageTool knows all three
   # already; Codebook takes this list as its own (.chezmoitemplates/
