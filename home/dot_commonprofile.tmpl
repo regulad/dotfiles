@@ -158,6 +158,11 @@ if [ "$(uname -s)" = "Darwin" ]; then
 {{- end }}
 elif [ "$(uname -s)" = "Linux" ]; then
     eval "$({{ .homebrewPrefix }}/bin/brew shellenv)"
+{{- if and (eq .chezmoi.os "linux") (not .useHeadless) }}
+    # 00-linux/050-linux-casks installs the runtime. Desktop sessions
+    # get the same location through environment.d/60-ndi.conf.
+    export NDI_RUNTIME_DIR_V6="{{ .homebrewPrefix }}/lib/ndi-runtime"
+{{- end }}
 
     # Make brew's TLS clients trust the OS store.
     #

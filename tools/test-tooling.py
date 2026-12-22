@@ -274,6 +274,7 @@ def main():
                 assert ('\t"obs"\n' in casks) == (obs_python and not fallback)
                 assert (f'version "{studio["minimum"]}"' in casks) == fallback
                 assert ('obs_version_ok()' in casks) == obs_python
+                assert ('"libndi"' in casks) == (int(series.split('.')[0]) >= 13)
                 if obs_python:
                     check = casks[casks.index("obs_version_ok()"):casks.index("install_obs()")]
                     run([args.bash], input=check + '''
@@ -311,7 +312,8 @@ for installed in 33.0.3 33.0.10 34.0.0; do obs_version_ok || exit 1; done
         assert '.chezmoiscripts/00-macos/170-firefox-policies.sh' in render(".chezmoiignore.tmpl", data, SYSTEM)
         package = render(".chezmoitemplates/brew-packages-macos.sh", data)
         assert "python@3.12" not in package
-        assert '"obs"' not in render(".chezmoiscripts/00-macos/run_after_040-macos-casks.sh.tmpl", data)
+        casks = render(".chezmoiscripts/00-macos/run_after_040-macos-casks.sh.tmpl", data)
+        assert '"obs"' not in casks and '"libndi"' not in casks
         assert 'pinentry-mac' not in package and '\tmpv\n' not in package
         agent = render("private_dot_gnupg/private_gpg-agent.conf.tmpl", data)
         assert 'pinentry-program /opt/homebrew/bin/pinentry\n' in agent and 'pinentry-mac' not in agent
@@ -388,9 +390,21 @@ flatpak() {{
                         result = run([args.bash], input=mock + check + 'echo native\n')
                         assert ("native" in result.stdout) == use_native
             for headless in (False, True):
+                fixture(data, "linux", arch, "26", headless=headless)
+                casks = render(".chezmoiscripts/00-linux/run_after_050-linux-casks.sh.tmpl", data)
+                assert ('"regulad/tap/ndi-runtime"' in casks) != headless
+                run([args.bash, "-n"], input=casks)
+                profile = render("dot_commonprofile.tmpl", data)
+                assert ('export NDI_RUNTIME_DIR_V6="/home/linuxbrew/.linuxbrew/lib/ndi-runtime"' in profile) != headless
+                desktop = render("dot_config/environment.d/60-ndi.conf.tmpl", data)
+                assert "NDI_RUNTIME_DIR_V6=/home/linuxbrew/.linuxbrew/lib/ndi-runtime\n" in desktop
                 fixture(data, "windows", arch, "26", headless=headless)
                 winget = render(".chezmoiscripts/00-nt/run_after_100-winget.ps1.tmpl", data)
                 assert ("OBSProject.OBSStudio" in winget) != headless
+                ndi = [line for line in winget.splitlines() if "NDI.NDIRuntime" in line]
+                assert len(ndi) == int(not headless)
+                if ndi:
+                    assert "Source = 'regulad'" in ndi[0] and "MinimumVersion = '6.3.0.0'" in ndi[0]
                 assert (f"MinimumVersion = '{studio['minimum']}'" in winget) != headless
                 assert "'--version'" not in winget and "'--force'" not in winget
         # Windows renders the same data into its own scripts.

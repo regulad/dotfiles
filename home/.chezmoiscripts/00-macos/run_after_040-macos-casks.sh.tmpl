@@ -94,6 +94,7 @@ BREW_CASKS_MACOS=(
 	"obs"  # OBS 33 needs Ventura. Keep the compatible cask on Catalina through Monterey.
 {{- else }}
 	"{{ $obsCask }}"
+	"libndi"  # NDI's universal runtime requires macOS 13 on both architectures.
 {{- end }}
 	"parsec"  # proprietary freeware; opened at login below
 	"utm"
@@ -270,6 +271,19 @@ OBS_CASK
 			{{ $obsCask }})
 				install_obs "$cask"
 				continue
+				;;
+			libndi)
+				# The cask is :latest. A brew receipt alone cannot tell us
+				# whether a previous install meets DistroAV's 6.3 minimum.
+				if [ -f /usr/local/lib/libndi.dylib ] &&
+					pkgutil --pkg-info com.newtek.libndi 2>/dev/null |
+						awk -F '[. ]+' '$1 == "version:" && $2 == 6 && $3 >= 3 { ok=1 } END { exit !ok }'; then
+					continue
+				fi
+				if brew list --cask libndi &>/dev/null; then
+					brew reinstall --cask libndi
+					continue
+				fi
 				;;
 {{- end }}
 			tailscale-app | tailscale)

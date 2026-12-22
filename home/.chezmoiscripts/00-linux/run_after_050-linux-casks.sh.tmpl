@@ -10,9 +10,17 @@ BREW_CASKS_LINUX=(
 	"android-platform-tools"
 {{- end }}
 	"android-commandlinetools"
+{{- if not .useHeadless }}
+	# Native applications find this through NDI_RUNTIME_DIR_V6 in
+	# .commonprofile and environment.d/60-ndi.conf.
+	"regulad/tap/ndi-runtime"
+{{- end }}
 )
 
 if [ "$HAS_BREW" = "true" ]; then
+{{- if not .useHeadless }}
+	brew_trust --tap regulad/tap
+{{- end }}
 	for cask in "${BREW_CASKS_LINUX[@]}"; do
 		if ! brew list --cask "$cask" &>/dev/null; then
 			brew install --cask -q "$cask" -f

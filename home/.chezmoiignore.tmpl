@@ -121,6 +121,7 @@ AppData/Roaming/xdg.data/com.vercel.cli
 AppData/Roaming/obs-studio
 Library/Application Support/obs-studio
 .chezmoiscripts/00-linux/174-obs-flatpak-scripts.sh
+.config/environment.d/60-ndi.conf
 # Vencord and the Discord it is injected into.
 AppData/Roaming/Vencord
 Library/Application Support/Vencord
@@ -318,9 +319,7 @@ Library/Application Support/obs-studio/global.ini
 .chezmoiscripts/02-bluefin/*
 .config/systemd/
 .config/user-tmpfiles.d/
-# systemd's environment.d, the desktop portal's backend choice and GTK's
-# themes, all for WSL's desktop session; the linux branch below keeps them to
-# WSL.
+# Desktop environment variables on Linux, plus WSL's portal and GTK themes.
 .config/environment.d/
 .config/xdg-desktop-portal/
 .local/share/themes/
@@ -468,7 +467,7 @@ Library/Application Support/obs-studio/global.ini
 # portals.conf would outrank that desktop's choice of portals.
 .config/systemd/user/wslg-session.target
 .config/systemd/user/wsl-color-scheme.service
-.config/environment.d/
+.config/environment.d/50-wslg.conf
 .config/xdg-desktop-portal/
 .local/share/themes/
 .local/bin/wsl-color-scheme

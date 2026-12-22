@@ -118,6 +118,27 @@ VLC and obs-websocket. It omits the browser source, WebRTC, AJA, RNNoise
 and VST. Replacing Fedora's split packages also removes its browser plugin.
 The published Docker images remain headless.
 
+### NDI runtime
+
+Headful hosts install the proprietary NDI 6 runtime separately from OBS.
+[DistroAV 6.2.2](https://github.com/DistroAV/DistroAV/tree/6.2.2) needs
+NDI 6.3 or newer. Installing the runtime leaves OBS plugins unchanged.
+
+* Windows takes `NDI.NDIRuntime` from the explicit
+  [regulad WinGet source](https://github.com/regulad/winget-regulad).
+  NDI replaced the installer at the same URL. The source carries the
+  updated 6.4.0.2 manifest and hash. WinGet still downloads it from NDI.
+* On macOS 13 or newer, `040-macos-casks` checks the library and the
+  `com.newtek.libndi` receipt before using Homebrew's `libndi` cask.
+  The current universal library requires macOS 13 on both architectures.
+* On Linux, including WSL and headful containers, `050-linux-casks` installs
+  `regulad/tap/ndi-runtime` for x86-64 or ARM64. It extracts the runtime
+  and its license files from the Linux SDK. After the next login,
+  `.commonprofile` and `environment.d/60-ndi.conf` point native clients at
+  `$HOMEBREW_PREFIX/lib/ndi-runtime` through `NDI_RUNTIME_DIR_V6`.
+  [Flathub's DistroAV extension](https://github.com/flathub/com.obsproject.Studio.Plugin.DistroAV)
+  supplies the library inside its sandbox.
+
 ### Fedora packages
 
 Both kinds of Fedora, package-mode and atomic (Bluefin), take their packages from one list, `.chezmoidata/fedora-packages.toml`, which `.chezmoitemplates/fedora-packages.sh` renders for each host. Each entry is a dnf package and says how an atomic host, whose `/usr` belongs to its image, gets it instead:

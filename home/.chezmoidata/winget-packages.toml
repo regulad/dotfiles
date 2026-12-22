@@ -194,6 +194,9 @@ packages = [
     # OBS and its updater write DisplayVersion in the 32-bit registry view,
     # even for the x64 installer. The minimum matches obs.toml.
     { id = "OBSProject.OBSStudio", gui = true, minimumVersion = "33.0.3", productCode = "OBS Studio", closes = ['%ProgramFiles%\obs-studio\bin\64bit\obs64.exe'] },
+    # DistroAV needs the separate NDI 6 runtime. The download URL now serves
+    # 6.4.0.2, but winget's community manifest still hashes 6.3.2.0.
+    { id = "NDI.NDIRuntime", gui = true, source = "regulad", minimumVersion = "6.3.0.0", productCode = "{71AFF296-ED43-4166-8301-4649285EE712}_is1" },
     { id = "exeldro.OBSAudioMonitor", gui = true },
     { id = "Libretro.RetroArch", gui = true },
     # Azahar, the 3DS emulator, as its MSYS2 build, the one installed here.
