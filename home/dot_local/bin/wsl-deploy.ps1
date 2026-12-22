@@ -439,9 +439,9 @@ finally {
 
 # Before the first launch, so OOBE's apply finds the volume mounted and
 # ~/repositories already the symlink onto it. The image ships a directory
-# there, the Vencord clone 080-vencord makes during the build, and
-# 00-linux/000-wslpersist refuses to apply over one. -Fresh: nothing in a
-# just-imported instance is anyone's work, so what the volume already has wins.
+# there, and 00-linux/000-wslpersist refuses to apply over one. -Fresh: nothing
+# in a just-imported instance is anyone's work, so what the volume already has
+# wins.
 Write-Step 'preparing the persistent volume (wslpersist)'
 & (Join-Path $PSScriptRoot 'wslpersist.ps1') -Distro $distroName -Fresh
 
