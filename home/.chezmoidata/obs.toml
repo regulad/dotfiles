@@ -1,0 +1,7 @@
+# Keep winget-packages.toml's OBS entry and obs-cask.rb's checksums in sync.
+[obs]
+version = "33.0.3"
+# obsproject/obs-studio, tag 33.0.3 on master, checked 2026-12-21.
+revision = "f2aa9ce69caa7239ef26660b5889de4f53d9880e"
+# Flathub app/com.obsproject.Studio/x86_64/stable, 2026-12-21.
+flatpak = "e0923f676887ac623291f0776fd82de68482516fc3d423017cec32f00921bbfc"

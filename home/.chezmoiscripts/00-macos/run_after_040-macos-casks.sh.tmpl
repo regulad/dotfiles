@@ -87,7 +87,11 @@ BREW_CASKS_MACOS=(
 	"google-chrome"  # proprietary freeware (you can't make me use anything other than chrome) # needs macOS 13.0; the cask is improperly missing a depends_on macos line, so this gate stands in for it
 {{- end }}
 	"nextcloud"  # the -vfs cask is deprecated; File Provider ships in the main pkg since 33.0
-	"obs"
+{{- if $pre2025 }}
+	"obs"  # OBS 33 needs Ventura. Keep the compatible cask on Catalina through Monterey.
+{{- else }}
+	"regulad/dotfiles/obs"
+{{- end }}
 	"parsec"  # proprietary freeware; opened at login below
 	"utm"
 {{- if not $pre2026 }}
@@ -155,6 +159,43 @@ if [ "$HAS_BREW" = "true" ]; then
 	# an era-pinned brew old enough to have no `trust` subcommand.
 	brew_trust --tap regulad/tap
 	brew_trust --tap Gcenx/wine
+{{- if and (not .useHeadless) (not $pre2025) }}
+{{- $obsVersion := .obs.version }}
+
+	# OBS updates itself, so check the bundle even when brew has a receipt.
+	obs_version() {
+		plutil -extract CFBundleShortVersionString raw -o - /Applications/OBS.app/Contents/Info.plist 2>/dev/null
+	}
+
+	install_obs() {
+		local cask="$1" tap action
+		if [ "$(obs_version)" = "{{ $obsVersion }}" ]; then
+			return 0
+		fi
+		if brew list --cask obs &>/dev/null; then
+			action=reinstall
+		elif [ -e /Applications/OBS.app ]; then
+			echo "error: move the unmanaged /Applications/OBS.app aside before installing OBS {{ $obsVersion }}" >&2
+			exit 1
+		else
+			action=install
+		fi
+
+		# Keep the tap local so even the Ventura and Intel snapshots get the
+		# same recipe. Reusing the obs token lets brew replace its old cask.
+		tap="$(brew --repo regulad/dotfiles)"
+		mkdir -p "$tap/Casks"
+		cat > "$tap/Casks/obs.rb" <<'OBS_CASK'
+{{ template "obs-cask.rb" (dict "version" $obsVersion "era" $brewEra) -}}
+OBS_CASK
+		brew_trust --cask "$cask"
+		brew "$action" --cask "$cask"
+		if [ "$(obs_version)" != "{{ $obsVersion }}" ]; then
+			echo "error: expected OBS {{ $obsVersion }} in /Applications/OBS.app after brew $action" >&2
+			exit 1
+		fi
+	}
+{{- end }}
 
 	# Migration: nextcloud-vfs was deprecated 2026-04-01 (discontinued upstream).
 	# Since desktop client 33.0 the classic and VFS (File Provider) clients are one
@@ -210,6 +251,12 @@ if [ "$HAS_BREW" = "true" ]; then
 	# tailscale-app is `tailscale` on the pre-2025 eras, hence the two spellings.
 	for cask in "${BREW_CASKS_MACOS[@]}"; do
 		case "$cask" in
+{{- if and (not .useHeadless) (not $pre2025) }}
+			regulad/dotfiles/obs)
+				install_obs "$cask"
+				continue
+				;;
+{{- end }}
 			tailscale-app | tailscale)
 				[ "$TAILSCALE_PRESENT" -eq 1 ] && continue
 				;;

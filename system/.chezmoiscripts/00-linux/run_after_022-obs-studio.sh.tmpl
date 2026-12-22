@@ -1,0 +1,122 @@
+{{ template "posix-preamble-system.sh" . }}
+
+# Headful hosts only (system/.chezmoiignore.tmpl). The image builds are
+# headless, but a later apply in a container or in WSL need not be.
+version={{ .obs.version }}
+{{- $apt := has .chezmoi.osRelease.id (list "ubuntu" "debian") }}
+{{- if and (has .chezmoi.osRelease.id (list "fedora" "bluefin")) (eq .chezmoi.arch "amd64") }}
+
+# Flathub publishes only for x86_64. A filtered remote may lack OBS.
+# The system instance can downgrade and mask a system Flatpak.
+# 174-obs-flatpak-scripts shares the user's scripts after installation.
+ref=app/com.obsproject.Studio/x86_64/stable
+if [ "$CONTAINERIZED" -eq 0 ] && [ "$IS_WSL" -eq 0 ] && command -v flatpak &>/dev/null &&
+	flatpak remotes --system --columns=name | grep -Fxq flathub &&
+	{ flatpak info --system "$ref" &>/dev/null || flatpak remote-info --system flathub "$ref" &>/dev/null; }; then
+	commit={{ .obs.flatpak }}
+	obs_masked() {
+		flatpak mask --system | sed 's/^[[:space:]]*//' | grep -Fxq "$ref"
+	}
+	obs_commit() {
+		flatpak info --system --show-commit "$ref" 2>/dev/null || true
+	}
+	if [ "$(obs_commit)" != "$commit" ]; then
+		if obs_masked; then
+			flatpak mask --system --remove "$ref"
+		fi
+		# Only update accepts --commit. Start with a deployment from the
+		# right remote, then move it to the requested commit if necessary.
+		if [ "$(flatpak info --system --show-origin "$ref" 2>/dev/null)" != flathub ]; then
+			flatpak install --system -y --noninteractive --reinstall flathub "$ref"
+		fi
+		if [ "$(obs_commit)" != "$commit" ]; then
+			flatpak update --system -y --noninteractive --commit="$commit" "$ref"
+		fi
+		if [ "$(obs_commit)" != "$commit" ]; then
+			echo "error: Flatpak did not deploy OBS Studio $version" >&2
+			exit 1
+		fi
+	fi
+	obs_masked || flatpak mask --system "$ref"
+	exit 0
+fi
+{{- end }}
+
+# Check the executable, including that it can still load the libraries of
+# this OS release. --version works without a display.
+obs_installed() {
+	[ -x /usr/bin/obs ] || return 1
+	case "$(runuser -u nobody -- /usr/bin/obs --version 2>/dev/null)" in
+		"OBS Studio - $version" | "OBS Studio - $version"-[0-9]*) return 0 ;;
+		*) return 1 ;;
+	esac
+}
+
+install_native_obs() {
+{{- if $apt }}
+	# Use the archive or PPA when it has this release. The PPA still had
+	# 33.0.2 on 2026-12-21 and publishes only for amd64.
+	candidate=$(apt-cache madison obs-studio | awk -v v="$version" '$3 == v || index($3, v "-") == 1 {print $3; exit}')
+	if [ -n "$candidate" ]; then
+		apt-get install -y --allow-downgrades --allow-change-held-packages "obs-studio=$candidate"
+		return
+	fi
+{{- else if eq .chezmoi.osRelease.id "bluefin" }}
+	# The first deployment is the next boot's. Don't rebuild a staged RPM.
+	deployment=$(rpm-ostree status --json | jq '.deployments[0]')
+	if jq -e --arg prefix "obs-studio-$version-" 'any(.["requested-local-packages"][]?; startswith($prefix))' <<<"$deployment" >/dev/null; then
+		echo "notice: OBS Studio $version is staged, reboot to use it" >&2
+		exit 0
+	fi
+{{- end }}
+
+	echo "notice: building the native OBS Studio $version package" >&2
+	work=$(mktemp -d /var/tmp/obs-studio.XXXXXXXX)
+	trap 'rm -rf -- "$work"' EXIT
+	chmod 711 "$work"
+	cat > "$work/package.sh" <<'PACKAGE_OBS'
+{{ template "obs-package.sh" . }}
+PACKAGE_OBS
+{{- if eq .chezmoi.osRelease.id "bluefin" }}
+	# Keep the compiler and development packages off the atomic host.
+	podman run --rm -v "$work:/work:Z" -w /work "registry.fedoraproject.org/fedora:$VERSION_ID" bash package.sh
+	packages=("$work"/build/out/*.rpm)
+	x264=$(rpm -qp --requires "${packages[0]}" | grep '^libx264\.so' | head -n 1)
+	if [ -n "$x264" ] && ! rpm -q --quiet --whatprovides "$x264"; then
+		packages+=("$work"/x264-libs-*.rpm)
+	fi
+	# Replace the distro layer requested by earlier ARM64 applies in the
+	# same transaction, so an unsuccessful install leaves it intact.
+	if jq -e 'any(.["requested-packages"][]?; . == "obs-studio")' <<<"$deployment" >/dev/null; then
+		packages+=(--uninstall=obs-studio)
+	fi
+	rpm-ostree install "${packages[@]}"
+	echo "notice: staged OBS Studio $version, reboot to use it" >&2
+	exit 0
+{{- else }}
+	(cd "$work" && bash package.sh)
+{{-   if $apt }}
+	apt-get install -y --allow-downgrades --allow-change-held-packages "$work"/build/out/*.deb
+{{-   else }}
+	dnf install -y "$work"/build/out/*.rpm
+{{-   end }}
+{{- end }}
+}
+
+if ! obs_installed; then
+	install_native_obs
+	if ! obs_installed; then
+		echo "error: expected /usr/bin/obs to report OBS Studio $version" >&2
+		exit 1
+	fi
+fi
+{{- if $apt }}
+# Keep the next 021-apt-packages upgrade from undoing the pin.
+if ! apt-mark showhold obs-studio | grep -qx obs-studio; then
+	apt-mark hold obs-studio
+fi
+{{- else if eq .chezmoi.osRelease.id "fedora" }}
+# dnf locks the installed EVR, including our local RPM's release.
+dnf versionlock add obs-studio
+{{- end }}
+echo "debug: OBS Studio $version is installed" >&2

@@ -65,7 +65,6 @@ APT_PACKAGES=(
 
 	# =+= DESKTOP
 	mpv
-	obs-studio
 	vlc
 	# Ships the goom/glspectrum/visual visualizers today, and is also the
 	# package where VLC's projectM plugin lives if Debian ever re-enables it
@@ -210,7 +209,7 @@ if [ "$IS_WSL" -ne 1 ] && [ "$CONTAINERIZED" -ne 1 ]; then
 fi
 
 {{- if and (not .useHeadless) (eq .chezmoi.arch "amd64") (eq .chezmoi.osRelease.id "ubuntu") }}
-# ChronoTV needs OBS 33. Ubuntu's archive ships 32 on 26.04 and 26.10.
+# 022-obs-studio takes the PPA build only if its version matches.
 enable_apt_source obs-studio
 {{- end }}
 

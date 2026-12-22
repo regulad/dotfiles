@@ -3,6 +3,9 @@
 # package while something of it runs is in that script's header.
 #
 #   id                the winget package identifier.
+#   version           exact release to keep on every apply. Requires the
+#                     installer's productCode for checking DisplayVersion.
+#   productCode       key under HKLM's Uninstall, in either registry view.
 #   gui               true: left off headless hosts (.useHeadless): a GUI app,
 #                     for a host someone sits at. The windows-apply CI run is
 #                     headless: its runners have no one at the screen, no
@@ -188,7 +191,9 @@ packages = [
     { id = "Google.Chrome.EXE", gui = true },
     { id = "HandBrake.HandBrake", gui = true },
     { id = "LIGHTNINGUK.ImgBurn", gui = true },
-    { id = "OBSProject.OBSStudio", gui = true },
+    # OBS and its updater write DisplayVersion in the 32-bit registry view,
+    # even for the x64 installer. Keep it on the release used with ChronoTV.
+    { id = "OBSProject.OBSStudio", gui = true, version = "33.0.3", productCode = "OBS Studio", closes = ['%ProgramFiles%\obs-studio\bin\64bit\obs64.exe'] },
     { id = "exeldro.OBSAudioMonitor", gui = true },
     { id = "Libretro.RetroArch", gui = true },
     # Azahar, the 3DS emulator, as its MSYS2 build, the one installed here.
