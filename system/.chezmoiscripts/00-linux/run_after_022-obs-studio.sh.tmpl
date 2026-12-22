@@ -65,7 +65,7 @@ install_native_obs() {
 	fi
 {{- end }}
 
-	echo "notice: building the native OBS Studio $minimum package" >&2
+	echo "notice: building the native OBS Studio {{ .obs.minimum }} package" >&2
 	work=$(mktemp -d /var/tmp/obs-studio.XXXXXXXX)
 	trap 'rm -rf -- "$work"' EXIT
 	chmod 711 "$work"
@@ -86,7 +86,7 @@ PACKAGE_OBS
 		packages+=(--uninstall=obs-studio)
 	fi
 	rpm-ostree install "${packages[@]}"
-	echo "notice: staged OBS Studio $minimum, reboot to use it" >&2
+	echo "notice: staged OBS Studio {{ .obs.minimum }}, reboot to use it" >&2
 	exit 0
 {{- else }}
 	(cd "$work" && bash package.sh)

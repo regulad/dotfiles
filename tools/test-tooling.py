@@ -373,7 +373,7 @@ for installed in 33.0.3 33.0.10 34.0.0; do obs_version_ok || exit 1; done
             # A package's OBS goes only for a Flatpak at the minimum version.
             assert 'if obs_version_ok "$(obs_flatpak_version)"; then\n\tretire com.obsproject.Studio' in retired
             versions = render(".chezmoitemplates/obs-version.sh", data)
-            for found, enough in (("", False), ("33.0.2", False), (studio["minimum"], True)):
+            for found, enough in (("", False), ("33.0.1", False), (studio["linuxMinimum"], True)):
                 script = f'flatpak() {{ echo "com.obsproject.Studio stable {found}"; }}\n' + versions + 'obs_version_ok "$(obs_flatpak_version)"'
                 assert (subprocess.run([args.bash, "-c", script]).returncode == 0) == enough, found
             system_ignored = render(".chezmoiignore.tmpl", data, SYSTEM).splitlines()
@@ -408,7 +408,7 @@ for installed in 33.0.3 33.0.10 34.0.0; do obs_version_ok || exit 1; done
                 fixture(data, "linux", arch, "26", distro=distro)
                 script = render(".chezmoiscripts/00-linux/run_after_022-obs-studio.sh.tmpl", data, SYSTEM)
                 assert studio["revision"] in script and f'version={studio["minimum"]}' in script
-                assert f'minimum={studio["minimum"]}' in script
+                assert f'minimum={studio["linuxMinimum"]}' in script
                 for lock in ("--allow-downgrades", "versionlock", "apt-mark hold", "flatpak mask", "--commit="):
                     assert lock not in script
                 assert ("cpack -G DEB" in script) == (distro == "ubuntu")
@@ -433,7 +433,7 @@ dnf() { if [ "$1" = -q ]; then echo "$available"; else echo "$*"; fi; }
                     result = run([args.bash], input=mock + check + native + '''
     echo build
 }
-for available in 1:32.0.0 33.0.2 33.0.3-rc1 33.0.3 33.0.3-0obsproject1~resolute 1:33.0.4-2 33.0.10 34.0.0; do
+for available in 1:32.0.0 33.0.1 33.0.2-rc1 33.0.2 33.0.2-0obsproject1~resolute 1:33.0.4-2 33.0.10 34.0.0; do
     install_native_obs
 done
 ''')
@@ -444,7 +444,7 @@ done
                     for container, wsl, sandbox, offered, version, use_native in (
                         (1, 0, 1, True, "34.0.0", True), (1, 0, 0, True, "34.0.0", False),
                         (0, 1, 0, True, "34.0.0", True), (0, 0, 0, False, "", True),
-                        (0, 0, 0, True, "33.0.2", True), (0, 0, 0, True, "33.0.3", False),
+                        (0, 0, 0, True, "33.0.1", True), (0, 0, 0, True, "33.0.2", False),
                         (0, 0, 0, True, "34.0.0", False), (0, 0, 0, True, "", True),
                     ):
                         mock = f'''set -e

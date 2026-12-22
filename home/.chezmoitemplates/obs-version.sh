@@ -1,7 +1,8 @@
-# OBS's minimum version (.chezmoidata/obs.toml), for the system instance's
-# 00-linux/022-obs-studio, which holds OBS to it, and 028-retired-packages,
-# which takes a package's OBS off only for a Flatpak that meets it.
-minimum={{ .obs.minimum }}
+# OBS's minimum version on Linux (.chezmoidata/obs.toml), for the system
+# instance's 00-linux/022-obs-studio, which holds OBS to it, and
+# 028-retired-packages, which takes a package's OBS off only for a Flatpak that
+# meets it.
+minimum={{ .obs.linuxMinimum }}
 
 # Compare upstream versions, ignoring a distro epoch and packaging suffix.
 # A release candidate of the minimum itself is still too old.

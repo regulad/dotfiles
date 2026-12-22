@@ -84,12 +84,13 @@ Windows builds for x64 and ARM64 alike, either one on the other, as ChronoTV doe
 
 ### OBS Studio
 
-Headful hosts take OBS Studio 33.0.3 or newer. Normal updates stay enabled.
-`.chezmoidata/obs.toml` sets the minimum and the source revision for the
-fallback build. When raising the minimum, also update the checksums in
-`.chezmoitemplates/obs-cask.rb` and the WinGet minimum in
-`.chezmoidata/winget-packages.toml`. Run
-`python tools/test-tooling.py` to check the platform selections.
+Headful hosts take OBS Studio 33.0.3 or newer, and Linux 33.0.2, as 33.0.3
+changed only Windows and the OBS project's PPA stayed at 33.0.2. Normal updates
+stay enabled. `.chezmoidata/obs.toml` sets both minimums and the source
+revision for the fallback build. When raising the minimum, also update the
+checksums in `.chezmoitemplates/obs-cask.rb` and the WinGet minimum in
+`.chezmoidata/winget-packages.toml`. Run `python tools/test-tooling.py` to
+check the platform selections.
 
 * Windows uses `00-nt/100-winget`. It checks the installer's DisplayVersion
   after a normal install or upgrade. If OBS is running, the change waits
@@ -109,8 +110,8 @@ fallback build. When raising the minimum, also update the checksums in
 * WSL, containers that can't run Flatpak, ARM64 and hosts where Flathub has no
   suitable release use native packages. The hook checks `/usr/bin/obs
   --version` and keeps a working one at or above the minimum. It prefers
-  a sufficiently recent apt or DNF package and otherwise builds an RPM or DEB
-  from source. On Bluefin the build runs in Podman and rpm-ostree stages the
+  a sufficiently recent apt or DNF package, on x86-64 Ubuntu the PPA's, and
+  otherwise builds an RPM or DEB from source. On Bluefin the build runs in Podman and rpm-ostree stages the
   RPM for the next boot.
 
 Either way, OBS on Linux writes only where a container may: a package's
