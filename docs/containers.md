@@ -86,7 +86,20 @@ Also:
 
 Rootful Podman takes the same, but there unmasking `/proc/sys`, as `--privileged` does too, leaves the host's kernel settings, `kernel.core_pattern` among them, writable from the container, where a booting image's `systemd-sysctl` would write its own. A user namespace (`--uidmap 0:100000:65536 --gidmap 0:100000:65536`) keeps them read-only, and Discord runs under it on both distributions.
 
-Not tested: AppArmor, which Ubuntu hosts put on unprivileged user namespaces, SELinux's container policy, Docker itself, host bind mounts under a user namespace, the dotfiles images themselves and Vencord's injection in a container.
+An AppArmor host takes more. Under rootful Podman 5.7.0 with runc 1.4.0 on aboriginal (Ubuntu 26.04, AppArmor 5.0.2), with that user namespace, an Ubuntu 26.10 image's Discord starts only with both of these:
+
+- **`--security-opt 'unmask=/proc/*'`.** Unmasking `/proc/sys` alone isn't enough there.
+- **A profile of its own.** Podman's default denies mounts, so bubblewrap fails with `Failed to make / slave: Permission denied`. The profile that works is Podman's default with `deny mount,` replaced by `mount,`, `pivot_root,` and `userns,`, and the two rules that also cover `/proc/sys/user`, which bubblewrap writes, rewritten to skip it:
+
+  ```
+  deny @{PROC}/{[^1-9s/],[^1-9s/][^0-9/]*,s[^y/]*,sy[^s/]*,sys?*}/** w,
+  deny @{PROC}/sys/[^ku]** w,
+  deny @{PROC}/sys/u[^s]** w,
+  ```
+
+With all that, `/proc/sys/kernel/core_pattern` and `/proc/sysrq-trigger` still can't be written from inside, nor `/proc/kcore` read.
+
+Not tested: rootless Podman on an AppArmor host, SELinux's container policy, Docker itself, host bind mounts under a user namespace, the dotfiles images themselves and Vencord's injection in a container.
 
 ### Writes at run time
 
