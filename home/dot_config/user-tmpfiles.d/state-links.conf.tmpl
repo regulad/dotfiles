@@ -8,19 +8,16 @@
 # its path dangling. What a host had at a path is the hookscript's to move.
 {{- $dirs := list }}
 {{- range .stateLinks }}
-{{-   if has "linux" (get . "os" | default (list "linux" "darwin")) }}
-{{-     if eq (get . "kind" | default "dir") "dir" }}
-{{-       $dirs = append $dirs (printf "d %%h/%s %s - - -" .target (get . "mode" | default "0700")) }}
-{{-     else }}
-{{-       $dirs = append $dirs (printf "d %%h/%s 0755 - - -" (dir .target)) }}
-{{-     end }}
+{{-   if eq (get . "kind" | default "dir") "dir" }}
+{{-     $dirs = append $dirs (printf "d %%h/%s %s - - -" .target (get . "mode" | default "0700")) }}
+{{-   else }}
+{{-     $dirs = append $dirs (printf "d %%h/%s 0755 - - -" (dir .target)) }}
 {{-   end }}
 {{- end }}
 {{- range ($dirs | uniq) }}
 {{ . }}
 {{- end }}
 {{- range .stateLinks }}
-{{-   if has "linux" (get . "os" | default (list "linux" "darwin")) }}
 {{-     $target := .target }}
 {{-     range (get . "dirs" | default list) }}
 d %h/{{ $target }}/{{ . }} 0755 - - -
@@ -34,5 +31,4 @@ L %h/{{ $target }}/{{ $name }} - - - - %h/{{ $source }}
 {{-     if get . "path" }}
 L %h/{{ .path }} - - - - %h/{{ .target }}
 {{-     end }}
-{{-   end }}
 {{- end }}

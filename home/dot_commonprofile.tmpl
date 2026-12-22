@@ -232,6 +232,9 @@ fi
 export NODE_COMPILE_CACHE="$HOME/.cache/node-compile-cache"
 mkdir -p $NODE_COMPILE_CACHE
 
+{{ if eq .chezmoi.os "linux" -}}
+# On Linux alone, as the state/config split is, in preparation for containers
+# (docs/containers.md, "Writes at run time"); macOS keeps each tool's own.
 # The REPLs' and less's histories, in the XDG state directory rather than in a
 # dot file each in $HOME, which a dotfiles container keeps read-only
 # (docs/containers.md); zsh's and bash's are .zshrc's and
@@ -286,6 +289,7 @@ export IPYTHONDIR="$HOME/.local/state/ipython"
 # them (docs/containers.md). Python makes the tree, and reads only this one, so
 # it compiles what it imports again, once.
 export PYTHONPYCACHEPREFIX="${XDG_CACHE_HOME:-$HOME/.cache}/python"
+{{ end -}}
 
 # legacy
 export ANDROID_HOME="$ANDROID_SDK_ROOT"
@@ -333,6 +337,9 @@ case ":$PATH:" in
   *":$_pnpm_bin:"*) ;;
   *) export PATH="$_pnpm_bin:$PATH" ;;
 esac
+{{ if eq .chezmoi.os "linux" -}}
+# On Linux alone, as the state/config split is, in preparation for containers
+# (docs/containers.md, "Writes at run time"); macOS keeps each tool's own.
 # pnpm's content-addressable store, in the XDG cache directory rather than
 # $PNPM_HOME/store: every install writes it, and a dotfiles container keeps
 # ~/.local/share read-only (docs/containers.md). pnpm 11 and later read
@@ -344,9 +351,13 @@ case "${_pnpm_version%%.*}" in
   '' | *[!0-9]*) ;;
   *) if [ "${_pnpm_version%%.*}" -lt 11 ]; then export npm_config_store_dir="$pnpm_config_store_dir"; fi ;;
 esac
+{{ end -}}
 unset _pnpm_version _pnpm_bin
 # pnpm end
 
+{{ if eq .chezmoi.os "linux" -}}
+# On Linux alone, as the state/config split is, in preparation for containers
+# (docs/containers.md, "Writes at run time"); macOS keeps each tool's own.
 # Puppeteer's browsers, mermaid-cli's among them, in the XDG data directory
 # rather than ~/.cache/puppeteer: they are installed, and only read as a
 # program runs, and a mount over ~/.cache, as a dotfiles container has, hides
@@ -361,6 +372,7 @@ export PUPPETEER_CACHE_DIR="$HOME/.local/share/puppeteer"
 # container's /var/cache takes, and keeps it.
 : "${npm_config_cache:=${XDG_CACHE_HOME:-$HOME/.cache}/npm}"
 export npm_config_cache
+{{ end -}}
 
 # deno
 export DENO_INSTALL="$HOME/.deno"
@@ -377,6 +389,9 @@ fi
 
 # GO
 export PATH="$HOME/go/bin:$PATH"
+{{ if eq .chezmoi.os "linux" -}}
+# On Linux alone, as the state/config split is, in preparation for containers
+# (docs/containers.md, "Writes at run time"); macOS keeps each tool's own.
 # The module cache, in the XDG cache directory rather than ~/go/pkg/mod, which
 # a dotfiles container keeps read-only (docs/containers.md). The same as
 # .chezmoitemplates/go-tooling.sh's, which installs the tools; keep the two
@@ -390,6 +405,7 @@ export GOMODCACHE="${XDG_CACHE_HOME:-$HOME/.cache}/go/mod"
 # ~/.ansible.cfg would apply only outside a project. Its control sockets'
 # directories, which projects do set, are ~/.ansible.cfg's.
 export ANSIBLE_LOCAL_TEMP="${XDG_CACHE_HOME:-$HOME/.cache}/ansible/tmp"
+{{ end -}}
 
 # Theos, the iOS toolchain. Set unconditionally, and deliberately *before*
 # anything installs it: bin/install-theos only leaves shell rc files alone when
@@ -521,6 +537,7 @@ export CLASSPATH_PREFIX="$HOME/.config/ltex-plus/rules"
 # .github/workflows/wsl-package.yml).
 if [ -z "${_agent_pinned:-}" ] && { [ -z "${SSH_AUTH_SOCK:-}" ] || [ ! -S "${SSH_AUTH_SOCK:-}" ]; }; then
   if command -v keychain >/dev/null 2>&1; then
+{{- if eq .chezmoi.os "linux" }}
     # Its files, and from keychain 3.0 the agent's socket, in the XDG state
     # directory rather than ~/.keychain, which a dotfiles container keeps
     # read-only (docs/containers.md); keychain makes the directory. --absolute
@@ -528,6 +545,9 @@ if [ -z "${_agent_pinned:-}" ] && { [ -z "${SSH_AUTH_SOCK:-}" ] || [ ! -S "${SSH
     # .keychain in, and has to come first in keychain 2.x (2.8.5 is Ubuntu
     # 26.04's).
     eval "$(keychain --eval --quiet --noask --absolute --dir "${XDG_STATE_HOME:-$HOME/.local/state}/keychain")"
+{{- else }}
+    eval "$(keychain --eval --quiet --noask)"
+{{- end }}
   else
     echo "warning: no Bitwarden SSH agent socket found, and keychain is not installed; SSH_AUTH_SOCK not set" >&2
   fi

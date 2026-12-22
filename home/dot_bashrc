@@ -22,12 +22,17 @@ HISTFILESIZE=2000
 # The history, in the XDG state directory rather than ~/.bash_history, which
 # a dotfiles container keeps read-only (docs/containers.md). bash doesn't make
 # the directory, and a mount over ~/.local/state can hide chezmoi's. The old
-# file moves, once, if there's no history here yet.
-HISTFILE="${XDG_STATE_HOME:-$HOME/.local/state}/bash/history"
-[ -d "${HISTFILE%/*}" ] || mkdir -p "${HISTFILE%/*}"
-if [ ! -e "$HISTFILE" ] && [ -f "$HOME/.bash_history" ]; then
-    mv "$HOME/.bash_history" "$HISTFILE"
-fi
+# file moves, once, if there's no history here yet. On Linux alone, as the
+# state/config split is; macOS keeps bash's own.
+case "$OSTYPE" in
+    linux*)
+        HISTFILE="${XDG_STATE_HOME:-$HOME/.local/state}/bash/history"
+        [ -d "${HISTFILE%/*}" ] || mkdir -p "${HISTFILE%/*}"
+        if [ ! -e "$HISTFILE" ] && [ -f "$HOME/.bash_history" ]; then
+            mv "$HOME/.bash_history" "$HISTFILE"
+        fi
+        ;;
+esac
 
 # check the window size after each command and, if necessary,
 # update the values of LINES and COLUMNS.

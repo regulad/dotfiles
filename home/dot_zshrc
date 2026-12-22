@@ -33,11 +33,14 @@ fi
 # (docs/containers.md). Set before oh-my-zsh, which
 # sets HISTFILE only where it's empty and makes the cache directory itself.
 # zsh doesn't make the history's, and a mount over ~/.local/state can hide
-# chezmoi's. The old history moves, once, if there's none here yet.
-HISTFILE=${XDG_STATE_HOME:-$HOME/.local/state}/zsh/history
-[[ -d ${HISTFILE:h} ]] || mkdir -p ${HISTFILE:h}
-[[ -e $HISTFILE || ! -f ~/.zsh_history ]] || mv ~/.zsh_history $HISTFILE
-ZSH_CACHE_DIR=${XDG_CACHE_HOME:-$HOME/.cache}/oh-my-zsh
+# chezmoi's. The old history moves, once, if there's none here yet. On Linux
+# alone, as the state/config split is; macOS keeps zsh's and oh-my-zsh's own.
+if [[ $OSTYPE == linux* ]]; then
+    HISTFILE=${XDG_STATE_HOME:-$HOME/.local/state}/zsh/history
+    [[ -d ${HISTFILE:h} ]] || mkdir -p ${HISTFILE:h}
+    [[ -e $HISTFILE || ! -f ~/.zsh_history ]] || mv ~/.zsh_history $HISTFILE
+    ZSH_CACHE_DIR=${XDG_CACHE_HOME:-$HOME/.cache}/oh-my-zsh
+fi
 
 # run once: sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
 # ohmyzsh

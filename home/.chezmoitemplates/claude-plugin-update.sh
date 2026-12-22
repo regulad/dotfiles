@@ -3,7 +3,8 @@
 # .chezmoiscripts/00-nt/run_after_811-claude-plugin-update.cmd. Installation and
 # the declared list live in the bootstrap (167 / 810) and
 # .chezmoidata/claude-plugins.toml, except for the Mac's xcode below;
-# otherwise this pass only moves what the seed has forward. A session already
+# otherwise this pass only moves what is installed forward: the seed's on
+# Linux, Claude Code's own home's on macOS. A session already
 # running keeps what it loaded, and takes an update at its next start.
 
 {{ template "claude-plugin-seed.sh" . }}
@@ -20,6 +21,7 @@ if [ -n "${DOTFILES_IMAGE_BUILD:-}" ]; then
 	exit 0
 fi
 
+{{- if eq .chezmoi.os "linux" }}
 # What a host installed into Claude Code's own plugins directory before the
 # seed: a clone of each marketplace and a copy of each plugin, which the
 # seed's replace. Claude Code points a marketplace of its own at the seed's
@@ -46,6 +48,7 @@ if [ -f "$own/known_marketplaces.json" ]; then
 		rmdir "$own/cache/$name" 2>/dev/null || true
 	done
 fi
+{{- end }}
 
 echo "debug: updating Claude Code marketplaces" >&2
 claude plugin marketplace update || echo "warning: marketplace update failed" >&2
@@ -56,9 +59,8 @@ claude plugin marketplace update || echo "warning: marketplace update failed" >&
 # path`), which needs Xcode 27, from macOS 26 on. Xcode arrives by hand
 # (060-mac-app-store leaves it alone), at any time, so it is installed here on
 # every apply once it is there, rather than by the bootstrap's one run per list
-# change; claude-settings.json enables it on the same macOS. Its server and
-# skills need Xcode's MCP server in headless mode, which 171-xcode-mcp-server
-# turns on; Xcode still asks about each agent.
+# change. Its server and skills need Xcode's MCP server in headless mode,
+# which 171-xcode-mcp-server turns on; Xcode still asks about each agent.
 PLUGINS+=("xcode@claude-plugins-official")
 if ! seed_plugins | grep -qxF -- "xcode@claude-plugins-official"; then
 	xcode_major="$(xcodebuild -version 2>/dev/null | awk 'NR == 1 { split($2, v, "."); print v[1] }')"
@@ -82,6 +84,7 @@ for entry in "${PLUGINS[@]}"; do
 	fi
 done
 
+{{- if eq .chezmoi.os "linux" }}
 # One version of each plugin in the seed, the one its installed_plugins.json
 # names: an update leaves the one before beside it, as it would in Claude
 # Code's own directory for its running sessions, and from a seed Claude Code
@@ -98,3 +101,4 @@ if [ -f "$seed/installed_plugins.json" ]; then
 		fi
 	done
 fi
+{{- end }}

@@ -1,9 +1,13 @@
 # The environment claude-plugins.sh and claude-plugin-update.sh run Claude
-# Code's CLI in: against the seed, the plugins directory Claude Code reads
-# without writing to (CLAUDE_CODE_PLUGIN_SEED_DIR, .commonprofile), which they
-# build and update as an ordinary one. CLAUDE_CODE_PLUGIN_CACHE_DIR names a
-# plugins directory, not only its cache. .chezmoidata/claude-plugins.toml says
-# what the seed holds and how Claude Code takes it.
+# Code's CLI in. On Linux, against the seed, the plugins directory Claude Code
+# reads without writing to (CLAUDE_CODE_PLUGIN_SEED_DIR, .commonprofile),
+# which they build and update as an ordinary one: the state/config split is
+# Linux's alone, in preparation for containers. CLAUDE_CODE_PLUGIN_CACHE_DIR
+# names a plugins directory, not only its cache.
+# .chezmoidata/claude-plugins.toml says what the seed holds and how Claude
+# Code takes it. On macOS, against Claude Code's own home, ~/.claude, as
+# Windows' 810 and 811 are.
+{{- if eq .chezmoi.os "linux" }}
 #
 # With a configuration directory of their own: `marketplace add` and `install`
 # record what they did in its settings.json (extraKnownMarketplaces,
@@ -17,6 +21,7 @@ export CLAUDE_CODE_PLUGIN_CACHE_DIR="$HOME/{{ .claudePlugins.seed }}"
 export CLAUDE_CONFIG_DIR="$HOME/{{ .claudePlugins.build }}"
 unset CLAUDE_CODE_PLUGIN_SEED_DIR
 seed="$CLAUDE_CODE_PLUGIN_CACHE_DIR"
+{{- end }}
 
 # The marketplaces and plugins the seed holds, from the data: each marketplace
 # as "name|source", each plugin as "plugin@marketplace".

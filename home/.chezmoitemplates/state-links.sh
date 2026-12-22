@@ -1,16 +1,16 @@
 # The special cases of docs/containers.md's rule, .chezmoidata/state-links.toml's:
-# for each entry on this OS, what a host has at its path moves to its target
+# for each entry, what a host has at its path moves to its target
 # (once), what its carry names moves too, and its target, dirs, links and the
 # symlink at its path are made, on every apply. Run before the files, as
 # chezmoi would otherwise write through a path that's still a directory. An
 # entry the move would break a running program for, or whose target already
-# holds something, stops the apply before anything is written. Shared by
-# 00-linux and 00-macos/005-state-links; macOS's /bin/bash 3.2 and BSD
-# userland run it too.
+# holds something, stops the apply before anything is written. Linux's alone,
+# 00-linux/005-state-links': the state/config split is, in preparation for
+# containers; macOS and Windows keep each tool's own path.
 
-# The device a path is on, by GNU stat or BSD's.
+# The device a path is on.
 state_device() {
-	stat -c %d "$1" 2>/dev/null || stat -f %d "$1"
+	stat -c %d "$1"
 }
 
 # Whether a directory holds nothing but the .keep an earlier apply may have
@@ -119,7 +119,6 @@ state_carry() { # target name old
 	fi
 }
 {{  range .stateLinks }}
-{{-   if has $.chezmoi.os (get . "os" | default (list "linux" "darwin")) }}
 {{-     $target := .target }}
 
 state_link {{ squote (get . "path" | default "") }} {{ squote $target }} {{ squote (get . "kind" | default "dir") }} {{ squote (get . "mode" | default "0700") }} {{ squote (get . "busy" | default "") }} {{ squote (get . "stop" | default "") }}
@@ -135,6 +134,5 @@ state_seed {{ squote $target }} {{ squote $name }} {{ squote $source }}
 {{-     range $name, $source := (get . "links" | default dict) }}
 state_link_file {{ squote $target }} {{ squote $name }} {{ squote $source }}
 {{-     end }}
-{{-   end }}
 {{- end }}
 echo "debug: the state links of .chezmoidata/state-links.toml are in place" >&2

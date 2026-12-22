@@ -1,9 +1,10 @@
 # Fedora defaults GOTOOLCHAIN=local. Allow Go to fetch a newer toolchain
 # when a tool requires one, including on era-pinned Macs.
 export GOTOOLCHAIN=auto
+{{- if eq .chezmoi.os "linux" }}
 # Go's module cache, in the XDG cache directory rather than GOPATH's pkg/mod:
 # every build writes it, and a dotfiles container keeps ~/go read-only
-# (docs/containers.md). .commonprofile exports the same for every shell; keep
+# (docs/containers.md), on Linux alone, as the state/config split is. .commonprofile exports the same for every shell; keep
 # the two together. The cache kept in GOPATH before goes, once, as `go clean`
 # takes it (its files are read-only).
 export GOMODCACHE="${XDG_CACHE_HOME:-$HOME/.cache}/go/mod"
@@ -12,6 +13,7 @@ if [ -d "$old_mod_cache" ] && [ "$old_mod_cache" != "$GOMODCACHE" ]; then
 	echo "notice: removing Go's old module cache, $old_mod_cache; it is $GOMODCACHE now" >&2
 	GOMODCACHE="$old_mod_cache" go clean -modcache
 fi
+{{- end }}
 # The list is .chezmoidata/go-tools.toml, shared with 00-nt/560-go-tooling.
 # Each install fetches from the module proxy and checks the checksum database,
 # either of which has the occasional bad minute (sum.golang.org's TLS handshake
@@ -54,14 +56,16 @@ go_tool_install {{ .module }}
 {{-   end }}
 {{- end }}
 
+{{- if eq .chezmoi.os "linux" }}
 # Go's telemetry off, as .commonprofile's opt-outs turn off every other
 # tool's. In its default mode, local, every go command and gopls count what
 # they do into telemetry/ in Go's configuration directory, ~/.config/go here,
 # which a dotfiles container keeps read-only (docs/containers.md); off, they
 # only read its mode file, which this writes there. From Go 1.23, which an
-# era-pinned Mac's may predate.
+# era-pinned Mac's may predate. On Linux alone, as the state/config split is.
 if go help telemetry >/dev/null 2>&1; then
 	go telemetry off
 else
 	echo "debug: this Go ($(go env GOVERSION)) has no telemetry to turn off" >&2
 fi
+{{- end }}

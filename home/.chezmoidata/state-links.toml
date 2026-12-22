@@ -1,9 +1,10 @@
 # The special cases of docs/containers.md's rule ("Writes at run time",
 # "Special cases"): where a tool writes, as it runs, to a path outside
 # ~/.local/state and ~/.cache, and has no setting of its own to move that
-# write, the path becomes a symlink into one of them. On every host the
-# entry's os names, not only in containers: the design is one for every
-# deployment, which a read-only container is the strictest of.
+# write, the path becomes a symlink into one of them. On every Linux host,
+# not only in containers, as Parker decided: the state/config split is
+# Linux's alone, in preparation for containers, which a read-only one is the
+# strictest of. macOS and Windows keep each tool's own path.
 #
 # Each entry:
 #   path    the tool's own path, relative to the home directory, which becomes
@@ -12,8 +13,6 @@
 #   target  where it really is, relative to the home directory: state in
 #           ~/.local/state, caches in ~/.cache.
 #   kind    "dir" (the default) or "file".
-#   os      the platforms it's on (default linux and darwin; Windows keeps
-#           each tool's own path, under %APPDATA% or the Dev Drive).
 #   mode    the target directory's mode (default 0700).
 #   busy    a command that prints something while moving the path would
 #           break a running program; the move then stops the apply.
@@ -29,12 +28,12 @@
 #           from a managed starting point (relative to the home directory)
 #           where there is none, as in a fresh container's state.
 #
-# .chezmoitemplates/state-links.sh, run before the files by 00-linux and
-# 00-macos/005-state-links, moves what a host has at path to target, carries
+# .chezmoitemplates/state-links.sh, run before the files by
+# 00-linux/005-state-links, moves what a host has at path to target, carries
 # what carry names, and makes target, its dirs, its links and the symlink at
 # path. The symlinks are the script's, not chezmoi's entries: chezmoi can't
-# hold a symlink and a directory for one path, and Windows keeps several of
-# these as directories (.gnupg, AppData/Roaming/gnupg's target).
+# hold a symlink and a directory for one path, and macOS and Windows keep
+# these as directories.
 # dot_config/user-tmpfiles.d/state-links.conf.tmpl makes the targets, dirs
 # and links again as the user's manager starts, where a mount hides them.
 
@@ -45,7 +44,6 @@
 # configured with, the symlink's, so its database finds its storage.
 path = ".local/share/containers"
 target = ".local/state/containers"
-os = ["linux"]
 busy = "podman ps --quiet"
 stop = "systemctl --user stop podman.socket podman.service"
 
@@ -60,8 +58,8 @@ target = ".local/state/wakatime"
 # GnuPG's home: keyrings, the trust database, lock files, random_seed, and on
 # a Mac gpg-agent's sockets. The default home's path stays, so the agent's
 # systemd sockets, which serve the default home alone, keep working. Its
-# configuration is managed in ~/.config/gnupg and linked in. Windows keeps
-# ~/.gnupg, which AppData/Roaming/gnupg points at.
+# configuration is managed in ~/.config/gnupg and linked in. macOS keeps
+# ~/.gnupg, and Windows too, where AppData/Roaming/gnupg points at it.
 path = ".gnupg"
 target = ".local/state/gnupg"
 [stateLinks.links]
@@ -74,9 +72,9 @@ target = ".local/state/gnupg"
 # database, logs, security and pid files, and the session logs
 # ipython_config.py writes to logs/. IPython falls back to a temporary
 # directory, and drops the profiles with it, where its directory isn't
-# writable. No symlink: ~/.ipython stays the profiles' managed copy, on
-# Windows IPython's own directory, and their configuration and startup files
-# are linked in from it; a host's histories and logs there move once.
+# writable. No symlink: ~/.ipython stays the profiles' managed copy, on macOS
+# and Windows IPython's own directory, and their configuration and startup
+# files are linked in from it; a host's histories and logs there move once.
 target = ".local/state/ipython"
 mode = "0755"
 dirs = ["logs", "profile_default", "profile_sympy"]
@@ -102,7 +100,7 @@ dirs = ["logs", "profile_default", "profile_sympy"]
 # it (.chezmoitemplates/claude-code-config.json) seeds a fresh one. The
 # symlink keeps ~/.claude for what doesn't read CLAUDE_CONFIG_DIR, the
 # Syncthing folder (docs/syncthing.md) and the hooks' commands among them.
-# Windows keeps ~/.claude and ~/.claude.json.
+# macOS and Windows keep ~/.claude and ~/.claude.json.
 path = ".claude"
 target = ".local/state/claude"
 [stateLinks.links]
@@ -128,10 +126,9 @@ target = ".local/state/claude"
 # but Flatpak uses ~/.var. dotfiles manages its files in it, Vencord's
 # settings, at the target. A running app keeps working across the move, as
 # its sandbox has the directory bound, not the path, and Bitwarden's SSH
-# agent socket moves with it. Linux alone, the only platform with Flatpak.
+# agent socket moves with it.
 path = ".var"
 target = ".local/state/var"
-os = ["linux"]
 
 [[stateLinks]]
 # The portals' permission store, ~/.local/share/flatpak/db, as Parker
@@ -141,10 +138,9 @@ os = ["linux"]
 # with no setting of their own. The rest of ~/.local/share/flatpak is the
 # user installation, which the document portal also expects there, and which
 # installs and updates write: an apply's `flatpak install`, a desktop's
-# background updates, and vencord-discord-inject's stub. Linux alone.
+# background updates, and vencord-discord-inject's stub.
 path = ".local/share/flatpak/db"
 target = ".local/state/flatpak/db"
-os = ["linux"]
 
 [[stateLinks]]
 # gh's configuration, config.yml and hosts.yml, which gh writes as it runs
@@ -152,7 +148,8 @@ os = ["linux"]
 # manage. GH_CONFIG_DIR (.commonprofile) moves it into gh's own state
 # directory, beside the state.yml gh keeps there, so the files need only
 # carrying, once, from ~/.config/gh. hosts.yml holds gh's token where there is
-# no keyring, as in a container. Windows keeps %AppData%\GitHub CLI.
+# no keyring, as in a container. macOS keeps ~/.config/gh, and Windows
+# %AppData%\GitHub CLI.
 target = ".local/state/gh"
 [stateLinks.carry]
 "config.yml" = ".config/gh/config.yml"
@@ -163,7 +160,7 @@ target = ".local/state/gh"
 # scratch, which CODEX_HOME would move only with config.toml, which Codex
 # writes too (projects' trust levels) and dotfiles merges into
 # (.chezmoitemplates/codex-config.toml, from ~/.config/codex), linked in.
-# Windows keeps ~/.codex.
+# macOS and Windows keep ~/.codex.
 path = ".codex"
 target = ".local/state/codex"
 [stateLinks.links]

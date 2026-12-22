@@ -53,8 +53,8 @@ repository's tools the same way: age-encrypted, and committed by regubot as
 homelab rewrites the file whenever the token rotates, so it is never edited
 here. To pick up a new token on a machine: `git pull` the source, then
 `chezmoi apply ~/.local/state/claude/.claude.json ~/.config/codex/config.toml`
-on Linux and macOS, or `chezmoi apply ~/.claude.json ~/.codex/config.toml` on
-Windows ([containers.md](containers.md#special-cases)).
+on Linux ([containers.md](containers.md#special-cases)), or
+`chezmoi apply ~/.claude.json ~/.codex/config.toml` on macOS and Windows.
 
 ## What stays here
 

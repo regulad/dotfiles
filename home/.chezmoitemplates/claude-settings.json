@@ -255,18 +255,17 @@
 {{- end }}
   "effortLevel": {{ $effort | toJson }},
   "modelSettings": {{ $modelSettings | toJson }},
-{{- /* On Linux and macOS, the plugins of .chezmoidata/claude-plugins.toml,
-       which Claude Code takes from the seed (CLAUDE_CODE_PLUGIN_SEED_DIR),
-       where a plugin isn't enabled on its own, and the Mac's xcode, on the
-       macOS claude-plugin-update.sh installs it on. The merge enables them
-       again at every apply, over a /plugin that turned one off; one enabled
-       by hand stays, as the map merges key by key. Windows installs its
-       plugins the ordinary way (00-nt/810-claude-plugins), which enables
-       each as it installs it. */}}
-{{- if ne .chezmoi.os "windows" }}
+{{- /* On Linux, the plugins of .chezmoidata/claude-plugins.toml, which Claude
+       Code takes from the seed (CLAUDE_CODE_PLUGIN_SEED_DIR), where a plugin
+       isn't enabled on its own. The merge enables them again at every apply,
+       over a /plugin that turned one off; one enabled by hand stays, as the
+       map merges key by key. macOS and Windows install their plugins the
+       ordinary way (claude-plugins.sh, 00-nt/810-claude-plugins), which
+       enables each as it installs it: the seed is Linux's alone, as the
+       state/config split is. */}}
+{{- if eq .chezmoi.os "linux" }}
 {{-   $enabled := dict }}
 {{-   range .claudePlugins.plugins }}{{ $_ := set $enabled . true }}{{ end }}
-{{-   if and (eq .chezmoi.os "darwin") (ge (int .macos.major) 26) }}{{ $_ := set $enabled "xcode@claude-plugins-official" true }}{{ end }}
   "enabledPlugins": {{ $enabled | toJson }},
 {{- end }}
 {{- /* The fullscreen renderer, which the diff panel needs. No setting opens

@@ -24,15 +24,18 @@ case ":$PATH:" in
 esac
 mkdir -p "$PNPM_BIN"
 
+{{- if eq .chezmoi.os "linux" }}
 # pnpm's store in the XDG cache directory, and Puppeteer's browsers in the XDG
 # data directory, as .commonprofile has them for every shell (keep the two
-# together; docs/containers.md, "Writes at run time"): an image's stages run
+# together; docs/containers.md, "Writes at run time"), on Linux alone, as the
+# state/config split is: an image's stages run
 # without it.
 export pnpm_config_store_dir="${XDG_CACHE_HOME:-$HOME/.cache}/pnpm/store"
 if [ "$PNPM_MAJOR" -lt 11 ]; then
 	export npm_config_store_dir="$pnpm_config_store_dir"
 fi
 export PUPPETEER_CACHE_DIR="$HOME/.local/share/puppeteer"
+{{- end }}
 
 # The packages are .chezmoidata/pnpm-tools.toml, shared with
 # 00-nt/570-pnpm-tooling: brew's formula or cask where this era has one,
@@ -94,6 +97,7 @@ fi
 # Configure builds and go-ios' npm-style prefix before any pnpm transaction.
 PNPM_GLOBAL_DIR="$(pnpm root -g)"
 
+{{- if eq .chezmoi.os "linux" }}
 # Global packages installed from another store, $PNPM_HOME/store before it
 # moved, which pnpm refuses to work on from this one (ERR_PNPM_UNEXPECTED_STORE):
 # each records its store in its node_modules/.modules.yaml (pnpm 11 and later
@@ -120,6 +124,7 @@ if [ -d "$PNPM_HOME/global" ] \
 		echo "notice: removed pnpm's old store, $PNPM_HOME/store" >&2
 	fi
 fi
+{{- end }}
 mkdir -p "$PNPM_GLOBAL_DIR"
 # Before pnpm 10 dependency builds were allowed by default, and older config
 # commands do not all support --location project.

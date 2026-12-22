@@ -86,9 +86,12 @@ go/bin/osc52pty
 # Safe to prune from this file once every machine has applied once.
 key.txt
 
-# ~/.zcompdump was the completion dump of .commonrc's compinit, which now
-# writes oh-my-zsh's in the XDG cache directory instead (docs/containers.md),
-# so nothing reads or rewrites the old one. Safe to prune from this file once
-# every machine has applied once.
+# ~/.zcompdump was the completion dump of .commonrc's compinit, which on Linux
+# now writes oh-my-zsh's in the XDG cache directory instead
+# (docs/containers.md), so nothing there reads or rewrites the old one; macOS
+# keeps it. Safe to prune from this file once every Linux machine has applied
+# once.
+{{- if eq .chezmoi.os "linux" }}
 .zcompdump
 .zcompdump.zwc
+{{- end }}

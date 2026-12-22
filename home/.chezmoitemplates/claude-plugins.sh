@@ -1,7 +1,8 @@
-# Claude Code plugin bootstrap, shared verbatim by the linux and macos hooks:
-# it installs .chezmoidata/claude-plugins.toml's marketplaces and plugins into
-# the seed, which that file says the why of, as it says why each plugin is
-# there. The Windows half is
+# Claude Code plugin bootstrap, shared by the linux and macos hooks: it
+# installs .chezmoidata/claude-plugins.toml's marketplaces and plugins, into
+# the seed on Linux, which that file says the why of, and into Claude Code's
+# own home on macOS; the file also says why each plugin is there. The Windows
+# half is
 # .chezmoiscripts/00-nt/run_onchange_after_810-claude-plugins.cmd, which does
 # the same steps against a list of its own, into ~/.claude/plugins. Ongoing
 # updates are a separate every-apply pass, claude-plugin-update.sh (168 / 811).
@@ -28,7 +29,9 @@ if ! command -v claude &>/dev/null; then
 	echo "notice: claude is not installed, skipping Claude Code plugin bootstrap" >&2
 	exit 0
 fi
+{{- if eq .chezmoi.os "linux" }}
 mkdir -p "$seed/marketplaces" "$CLAUDE_CONFIG_DIR"
+{{- end }}
 
 known="$(seed_marketplaces)"
 for entry in "${MARKETPLACES[@]}"; do
@@ -50,6 +53,7 @@ for entry in "${MARKETPLACES[@]}"; do
 		echo "debug: adding marketplace $name from $src" >&2
 		claude plugin marketplace add "$src" || echo "warning: failed to add marketplace $name" >&2
 	fi
+{{- if eq .chezmoi.os "linux" }}
 	# A local marketplace's files stay where they are, and the seed records
 	# only their path, which Claude Code doesn't take from a seed: it looks for
 	# every marketplace's files in its marketplaces/<name> ("Seed marketplace
@@ -65,6 +69,7 @@ for entry in "${MARKETPLACES[@]}"; do
 			echo "debug: linked marketplace $name into the seed" >&2
 		fi
 	fi
+{{- end }}
 done
 
 have="$(seed_plugins)"

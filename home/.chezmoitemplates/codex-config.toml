@@ -1,6 +1,6 @@
 {{- /* Codex's config.toml, as a modify template's body: written to
-       ~/.config/codex on Linux and macOS, where ~/.codex's target links it in
-       (.chezmoidata/state-links.toml), and to ~/.codex on Windows. The
+       ~/.config/codex on Linux, where ~/.codex's target links it in
+       (.chezmoidata/state-links.toml), and to ~/.codex on macOS and Windows. The
        chezmoi:modify-template marker is the callers'. */ -}}
 {{- /* Merge into CLI-owned state, preserving other settings and plugins. */ -}}
 {{- $config := dict -}}

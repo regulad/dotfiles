@@ -1,13 +1,16 @@
 # Claude Code's plugins on Linux and macOS: the marketplaces they come from,
 # and the plugins taken from them, each written as "plugin@marketplace", the
 # key Claude Code's enabledPlugins takes. .chezmoitemplates/claude-plugins.sh
-# (167) installs them into the seed below, claude-plugin-update.sh (168)
-# updates them there, and claude-settings.json enables them, as a seed's
-# plugins aren't enabled on their own. Windows keeps a list of its own, in
-# 00-nt/810-claude-plugins.cmd, installed into ~/.claude/plugins the ordinary
-# way: it adds the .NET plugins and leaves out two language servers (below).
+# (167) installs them and claude-plugin-update.sh (168) updates them: on
+# Linux into the seed below, which claude-settings.json enables them in, as a
+# seed's plugins aren't enabled on their own; on macOS into ~/.claude/plugins,
+# the ordinary way, which enables each as it installs it. Windows keeps a
+# list of its own, in 00-nt/810-claude-plugins.cmd, installed the ordinary way
+# too: it adds the .NET plugins and leaves out two language servers (below).
 #
-# The seed is a plugins directory that Claude Code takes marketplaces and
+# The seed is Linux's alone, as the state/config split is, in preparation for
+# containers (docs/containers.md, "Writes at run time"). It is a plugins
+# directory that Claude Code takes marketplaces and
 # plugins from without writing to it (CLAUDE_CODE_PLUGIN_SEED_DIR, which
 # .commonprofile exports), written only by an apply, as the rest of
 # ~/.local/share is. So a container's fresh ~/.local/state has every plugin,
@@ -113,8 +116,7 @@
 # The Windows list adds dotnet and dotnet-upgrade (dotnet/skills): the .NET SDK
 # is installed only there (00-nt/100-winget), and the dotnet plugin's C#
 # language server runs through `dotnet dnx`, which the SDK has from 10 on.
-# xcode is installed by claude-plugin-update.sh on Macs, not from this list,
-# and claude-settings.json enables it on the same macOS.
+# xcode is installed by claude-plugin-update.sh on Macs, not from this list.
 #
 # The *-lsp plugins give Claude the language servers nvim's init.lua enables:
 # diagnostics after each edit, plus a read-only LSP tool for definitions and
