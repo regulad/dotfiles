@@ -10,9 +10,11 @@
        sends as the `priority` service tier; and "Approve for me", which a
        turn's context records as on-request approvals that the auto-review
        agent answers, on the built-in :workspace profile. Each apply puts
-       these back over what the TUI saved in between. `model` is left out on
-       purpose: which model runs is each machine's own choice, and an apply
-       keeps whatever the file has. */ -}}
+       these back over what the TUI saved in between. `model` is dropped on
+       every apply, as Claude Code's is (private_dot_claude/
+       modify_settings.json), so new sessions start on Codex's own default
+       model rather than one /model saved. */ -}}
+{{- $_ := unset $config "model" -}}
 {{- $config = $config | setValueAtPath "model_reasoning_effort" "xhigh" -}}
 {{- $config = $config | setValueAtPath "service_tier" "fast" -}}
 {{- $config = $config | setValueAtPath "approval_policy" "on-request" -}}
