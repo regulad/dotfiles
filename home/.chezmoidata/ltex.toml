@@ -142,6 +142,7 @@ en-US = [
   "uv",          # Astral's Python package and project manager
   "sshd",        # OpenSSH's server
   "logind",      # systemd-logind, systemd's login manager
+  "Vencord",     # the Discord client mod that 080-vencord injects
   # Names in the hookscripts' identifiers that Codebook flagged (IS_WSL,
   # HOMEBREW_PREFIX, CHEZMOI_*; 2026-12-04). LanguageTool knows all three
   # already; Codebook takes this list as its own (.chezmoitemplates/

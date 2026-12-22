@@ -117,6 +117,36 @@ target = ".local/state/claude"
 ".claude.json" = ".config/claude-code/claude.json"
 
 [[stateLinks]]
+# Flatpak's per-app directories, ~/.var/app/<id>: each app's configuration,
+# data, cache and state. Flatpak names them to the app as its
+# XDG_CONFIG_HOME, XDG_DATA_HOME, XDG_CACHE_HOME and XDG_STATE_HOME, and sets
+# them after any override of the app's environment (flatpak-context.c), so no
+# setting moves them. It follows a symlinked ~/.var, ~/.var/app or app
+# directory, and from 1.18.1 refuses to start an app whose config, data,
+# cache or .local/state is a symlink out of its directory: so ~/.var moves
+# whole, as Parker decided, and the apps' caches with it, into state. Nothing
+# but Flatpak uses ~/.var. dotfiles manages its files in it, Vencord's
+# settings, at the target. A running app keeps working across the move, as
+# its sandbox has the directory bound, not the path, and Bitwarden's SSH
+# agent socket moves with it. Linux alone, the only platform with Flatpak.
+path = ".var"
+target = ".local/state/var"
+os = ["linux"]
+
+[[stateLinks]]
+# The portals' permission store, ~/.local/share/flatpak/db, as Parker
+# decided: xdg-permission-store and the document portal write it as apps,
+# Flatpak's or not, use the portals (the file chooser, notifications,
+# background apps, screen-cast restore tokens), at $XDG_DATA_HOME/flatpak/db,
+# with no setting of their own. The rest of ~/.local/share/flatpak is the
+# user installation, which the document portal also expects there, and which
+# installs and updates write: an apply's `flatpak install`, a desktop's
+# background updates, and vencord-discord-inject's stub. Linux alone.
+path = ".local/share/flatpak/db"
+target = ".local/state/flatpak/db"
+os = ["linux"]
+
+[[stateLinks]]
 # gh's configuration, config.yml and hosts.yml, which gh writes as it runs
 # (`gh auth login`, `gh auth refresh`, `gh config set`) and dotfiles doesn't
 # manage. GH_CONFIG_DIR (.commonprofile) moves it into gh's own state

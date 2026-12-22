@@ -36,7 +36,7 @@ Library/Application Support/sops
 # Vencord's settings carry the WakaTime API key.
 AppData/Roaming/Vencord
 Library/Application Support/Vencord
-.var/app/com.discordapp.Discord/config/Vencord
+.local/state/var/app/com.discordapp.Discord/config/Vencord
 
 .wakatime.cfg
 
@@ -126,7 +126,7 @@ Library/Application Support/obs-studio
 # Vencord and the Discord it is injected into.
 AppData/Roaming/Vencord
 Library/Application Support/Vencord
-.var/app/com.discordapp.Discord/config/Vencord
+.local/state/var/app/com.discordapp.Discord/config/Vencord
 .local/bin/vencord-discord
 .local/bin/vencord-discord.ps1
 .config/systemd/user/vencord-discord-inject.path
@@ -353,9 +353,10 @@ Library/Application Support/obs-studio/global.ini
 # The Vercel CLI keeps its data under ~/.local/share on Linux only; macOS and
 # Windows get their own copies under Library and AppData.
 .local/share/com.vercel.cli
-# Flatpak's per-app data, ~/.var/app; Vencord's settings for the Discord
-# Flatpak live there.
-.var
+# Flatpak's per-app data, ~/.var/app, which ~/.var's state link puts in
+# ~/.local/state/var (.chezmoidata/state-links.toml); Vencord's settings for
+# the Discord Flatpak live there.
+.local/state/var
 # Linux-only helpers in ~/.local/bin: the agent relays, wsl-color-scheme,
 # wsl-notify-bridge (with its toast host and D-Bus activation) and wslview run
 # inside a WSL distro, and veracrypt-hc-mount belongs to Bluefin's VeraCrypt
@@ -391,7 +392,7 @@ Library/Application Support/obs-studio/global.ini
 .chezmoiscripts/01-fedora/*
 # Discord is one of 020's flatpaks, so Vencord's settings for it and the unit
 # pair that keeps it injected go with them.
-.var/app/com.discordapp.Discord
+.local/state/var/app/com.discordapp.Discord
 .config/systemd/user/vencord-discord-inject.path
 .config/systemd/user/vencord-discord-inject.service
 {{-     end }}
