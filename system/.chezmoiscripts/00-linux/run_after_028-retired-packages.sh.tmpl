@@ -8,7 +8,7 @@
 # made with them stays, mpv's and VLC's state and OBS's profiles among it.
 #
 # Every entry here gave way to a Flatpak (027-flatpak-packages), so a host
-# without Flatpak, a container (WSL among them), keeps apt's.
+# without Flatpak, such as WSL or a container that can't run it, keeps apt's.
 if ! has_flatpak; then
 	exit 0
 fi

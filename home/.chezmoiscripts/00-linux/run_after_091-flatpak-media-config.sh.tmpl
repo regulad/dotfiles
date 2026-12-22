@@ -14,7 +14,7 @@
 # refuses to where it is a symlink ("bwrap: Can't mount on symlink
 # destination"), so neither app started: the symlinks are removed.
 if ! has_flatpak; then
-	echo "notice: no flatpak media config on this host (a container, WSL included, or no flatpak)" >&2
+	echo "notice: no flatpak media config on this host (WSL, a container that can't run them, or no flatpak)" >&2
 	exit 0
 fi
 

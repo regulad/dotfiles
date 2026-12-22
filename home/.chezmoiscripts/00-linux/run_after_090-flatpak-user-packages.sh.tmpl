@@ -7,7 +7,7 @@
 # where ~/.local/bin/vencord-discord puts the stub that loads Vencord, so it is
 # the user's: a system one would need root for every injection.
 if ! has_flatpak; then
-	echo "notice: no user flatpaks on this host (a container, WSL included, or no flatpak)" >&2
+	echo "notice: no user flatpaks on this host (WSL, a container that can't run them, or no flatpak)" >&2
 	exit 0
 fi
 {{- if ne .chezmoi.arch "amd64" }}
@@ -41,5 +41,10 @@ fi
 if ! "$HOME/.local/bin/vencord-discord" inject; then
 	echo "warning: Vencord is not injected into Discord; see above" >&2
 fi
-systemctl --user enable --now vencord-discord-inject.path
+# A container may run no user manager, which --now needs.
+now=
+if systemctl --user status &>/dev/null; then
+	now=--now
+fi
+systemctl --user enable $now vencord-discord-inject.path
 {{- end }}

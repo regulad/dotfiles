@@ -95,7 +95,9 @@ fi
 # noFlatpak: only where desktop apps don't come from Flatpak.
 {{- if $dnfNoFlatpak }}
 {{ template "has-flatpak.sh" . }}
-if ! has_flatpak; then
+# runs_flatpak, not has_flatpak: the same dnf run installs flatpak where it
+# isn't there yet.
+if ! runs_flatpak; then
 	FEDORA_DNF_PACKAGES+=(
 {{- range $dnfNoFlatpak }}
 		{{ . }}

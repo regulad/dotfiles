@@ -27,8 +27,8 @@
 #   arch          only hosts whose .chezmoi.arch is listed.
 #   wsl           false: left off WSL. true: dnf installs it only in WSL.
 #   noFlatpak     true: dnf installs it only where desktop apps don't come
-#                 from Flatpak (has_flatpak, .chezmoitemplates/has-flatpak.sh):
-#                 in containers, WSL among them.
+#                 from Flatpak (runs_flatpak, .chezmoitemplates/has-flatpak.sh):
+#                 in WSL, and in a container not set up for it.
 #   native        true: only on a machine of its own, not in WSL or a
 #                 container, so not in the Docker images either.
 #   allowErasing  true: dnf installs it on its own, with --allowerasing.
@@ -134,12 +134,14 @@ packages = [
     { name = "librsvg2", dnf = false, brew = "librsvg" },
 
     # =+= DESKTOP
+    # Flatpak: Fedora's desktops and Bluefin ship it, a container's base doesn't.
+    { name = "flatpak", brew = "", gui = true, wsl = false },
     # OBS has a minimum version enforced by the system instance's
     # 00-linux/022-obs-studio, including on Bluefin and in containers.
 
-    # 00-linux/027-flatpak-packages installs mpv and VLC where this host has
-    # Flatpak; these are for those without, containers (WSL among them), as
-    # apt's are on Ubuntu (021-apt-packages).
+    # 00-linux/027-flatpak-packages installs mpv and VLC where this host runs
+    # Flatpak; these are for those that can't, WSL and a container not set up
+    # for it, as apt's are on Ubuntu (021-apt-packages).
     { name = "mpv", gui = true, noFlatpak = true, brew = "" },
     { name = "vlc", gui = true, noFlatpak = true, brew = "" },
     # VLC's goom, glspectrum and visual visualizers, as on Ubuntu.

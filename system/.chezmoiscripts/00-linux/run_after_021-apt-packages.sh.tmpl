@@ -1,5 +1,6 @@
 {{ template "posix-preamble-system.sh" . }}
 {{ template "apt-sources.sh" . }}
+{{ template "has-flatpak.sh" . }}
 # system-level binary dependencies for Debian/Ubuntu hosts (apt).
 # these are typically very stable applications that MUST be provided by a
 # package manager; they are not particularly version-sensitive and are all f(l)oss.
@@ -229,12 +230,12 @@ fi
 
 {{- if not .useHeadless }}
 
-# mpv and VLC come from Flatpak where this host has it
+# mpv and VLC come from Flatpak where this host runs it
 # (00-linux/027-flatpak-packages, after which 028-retired-packages takes apt's
-# off), and from apt where it doesn't: a container, WSL among them, as
-# has_flatpak (has-flatpak.sh) says, which can't ask for flatpak before
-# this has installed it.
-if [ "$IS_WSL" -ne 1 ] && [ "$CONTAINERIZED" -ne 1 ]; then
+# off), and from apt where it can't: WSL, and a container not set up for it, as
+# runs_flatpak (has-flatpak.sh) says, which unlike has_flatpak doesn't need
+# flatpak there yet.
+if runs_flatpak; then
 	APT_PACKAGES+=(flatpak)
 	# Flatpak support for the software store of each desktop installed: GNOME
 	# Software, which the GTK desktops use, and Plasma's Discover, which LXQt

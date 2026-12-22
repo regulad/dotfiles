@@ -10,7 +10,7 @@
 # desktop with a flatpark remote added (2026-11-24), even though only flathub
 # carried the app.
 if ! has_flatpak; then
-	echo "notice: no Flatpak apps on this host (a container, WSL included, or no flatpak)" >&2
+	echo "notice: no Flatpak apps on this host (WSL, a container that can't run them, or no flatpak)" >&2
 	exit 0
 fi
 
@@ -28,11 +28,10 @@ FLATPAK_PACKAGES=(
 	# Bitwarden publishes itself.
 	flathub:com.bitwarden.desktop
 )
-{{- if eq .chezmoi.osRelease.id "ubuntu" }}
 
-# Ubuntu's flatpak comes with no remote; Fedora and Bluefin bring theirs.
+# Ubuntu's flatpak comes with no remote, nor does Fedora's in a container;
+# Fedora's desktops and Bluefin bring theirs.
 flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-{{- end }}
 
 for entry in "${FLATPAK_PACKAGES[@]}"; do
 	case "$entry" in

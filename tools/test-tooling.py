@@ -323,8 +323,28 @@ for installed in 33.0.3 33.0.10 34.0.0; do obs_version_ok || exit 1; done
             # Flatpak is for headful use alone: a headless host's has_flatpak
             # says no even where flatpak is on PATH.
             partial = render(".chezmoitemplates/has-flatpak.sh", data)
-            probe = subprocess.run([args.bash, "-c", "CONTAINERIZED=0; IS_WSL=0; flatpak() { :; }\n" + partial + "has_flatpak"])
-            assert probe.returncode == (1 if headless else 0), headless
+
+            def says_flatpak(setup):
+                script = setup + "flatpak() { :; }\n" + partial + "has_flatpak"
+                return subprocess.run([args.bash, "-c", script]).returncode == 0
+
+            assert says_flatpak("CONTAINERIZED=0; IS_WSL=0; ") != headless
+            assert not says_flatpak("CONTAINERIZED=0; IS_WSL=1; ")
+            # A container has it where bubblewrap's needs are met, tried as the
+            # user from a root script.
+            users = "id() { echo 1000; }; "
+            roots = 'id() { echo 0; }; TARGET_USER=test; runuser() { [ "$1 $2 $3" = "-u test --" ] || return 9; shift 3; "$@"; }; '
+            for who, sandbox in itertools.product((users, roots), (0, 1)):
+                setup = f"{who}unshare() {{ return {sandbox}; }}; CONTAINERIZED=1; IS_WSL=0; "
+                assert says_flatpak(setup) == (not headless and sandbox == 0), (who, sandbox)
+            # A container's kernel settings are its host's, so an image masks
+            # systemd-sysctl, and a machine doesn't.
+            base = data.read_text(encoding="utf-8")
+            for image in (True, False):
+                data.write_text(base.replace("isImage = false", f"isImage = {str(image).lower()}"), encoding="utf-8", newline="\n")
+                ignored = render(".chezmoiignore.tmpl", data, SYSTEM).splitlines()
+                assert ("etc/systemd/system/systemd-sysctl.service" in ignored) != image
+
             apt = render(".chezmoiscripts/00-linux/run_after_021-apt-packages.sh.tmpl", data, SYSTEM)
             dnf = render(".chezmoiscripts/00-linux/run_after_020-dnf-packages.sh.tmpl", data, SYSTEM)
             # Hardware tools go on a machine of its own, wihotspot's on a

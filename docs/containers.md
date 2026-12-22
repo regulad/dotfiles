@@ -51,7 +51,7 @@ Docker Desktop goes from both platforms, and podman from macOS, each once and wi
 - **Read-only,** as aboriginal runs it: `--read-only`, with the mounts [below](#writes-at-run-time).
 - **A boot test** (`.github/workflows/boot-test.yml`) boots each image `docker-publish.yml` builds, after its build, on both architectures: twice as is, then read-only. It checks systemd, `sshd` and an SSH login, the user's manager and every service enabled for the user, `known_hosts`, and the host keys and machine ID of each container, and audits what a container writes ([below](#writes-at-run-time)). The checks are `tools/boot-test.sh`, which runs anywhere with Podman: `sudo bash tools/boot-test.sh <image> regulad.linux`. Run by hand, `boot-test.yml` boots an image already published, with the test of the branch it runs on.
 - **The WSL tarballs** are made from the same image, without its `sshd` and without the entries only an image gets (`wsl-package.yml`).
-- **No Flatpak in a container,** as Parker decided: dotfiles doesn't attempt it there at this time, in a container with a desktop either, and goes on without it, as on other hosts without Flatpak. The Flatpak hooks skip, as `has_flatpak` says ([hookscripts.md](hookscripts.md#flatpak-apps)), and a desktop app comes only from the distribution's packages, where dotfiles installs it that way. The published images are headless, so this is about a desktop container built from dotfiles. It gets `mpv`, VLC and OBS Studio from apt on Ubuntu and from `dnf` on Fedora. Discord and Bitwarden's desktop app are in neither. [Below](#flatpak-in-a-desktop-container) is what Flatpak would take.
+- **Flatpak only in a desktop container run for it.** The published images are headless and have none. A container with a desktop takes its apps from Flathub, as a desktop does, where it is run so that Flatpak's sandbox works ([below](#flatpak-in-a-desktop-container)), and goes on with `mpv`, VLC and OBS Studio from apt or `dnf` where it isn't.
 
 ```sh
 podman run -d --name dotfiles -p 2222:22 -v dotfiles-var-lib:/var/lib \
@@ -71,20 +71,22 @@ podman exec -it dotfiles su -l regulad.linux  # a login shell without SSH
 
 ### Flatpak in a desktop container
 
-dotfiles doesn't attempt it, as said above, though it can be made to work. With rootless Podman 6.2.1 on WSL 2's kernel, on Fedora 45 (flatpak 1.18.6) and Ubuntu 26.04 (flatpak 1.16.6) base images, Flathub's Discord reaches its sign-in window in a GNOME session over RDP. It takes all of:
+<!-- LTeX: rules-=A_INFINITIVE -->
+An apply that answers `Headless` with `false` in a container takes its desktop apps from Flathub, as on a desktop, where the container was run so that Flatpak's sandbox works, as Parker decided. Where it wasn't, the apply takes them from apt or `dnf`: `has_flatpak` ([hookscripts.md](hookscripts.md#flatpak-apps)) tries what the sandbox needs. An apply installs one kind or the other, never both. dotfiles builds no desktop image: its images are headless and have neither.
+<!-- LTeX: rules#=A_INFINITIVE -->
+
+With rootless Podman 6.2.1 on WSL 2's kernel, on Fedora 45 (flatpak 1.18.6) and Ubuntu 26.04 (flatpak 1.16.6) base images, Flathub's Discord reaches its sign-in window in a GNOME session over RDP. It takes all of:
 
 - **`--security-opt unmask=/proc/sys`.** Without it `flatpak run`, and installing an app with extra data, fail with `bwrap: cannot open /proc/sys/user/max_user_namespaces: Read-only file system`.
-- **polkit without its sandbox, or `--cap-add SYS_ADMIN`.** Sandboxed, polkit fails with `Failed to keep CAP_SYS_ADMIN: Operation not permitted`, and flatpak can't then ask for parental controls. Without the capability, a drop-in for `polkit.service` in the image empties `CapabilityBoundingSet=`, `DeviceAllow=`, `DevicePolicy=`, `SystemCallFilter=`, `SystemCallArchitectures=` and `RestrictAddressFamilies=`, and sets every `Protect*=`, `Private*=`, `RestrictNamespaces=`, `RestrictRealtime=`, `RestrictSUIDSGID=`, `NoNewPrivileges=`, `MemoryDenyWriteExecute=`, `LockPersonality=` and `RemoveIPC=` to `no`.
+- **polkit without its sandbox, or `--cap-add SYS_ADMIN`.** Sandboxed, polkit fails with `Failed to keep CAP_SYS_ADMIN: Operation not permitted`, and flatpak can't then ask for parental controls. Without the capability, a drop-in for `polkit.service` in the container empties `CapabilityBoundingSet=`, `DeviceAllow=`, `DevicePolicy=`, `SystemCallFilter=`, `SystemCallArchitectures=` and `RestrictAddressFamilies=`, and sets every `Protect*=`, `Private*=`, `RestrictNamespaces=`, `RestrictRealtime=`, `RestrictSUIDSGID=`, `NoNewPrivileges=`, `MemoryDenyWriteExecute=`, `LockPersonality=` and `RemoveIPC=` to `no`. The dotfiles images mask polkit, so a container made from one has to take that mask away too.
 - **More processes than Podman's limit of 2048** (`--pids-limit=-1`, on a 32-thread host): Discord crashed at it.
-- **With `--read-only`,** apps installed into `/var/lib/flatpak` at run time work, and a `--user` install, as the Discord that Vencord goes into is, lands in `~/.local/state/flatpak` through its [state link](#the-state-links). Like anything there, it isn't the image's to keep, as a volume over `~/.local/state` hides it.
 
 Also:
 
-- `podman build` installs a system app, but not one with extra data, and a `--user` install fails in it on Ubuntu 26.04.
 - The document portal needs `--cap-add SYS_ADMIN` with `--device /dev/fuse`. Without it Discord starts, and links still open.
 - Docker's default seccomp profile stops bubblewrap from making namespaces.
 
-Rootful Podman takes the same, but there unmasking `/proc/sys`, as `--privileged` does too, leaves the host's kernel settings, `kernel.core_pattern` among them, writable from the container, where a booting image's `systemd-sysctl` would write its own. A user namespace (`--uidmap 0:100000:65536 --gidmap 0:100000:65536`) keeps them read-only, and Discord runs under it on both distributions.
+Rootful Podman takes the same, but there unmasking `/proc/sys`, as `--privileged` does too, leaves the host's kernel settings, `kernel.core_pattern` among them, writable from the container. The images mask `systemd-sysctl`, which would write its own at boot, but anything else in the container could. A user namespace (`--uidmap 0:100000:65536 --gidmap 0:100000:65536`) keeps them read-only, and Discord runs under it on both distributions.
 
 An AppArmor host takes more. Under rootful Podman 5.7.0 with runc 1.4.0 on aboriginal (Ubuntu 26.04, AppArmor 5.0.2), with that user namespace, an Ubuntu 26.10 image's Discord starts only with both of these:
 
@@ -99,7 +101,7 @@ An AppArmor host takes more. Under rootful Podman 5.7.0 with runc 1.4.0 on abori
 
 With all that, `/proc/sys/kernel/core_pattern` and `/proc/sysrq-trigger` still can't be written from inside, nor `/proc/kcore` read.
 
-Not tested: rootless Podman on an AppArmor host, SELinux's container policy, Docker itself, host bind mounts under a user namespace, the dotfiles images themselves and Vencord's injection in a container.
+Not tested: rootless Podman on an AppArmor host, SELinux's container policy, Docker itself, host bind mounts under a user namespace, a whole apply in a desktop container and Vencord's injection in one.
 
 ### Writes at run time
 
