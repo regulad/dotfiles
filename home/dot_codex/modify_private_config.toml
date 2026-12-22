@@ -20,6 +20,17 @@
 {{- $config = $config | setValueAtPath "approval_policy" "on-request" -}}
 {{- $config = $config | setValueAtPath "approvals_reviewer" "auto_review" -}}
 {{- $config = $config | setValueAtPath "default_permissions" ":workspace" -}}
+{{- if eq .chezmoi.os "windows" -}}
+{{- /* The MXC sandbox, as Parker chose, knowing that unlike `elevated` it
+       reads whatever the account can, ~/.ssh and ~/.config/chezmoi
+       included. `prefer_mxc` keeps the configured `windows.sandbox` where
+       MXC is unavailable, where `windows.sandbox = "mxc"` would fail every
+       command; being under development, it warns at each start.
+       This is a workaround for https://github.com/openai/codex/issues/28649:
+       `elevated` and `unelevated` refuse the uncapped output /diff asks
+       for. */ -}}
+{{- $config = $config | setValueAtPath "features.prefer_mxc" true -}}
+{{- end -}}
 {{- /* MDN's hosted server, with the analytics opt-out header; see Claude
        Code's entry in .chezmoitemplates/claude-code-config.json. */ -}}
 {{- $config = $config | setValueAtPath "mcp_servers.mdn" (dict
