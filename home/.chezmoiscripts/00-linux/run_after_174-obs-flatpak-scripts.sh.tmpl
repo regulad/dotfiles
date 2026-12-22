@@ -1,8 +1,8 @@
 {{ template "posix-preamble.sh" . }}
 {{ template "has-flatpak.sh" . }}
 
-# The system instance's 022-obs-studio has already installed OBS. Also
-# configure a Flatpak the user installed separately.
+# The system instance's 00-linux/027-flatpak-packages installs OBS from Flathub
+# on x86_64, before this runs. Also configure a Flatpak the user installed.
 app=com.obsproject.Studio
 if ! has_flatpak; then
 	exit 0

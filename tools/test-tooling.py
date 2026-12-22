@@ -362,27 +362,29 @@ for installed in 33.0.3 33.0.10 34.0.0; do obs_version_ok || exit 1; done
             assert ('\tenable_apt_source linux-wifi-hotspot\n' in apt) != headless
             # wihotspot's service never starts a hotspot by itself.
             assert ('disable create_ap.service\n' in apt) != headless
-            # A desktop gets mpv and VLC from Flatpak where it has it, and
+            # A desktop gets mpv, VLC and OBS from Flatpak where it has it, and
             # from apt in containers, WSL among them.
-            for gui in ('\tAPT_PACKAGES+=(flatpak)\n', '\tAPT_PACKAGES+=(mpv vlc vlc-plugin-visualization)\n', '\tenable_apt_source obs-studio\n', 'gnome-software-plugin-flatpak', 'plasma-discover-backend-flatpak', '\tmesa-utils  #'):
+            for gui in ('\tAPT_PACKAGES+=(flatpak)\n', '\tAPT_PACKAGES+=(mpv vlc vlc-plugin-visualization obs-studio)\n', '\tenable_apt_source obs-studio\n', 'gnome-software-plugin-flatpak', 'plasma-discover-backend-flatpak', '\tmesa-utils  #'):
                 assert (gui in apt) != headless, gui
             flatpak = render(".chezmoiscripts/00-linux/run_after_027-flatpak-packages.sh.tmpl", data, SYSTEM)
-            assert 'flathub:com.obsproject.Studio' not in flatpak and 'flatpak remote-add --system' in flatpak
+            assert 'flatpak remote-add --system' in flatpak
+            for ref in ('flathub:com.obsproject.Studio\n', 'flathub:com.obsproject.Studio.Plugin.OBSVkCapture\n', 'org.freedesktop.Platform.VulkanLayer.OBSVkCapture/x86_64/${runtime##*/}'):
+                assert ref in flatpak, ref
             retired = render(".chezmoiscripts/00-linux/run_after_028-retired-packages.sh.tmpl", data, SYSTEM)
             assert 'retire io.mpv.Mpv mpv\n' in retired and 'retire com.obsproject.Studio obs-studio obs-plugins\n' in retired
-            # A package's OBS goes only for a Flatpak at the minimum version.
-            assert 'if obs_version_ok "$(obs_flatpak_version)"; then\n\tretire com.obsproject.Studio' in retired
-            versions = render(".chezmoitemplates/obs-version.sh", data)
-            for found, enough in (("", False), ("33.0.1", False), (studio["linuxMinimum"], True)):
-                script = f'flatpak() {{ echo "com.obsproject.Studio stable {found}"; }}\n' + versions + 'obs_version_ok "$(obs_flatpak_version)"'
-                assert (subprocess.run([args.bash, "-c", script]).returncode == 0) == enough, found
             system_ignored = render(".chezmoiignore.tmpl", data, SYSTEM).splitlines()
             for script in ("027-flatpak-packages.sh", "028-retired-packages.sh"):
                 assert (f".chezmoiscripts/00-linux/{script}" in system_ignored) == headless, script
-            assert '\tobs-studio\n' not in apt and '\tobs-studio\n' not in dnf
-            ignored = render(".chezmoiignore.tmpl", data, SYSTEM)
-            assert ('.chezmoiscripts/00-linux/022-obs-studio.sh' in ignored) == headless
             assert ('\tglx-utils\n' in dnf) != headless and '\tvainfo  #' in apt and '\tlibva-utils\n' in dnf
+            # NVIDIA's CUDA libraries go where RPM Fusion's driver is and OBS
+            # is Fedora's package, a legacy series' own among them.
+            cuda = dnf[dnf.index('case " ${FEDORA_DNF_PACKAGES[*]} " in'):]
+            cuda = cuda[:cuda.index("esac\n") + 5]
+            for driver, expected in (("", []), ("xorg-x11-drv-nvidia", ["xorg-x11-drv-nvidia-cuda"]), ("xorg-x11-drv-nvidia-470xx", ["xorg-x11-drv-nvidia-470xx-cuda"])):
+                for packaged in ("obs-studio", "mpv"):
+                    mock = f'FEDORA_DNF_PACKAGES=({packaged})\nrpm() {{ printf "%s\\n" {driver} xorg-x11-drv-nvidia-libs xorg-x11-drv-nvidia-cuda-libs; }}\ndnf() {{ echo "$4"; }}\n'
+                    taken = subprocess.run([args.bash, "-c", mock + cuda], capture_output=True, text=True, check=True).stdout.split()
+                    assert taken == (expected if packaged == "obs-studio" else []), (driver, packaged)
             # Bitwarden's own package goes where its Flatpak can't run, but not
             # to WSL, whose Windows host has it.
             native = '\tif [ "$IS_WSL" -ne 1 ]; then\n\t\tenable_apt_source bitwarden-clients\n\t\tAPT_PACKAGES+=(bitwarden)\n'
@@ -393,7 +395,8 @@ for installed in 33.0.3 33.0.10 34.0.0; do obs_version_ok || exit 1; done
                 script = setup + packages + 'printf "%s\\n" "${FEDORA_DNF_PACKAGES[@]}"'
                 taken = subprocess.run([args.bash, "-c", script], capture_output=True, text=True, check=True).stdout.split()
                 no_flatpak = bool(wsl or (contained and sandbox))
-                assert ("mpv" in taken) == (not headless and no_flatpak), (wsl, contained, sandbox)
+                for name in ("mpv", "obs-studio", "obs-studio-plugin-vlc-video", "obs-studio-plugin-webkitgtk", "obs-studio-plugin-vkcapture", "obs-studio-plugin-x264", "mesa-va-drivers-freeworld"):
+                    assert (name in taken) == (not headless and no_flatpak), (name, wsl, contained, sandbox)
                 assert ("bitwarden" in taken) == (not headless and no_flatpak and not wsl), (wsl, contained, sandbox)
             scoop = render(".chezmoiscripts/00-nt/run_once_after_200-scoop-install.cmd.tmpl", data)
             for gui in ('tinyxnb ^', 'mongodb-compass ^', 'mpv ^', 'ffdec ^', 'autohotkey ^', 'icaros-np', 'portable_config'):
@@ -404,70 +407,14 @@ for installed in 33.0.3 33.0.10 34.0.0; do obs_version_ok || exit 1; done
             assert ('AutoSelectCertificateForUrls' in reg) != headless
         # Check package selection without installing anything.
         for arch in ("amd64", "arm64"):
-            for distro in ("ubuntu", "fedora", "bluefin"):
-                fixture(data, "linux", arch, "26", distro=distro)
-                script = render(".chezmoiscripts/00-linux/run_after_022-obs-studio.sh.tmpl", data, SYSTEM)
-                assert studio["revision"] in script and f'version={studio["minimum"]}' in script
-                assert f'minimum={studio["linuxMinimum"]}' in script
-                for lock in ("--allow-downgrades", "versionlock", "apt-mark hold", "flatpak mask", "--commit="):
-                    assert lock not in script
-                assert ("cpack -G DEB" in script) == (distro == "ubuntu")
-                assert ("cpack -G RPM" in script) == (distro != "ubuntu")
-                assert ("rpm-ostree install" in script) == (distro == "bluefin")
-                assert ("libvpl" in script) == (arch == "amd64")
-                flatpak = "ref=app/com.obsproject.Studio/" in script
-                assert flatpak == (arch == "amd64")
-                run([args.bash, "-n"], input=script)
-                run([args.bash, "-n"], input=render(".chezmoitemplates/obs-package.sh", data))
-                check = script[script.index("minimum="):script.index("obs_installed()")]
-                if distro != "bluefin":
-                    native = script[script.index("install_native_obs()"):script.index('echo "notice: building the native')]
-                    mock = '''set -e
-CONTAINERIZED=1 IS_WSL=0
-id() { echo 1000; }
-unshare() { return 1; }
-apt-cache() { echo "Candidate: $available"; }
-apt-get() { echo "$*"; }
-dnf() { if [ "$1" = -q ]; then echo "$available"; else echo "$*"; fi; }
-'''
-                    result = run([args.bash], input=mock + check + native + '''
-    echo build
-}
-for available in 1:32.0.0 33.0.1 33.0.2-rc1 33.0.2 33.0.2-0obsproject1~resolute 1:33.0.4-2 33.0.10 34.0.0; do
-    install_native_obs
-done
-''')
-                    assert result.stdout.splitlines() == ["build"] * 3 + ["install -y obs-studio"] * 5
-                if flatpak:
-                    # sandbox is what bubblewrap's probe returns, in a
-                    # container; offered whether Flathub offers OBS there.
-                    for container, wsl, sandbox, offered, version, use_native in (
-                        (1, 0, 1, True, "34.0.0", True), (1, 0, 0, True, "34.0.0", False),
-                        (0, 1, 0, True, "34.0.0", True), (0, 0, 0, False, "", True),
-                        (0, 0, 0, True, "33.0.1", True), (0, 0, 0, True, "33.0.2", False),
-                        (0, 0, 0, True, "34.0.0", False), (0, 0, 0, True, "", True),
-                    ):
-                        mock = f'''set -e
-CONTAINERIZED={container} IS_WSL={wsl}
-id() {{ echo 1000; }}
-unshare() {{ return {sandbox}; }}
-flatpak() {{
-    case "$1" in
-        remote-add|update) return 0 ;;
-        remote-info) return {0 if offered else 1} ;;
-        info|install) [ -n "{version}" ] ;;
-        list) echo "com.obsproject.Studio stable {version}" ;;
-        *) exit 1 ;;
-    esac
-}}
-'''
-                        result = run([args.bash], input=mock + check + 'echo native\n')
-                        assert ("native" in result.stdout) == use_native, (container, wsl, sandbox, offered, version)
             for headless in (False, True):
                 fixture(data, "linux", arch, "26", headless=headless)
                 casks = render(".chezmoiscripts/00-linux/run_after_050-linux-casks.sh.tmpl", data)
                 assert ('"regulad/tap/ndi-runtime"' in casks) != headless
                 run([args.bash, "-n"], input=casks)
+                apt = render(".chezmoiscripts/00-linux/run_after_021-apt-packages.sh.tmpl", data, SYSTEM)
+                arm64_obs = '\t# Flathub has no ARM64 build of OBS.\n\tAPT_PACKAGES+=(obs-studio)\n'
+                assert (arm64_obs in apt) == (arch == "arm64" and not headless)
                 profile = render("dot_commonprofile.tmpl", data)
                 assert ('export NDI_RUNTIME_DIR_V6="/home/linuxbrew/.linuxbrew/lib/ndi-runtime"' in profile) != headless
                 desktop = render("dot_config/environment.d/60-ndi.conf.tmpl", data)

@@ -84,11 +84,11 @@ Windows builds for x64 and ARM64 alike, either one on the other, as ChronoTV doe
 
 ### OBS Studio
 
-Headful hosts take OBS Studio 33.0.3 or newer, and Linux 33.0.2, as 33.0.3
-changed only Windows and the OBS project's PPA stayed at 33.0.2. Normal updates
-stay enabled. `.chezmoidata/obs.toml` sets both minimums and the source
-revision for the fallback build. When raising the minimum, also update the
-checksums in `.chezmoitemplates/obs-cask.rb` and the WinGet minimum in
+Headful hosts get OBS Studio from a published build; nothing here builds it.
+Windows and macOS keep 33.0.3 or newer, which `.chezmoidata/obs.toml` sets, and
+Linux takes the newest its sources offer. Normal updates stay enabled. When
+raising the minimum, also update the checksums in
+`.chezmoitemplates/obs-cask.rb` and the WinGet minimum in
 `.chezmoidata/winget-packages.toml`. Run `python tools/test-tooling.py` to
 check the platform selections.
 
@@ -101,28 +101,25 @@ check the platform selections.
   [OBS 33 requires macOS
   13](https://obsproject.com/download). Catalina through Monterey keep their
   compatible OBS 28, 29 and 30 casks respectively.
-* On Linux, the system instance's `00-linux/022-obs-studio` handles OBS
-  before the user apply configures [its scripts](tooling.md#obs-scripting).
-  x86-64 desktops that run Flatpak ([Flatpak apps](#flatpak-apps)), Ubuntu's
-  as Fedora's and Bluefin, get Flathub's stable release when it meets the
-  minimum. `00-linux/174-obs-flatpak-scripts` shares the scripts with it,
-  read-only.
-* WSL, containers that can't run Flatpak, ARM64 and hosts where Flathub has no
-  suitable release use native packages. The hook checks `/usr/bin/obs
-  --version` and keeps a working one at or above the minimum. It prefers
-  a sufficiently recent apt or DNF package, on x86-64 Ubuntu the PPA's, and
-  otherwise builds an RPM or DEB from source. On Bluefin the build runs in Podman and rpm-ostree stages the
-  RPM for the next boot.
+* On Linux, OBS comes as `mpv` and VLC do. x86-64 desktops that run Flatpak
+  ([Flatpak apps](#flatpak-apps)) get Flathub's, with its Vulkan capture
+  plugin, and `00-linux/174-obs-flatpak-scripts` shares [the
+  scripts](tooling.md#obs-scripting) with it, read-only.
+* WSL, containers that can't run Flatpak and ARM64 take a package. On x86-64
+  Ubuntu it is the OBS project's PPA's ([Ubuntu apt
+  sources](#ubuntu-apt-sources)), and on ARM64 Ubuntu the archive's. Fedora and
+  Bluefin take Fedora's own, the build the [OBS
+  wiki](https://github.com/obsproject/obs-studio/wiki/unofficial-linux-builds)
+  lists for Fedora, with its VLC, browser and Vulkan capture plugins, and from
+  RPM Fusion x264 and Mesa's codecs for AMD's encoders. Where RPM Fusion's
+  NVIDIA driver is installed, `020-dnf-packages` adds its CUDA libraries, for
+  NVENC. An atomic host layers only what Fedora itself ships. Ubuntu packages no
+  Vulkan capture plugin.
 
 Either way, OBS on Linux writes only where a container may: a package's
 `~/.config/obs-studio` is a [state link](containers.md#the-state-links), and
-the Flatpak's directories are in `~/.var`, which is one too.
-
-The first native build takes several minutes and installs development
-packages on non-atomic hosts. It includes Python and Lua scripting, SRT,
-VLC and obs-websocket. It omits the browser source, WebRTC, AJA, RNNoise
-and VST. Replacing Fedora's split packages also removes its browser plugin.
-The published Docker images remain headless.
+the Flatpak's directories are in `~/.var`, which is one too. The published
+Docker images remain headless.
 
 ### NDI runtime
 
@@ -155,17 +152,16 @@ Both kinds of Fedora, package-mode and atomic (Bluefin), take their packages fro
 
 The template fails on an entry that says neither, so a package added for Fedora is decided for Bluefin in the same place. `gui = true` keeps an entry off headless hosts, and `arch = [...]` limits it to the listed architectures. For dnf, `wsl = true` selects only WSL and `wsl = false` excludes it. `native = true` excludes both WSL and containers.
 
-Desktops take `mpv` and VLC from Flathub ([Flatpak apps](#flatpak-apps)). Where a host can't run Flatpak, as WSL or a container not set up for it, dnf installs them (`noFlatpak = true`). Bitwarden desktop is upstream's own package there, from regulad/jobs' mirror of its releases, on Ubuntu too: on x86-64 alone, as upstream builds it, and not in WSL, whose Windows host runs Bitwarden. OBS Studio is in neither list, as it has a minimum version ([OBS Studio](#obs-studio)).
-
+Desktops take `mpv`, VLC and OBS Studio from Flathub ([Flatpak apps](#flatpak-apps)). Where a host can't run Flatpak, as WSL or a container not set up for it, dnf installs them (`noFlatpak = true`). ARM64 uses OBS's RPM everywhere, layered on Bluefin, because Flathub has no ARM64 build of OBS. Bitwarden desktop is upstream's own package there, from regulad/jobs' mirror of its releases, on Ubuntu too: on x86-64 alone, as upstream builds it, and not in WSL, whose Windows host runs Bitwarden.
 An entry from outside Fedora's own repos names its source (`source = "<name>"`), a repository under `[fedoraPackages.sources]` that the system instance's scripts write to `/etc/yum.repos.d/<name>.repo` before installing from it (`.chezmoitemplates/fedora-sources.sh`, root's alone, as the lists in `fedora-packages.sh` are everyone's), with its signing key from `.chezmoitemplates/keys/` (kept in this repo, not fetched). A COPR is one like any other, its `.repo` file being nothing more. Each source says what its key signs (`signed = "packages"` for a COPR, `"metadata"` for the mirrors in Nexus), and each of its channels becomes a section once that channel's metadata exists for the host's Fedora release and architecture: nothing sets `skip_if_unavailable`, so a configured repository that answered 404 would fail every dnf and rpm-ostree command on the host. A source none of whose channels has published anything for the release fails the apply, unless it is `optional` (pam-rssh's and Adoptium's): then the host goes without its packages, and a `.repo` file an earlier release left for it is removed.
 
 ### Flatpak apps
 
 A desktop with Flatpak takes its GUI media apps, OBS, Bitwarden and Discord from Flathub. Flatpak is for headful, GUI use only, as Parker decided: a headless host runs none of this, `021-apt-packages` installs no flatpak there, and a host that has Flatpak keeps it. WSL has none either, and keeps its distribution's packages. A desktop container has it where it was run so that Flatpak's sandbox works ([containers.md](containers.md#flatpak-in-a-desktop-container)), and keeps those packages where it wasn't. The one check is `has_flatpak` (`.chezmoitemplates/has-flatpak.sh`), which every script that runs `flatpak` uses, so what decides it is not the distribution. `runs_flatpak`, its other half, is for the scripts that install flatpak: Bluefin ships it, `021-apt-packages` installs it on an Ubuntu desktop, with the Flatpak plugin for GNOME Software or Discover where that desktop is, and `020-dnf-packages` installs it on a Fedora one that lacks it, as a container's base does.
 
-- The system instance's `00-linux/027-flatpak-packages` installs or updates the system installation's: `mpv`, VLC and Bitwarden. OBS, on x86-64, is [`022-obs-studio`'s](#obs-studio). Each adds Flathub where a Flatpak has no such remote, as Ubuntu's and a Fedora container's.
+- The system instance's `00-linux/027-flatpak-packages` installs or updates the system installation's: `mpv`, VLC, Bitwarden, and on x86-64 OBS with its Vulkan capture plugin. It adds Flathub where a Flatpak has no such remote, as Ubuntu's and a Fedora container's.
 - The user's `00-linux/090-flatpak-user-packages` does Discord's, in the user installation so that Vencord can be put into it, on x86-64 alone, as Flathub builds no other. `091-flatpak-media-config` gives the `mpv` and VLC sandboxes their managed configuration.
-- On Ubuntu, `00-linux/028-retired-packages` takes off the apt `mpv`, VLC and OBS, and the OBS project's PPA, once the Flatpak that replaces each is installed, OBS's once that also meets the minimum version. `apt-get remove`, not purge: settings and the files made with them stay. `174-obs-flatpak-scripts` copies the profiles and scene collections of a package's OBS into the Flatpak's once, and links the Flatpak's scripts and plugin directories to `~/.local/share/obs-studio`, so a plugin unpacked there, as ChronoTV's is, serves either OBS.
+- On Ubuntu, `00-linux/028-retired-packages` takes off the apt `mpv`, VLC and OBS, and the OBS project's PPA, once the Flatpak that replaces each is installed. `apt-get remove`, not purge: settings and the files made with them stay. `174-obs-flatpak-scripts` copies the profiles and scene collections of a package's OBS into the Flatpak's once, and links the Flatpak's scripts and plugin directories to `~/.local/share/obs-studio`, so a plugin unpacked there, as ChronoTV's is, serves either OBS.
 
 ### Ubuntu apt sources
 
@@ -173,7 +169,7 @@ The system instance lists Ubuntu packages in `00-linux/021-apt-packages` and add
 
 pam-rssh supports Ubuntu 26.04 (`resolute`) only. On 26.10, a native host gets passwordless sudo instead ([sudo over SSH](#sudo-over-ssh)). As of 2026-11-30, Adoptium had published JDK 11 packages for `resolute` but no packages for 26.10 (`stonking`). See [Java](#java). The system instance's `00-linux/011-vscode-apt-repo` handles VS Code's repository separately. The user's `00-linux/021-rustup` installs the Rust toolchain.
 
-Where apt's OBS is used on x86-64, in WSL and containers that can't run Flatpak, `021-apt-packages` enables the [official OBS PPA](https://obsproject.com/download) for 26.04 and 26.10. On 2026-12-21 it offered 33.0.2 and the Ubuntu archives offered 32. [The OBS hook](#obs-studio) checks the available versions before installing.
+Where apt's OBS is used on x86-64, in WSL and containers that can't run Flatpak, `021-apt-packages` enables the [official OBS PPA](https://obsproject.com/download) for 26.04 and 26.10, which is ahead of Ubuntu's archive: on 2026-12-22 it had 33.0.2, and the archives 32.
 
 `wihotspot` comes from its author's [PPA](https://github.com/lakinduakash/linux-wifi-hotspot) on x86-64 machines of their own, as from a COPR on Fedora. Its Ubuntu package would enable and start `create_ap.service`, a hotspot with the package's default password, so `021-apt-packages` writes a systemd preset that keeps it disabled, as Fedora's presets do.
 

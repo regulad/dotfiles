@@ -136,16 +136,33 @@ packages = [
     # =+= DESKTOP
     # Flatpak: Fedora's desktops and Bluefin ship it, a container's base doesn't.
     { name = "flatpak", brew = "", gui = true, wsl = false },
-    # OBS has a minimum version enforced by the system instance's
-    # 00-linux/022-obs-studio, including on Bluefin and in containers.
-
-    # 00-linux/027-flatpak-packages installs mpv and VLC where this host runs
-    # Flatpak; these are for those that can't, WSL and a container not set up
-    # for it, as apt's are on Ubuntu (021-apt-packages).
+    # 00-linux/027-flatpak-packages installs mpv, VLC and OBS where this host
+    # runs Flatpak; these are for those that can't, WSL and a container not set
+    # up for it, as apt's are on Ubuntu (021-apt-packages). Flathub's
+    # com.obsproject.Studio has no ARM64 build, so ARM64 takes dnf's everywhere.
     { name = "mpv", gui = true, noFlatpak = true, brew = "" },
     { name = "vlc", gui = true, noFlatpak = true, brew = "" },
     # VLC's goom, glspectrum and visual visualizers, as on Ubuntu.
     { name = "vlc-plugin-visualization", gui = true, noFlatpak = true, brew = "" },
+    # Fedora's OBS, the build OBS's wiki lists for Fedora
+    # (https://github.com/obsproject/obs-studio/wiki/unofficial-linux-builds),
+    # with everything that page lists beside it, as Parker decided: the VLC,
+    # browser and Vulkan capture plugins, and from RPM Fusion (010-fedora) x264
+    # and Mesa's codecs for AMD's H.264 and H.265 encoders. 020-dnf-packages
+    # adds NVIDIA's where RPM Fusion's driver is. An atomic host goes without
+    # RPM Fusion's two, as RPM Fusion can't be layered onto one.
+    { name = "obs-studio", gui = true, arch = ["arm64"], layer = true },
+    { name = "obs-studio-plugin-vlc-video", gui = true, arch = ["arm64"], layer = true },
+    { name = "obs-studio-plugin-webkitgtk", gui = true, arch = ["arm64"], layer = true },
+    { name = "obs-studio-plugin-vkcapture", gui = true, arch = ["arm64"], layer = true },
+    { name = "obs-studio-plugin-x264", gui = true, arch = ["arm64"], brew = "" },
+    { name = "mesa-va-drivers-freeworld", gui = true, arch = ["arm64"], brew = "" },
+    { name = "obs-studio", gui = true, arch = ["amd64"], noFlatpak = true, brew = "" },
+    { name = "obs-studio-plugin-vlc-video", gui = true, arch = ["amd64"], noFlatpak = true, brew = "" },
+    { name = "obs-studio-plugin-webkitgtk", gui = true, arch = ["amd64"], noFlatpak = true, brew = "" },
+    { name = "obs-studio-plugin-vkcapture", gui = true, arch = ["amd64"], noFlatpak = true, brew = "" },
+    { name = "obs-studio-plugin-x264", gui = true, arch = ["amd64"], noFlatpak = true, brew = "" },
+    { name = "mesa-va-drivers-freeworld", gui = true, arch = ["amd64"], noFlatpak = true, brew = "" },
     # Bitwarden desktop, for its SSH agent: upstream's RPM, from regulad/jobs'
     # mirror of its releases (the source below), which is x86_64 alone. Not in
     # WSL, whose Windows host runs Bitwarden.

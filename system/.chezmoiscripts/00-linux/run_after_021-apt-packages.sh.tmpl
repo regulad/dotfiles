@@ -230,13 +230,17 @@ fi
 
 {{- if not .useHeadless }}
 
-# mpv and VLC come from Flatpak where this host runs it
+# mpv, VLC and OBS come from Flatpak where this host runs it
 # (00-linux/027-flatpak-packages, after which 028-retired-packages takes apt's
 # off), and from apt where it can't: WSL, and a container not set up for it, as
 # runs_flatpak (has-flatpak.sh) says, which unlike has_flatpak doesn't need
 # flatpak there yet.
 if runs_flatpak; then
 	APT_PACKAGES+=(flatpak)
+{{- if ne .chezmoi.arch "amd64" }}
+	# Flathub has no ARM64 build of OBS.
+	APT_PACKAGES+=(obs-studio)
+{{- end }}
 	# Flatpak support for the software store of each desktop installed: GNOME
 	# Software, which the GTK desktops use, and Plasma's Discover, which LXQt
 	# uses too.
@@ -261,11 +265,10 @@ else
 	# ever re-enables it (dropped when libprojectM 4 broke VLC's module). The
 	# vlcrc in dot_config/vlc points VLC at projectM regardless -- inert until
 	# then.
-	APT_PACKAGES+=(mpv vlc vlc-plugin-visualization)
+	APT_PACKAGES+=(mpv vlc vlc-plugin-visualization obs-studio)
 {{- if eq .chezmoi.arch "amd64" }}
-	# OBS is 022-obs-studio's, which takes apt's where it meets the minimum
-	# version: from the OBS project's PPA here (.chezmoidata/apt-sources.toml),
-	# as Ubuntu's archive is behind.
+	# OBS from the OBS project's PPA (.chezmoidata/apt-sources.toml), which is
+	# newer than Ubuntu's archive.
 	enable_apt_source obs-studio
 	# Bitwarden desktop, for its SSH agent, where Flathub's can't run
 	# (00-linux/027-flatpak-packages): upstream's deb, from regulad/jobs' mirror

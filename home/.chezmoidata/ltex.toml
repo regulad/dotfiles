@@ -107,6 +107,8 @@ en-US = [
   "NALU",        # H.264/H.265, network abstraction layer unit: the units a coded video stream is divided into
   "NALUs",       # plural of NALU
   "NVENC",       # NVIDIA's hardware video encoder
+  "CUDA",        # NVIDIA's GPU computing platform, whose libraries NVENC loads
+  "Vulkan",      # Khronos's graphics API
   "OBUs",        # AV1, open bitstream units: AV1's counterpart to NAL units
   "remux",       # re-multiplex: move streams into another container without re-encoding them
   "remuxed",     # past tense of remux

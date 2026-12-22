@@ -53,6 +53,7 @@ Operational conventions for any agent working in this repository. chezmoi's sour
 ## Packaging
 
 - A tool that no package manager here carries gets packaged by us, in the manager the platform already installs from: a manifest in the regulad scoop bucket (`regulad/scoop-regulad`) on Windows, a formula in `regulad/homebrew-tap` for brew. Never write a hookscript that installs it straight from a binary distribution site, such as SourceForge, a GitHub release or a GitHub Actions artifact, unless the user asks for exactly that.
+- No build scripting for a FOSS project goes into this repository, as Parker decided: nothing here clones one and compiles or packages it, as a fallback either. Where the package managers here lack a build, it comes from one that others publish, such as the unofficial builds OBS's wiki lists, or as a package definition where those live: a brew formula in `regulad/homebrew-tap`, or what plays that part elsewhere, as an AUR script does on Arch, which nothing here targets. Vencord is the exception, as Parker decided: it is built from source, as its userplugins are compiled into it.
 - Parker's own Windows programs whose releases carry winget manifests are packages of `regulad/winget-regulad`, a winget source that its `packages.jsonc` lists them in. `00-nt/100-winget` adds it as the explicit source `regulad`, and takes each from it by its entry's `source` in `.chezmoidata/winget-packages.toml`.
 
 ## Language servers

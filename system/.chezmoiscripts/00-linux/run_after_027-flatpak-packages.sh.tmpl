@@ -20,7 +20,12 @@ FLATPAK_PACKAGES=(
 	# 00-linux/091-flatpak-media-config.
 	io.mpv.Mpv
 	org.videolan.VLC
-	# OBS is 00-linux/022-obs-studio's, which holds it to a minimum version.
+{{- if eq .chezmoi.arch "amd64" }}
+	# OBS publishes its Flatpak on x86. ARM64 takes the distribution's package.
+	flathub:com.obsproject.Studio
+	# Its Vulkan capture plugin, as Fedora's OBS has it (below).
+	flathub:com.obsproject.Studio.Plugin.OBSVkCapture
+{{- end }}
 	# Bitwarden desktop, for its SSH agent: .commonprofile points SSH_AUTH_SOCK
 	# at the socket it makes under ~/.var/app/com.bitwarden.desktop once the
 	# agent is turned on in its settings, which is left to the user. Flathub's
@@ -28,7 +33,9 @@ FLATPAK_PACKAGES=(
 	flathub:com.bitwarden.desktop
 )
 
-add_flathub
+# Ubuntu's flatpak comes with no remote, nor does Fedora's in a container;
+# Fedora's desktops and Bluefin bring theirs.
+flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 
 for entry in "${FLATPAK_PACKAGES[@]}"; do
 	case "$entry" in
@@ -43,3 +50,12 @@ for entry in "${FLATPAK_PACKAGES[@]}"; do
 		flatpak install --system -y --noninteractive ${remote:+"$remote"} "$app"
 	fi
 done
+{{- if eq .chezmoi.arch "amd64" }}
+
+# The layer that OBS's capture plugin captures games running as Flatpaks
+# through. Flathub has a branch of it for each runtime: the one OBS is on, so a
+# game on an older runtime needs that one's branch installed.
+runtime=$(flatpak info --system --show-runtime com.obsproject.Studio)
+flatpak install --system -y --noninteractive --or-update flathub \
+	"org.freedesktop.Platform.VulkanLayer.OBSVkCapture/x86_64/${runtime##*/}"
+{{- end }}

@@ -32,16 +32,10 @@ retire io.mpv.Mpv mpv
 # The `vlc` package is not where VLC is: its binary and plugins have their own.
 retire org.videolan.VLC vlc vlc-bin vlc-data vlc-l10n 'vlc-plugin-*'
 {{- if eq .chezmoi.arch "amd64" }}
-
-# OBS only for a Flatpak that meets the minimum version: until then
-# 022-obs-studio keeps a package's.
-{{ template "obs-version.sh" . }}
-if obs_version_ok "$(obs_flatpak_version)"; then
-	retire com.obsproject.Studio obs-studio obs-plugins
-	# obsproject's PPA, which apt's OBS came from here, serves nothing else.
-	if [ -e /etc/apt/sources.list.d/obs-studio.sources ]; then
-		rm -f /etc/apt/sources.list.d/obs-studio.sources /etc/apt/keyrings/obs-studio.asc
-		echo "notice: removed obsproject's PPA, which OBS no longer comes from" >&2
-	fi
+retire com.obsproject.Studio obs-studio obs-plugins
+# obsproject's PPA, which apt's OBS came from here, serves nothing else.
+if flatpak info --system com.obsproject.Studio &>/dev/null && [ -e /etc/apt/sources.list.d/obs-studio.sources ]; then
+	rm -f /etc/apt/sources.list.d/obs-studio.sources /etc/apt/keyrings/obs-studio.asc
+	echo "notice: removed obsproject's PPA, which OBS no longer comes from" >&2
 fi
 {{- end }}

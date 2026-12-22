@@ -87,6 +87,20 @@ for pkg in "${FEDORA_DNF_ERASING_PACKAGES[@]}"; do
 	dnf install -q -y --allowerasing "$pkg"
 done
 
+# OBS's NVENC encoder needs RPM Fusion's CUDA libraries, which go wherever its
+# NVIDIA driver is and OBS is Fedora's package, as the OBS wiki's Fedora section
+# says. A legacy series of the driver has libraries of its own
+# (xorg-x11-drv-nvidia-470xx-cuda).
+case " ${FEDORA_DNF_PACKAGES[*]} " in
+*" obs-studio "*)
+	nvidia_drivers=$(rpm -qa --qf '%{NAME}\n' 'xorg-x11-drv-nvidia*' | grep -E '^xorg-x11-drv-nvidia(-[0-9]+xx)?$') || true
+	for driver in $nvidia_drivers; do
+		echo "debug: $driver is installed, so installing $driver-cuda for NVENC" >&2
+		dnf install -q -y "$driver-cuda"
+	done
+	;;
+esac
+
 # An image build installs what is missing and upgrades nothing
 # (DOTFILES_IMAGE_BUILD, docs/hookscripts.md).
 if [ -n "${DOTFILES_IMAGE_BUILD:-}" ]; then
