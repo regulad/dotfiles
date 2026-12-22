@@ -250,7 +250,7 @@
        too, and the next apply puts "auto" back. */ -}}
 {{- $effort := "xhigh" -}}
 {{- $modelSettings := dict -}}
-{{- range list "claude-fable-5-2" "claude-opus-5-5" "claude-sonnet-5-5" -}}
+{{- range list "claude-fable-5-2" "claude-opus-5-6" "claude-opus-5-5" "claude-sonnet-5-5" -}}
 {{-   $_ := set $modelSettings . (dict "effortLevel" $effort "autoCompactWindow" "auto") -}}
 {{- end }}
   "effortLevel": {{ $effort | toJson }},
