@@ -2,6 +2,10 @@
 
 Operational conventions for any agent working in this repository. chezmoi's source state is `home/`, which `.chezmoiroot` names; nothing outside it is deployed to `$HOME`. Source paths here and in `docs/` are relative to `home/`, as chezmoi's own are; `docs/`, `tools/`, `.github/` and `system/`, the system instance's source applied as root to `/` (`docs/system-instance.md`), are at the repository's top.
 
+## Hardware
+
+- x86-64 machines are expected to support x86-64-v3, as Parker decided and README.md says, so nothing checks the CPU.
+
 ## Worktrees
 
 - Worktrees go in `.claude/worktrees/`, where Claude Code makes them. chezmoi reads only `home/` (`.chezmoiroot`), so a nested worktree's copy of the source state is never loaded in place of the main one's; git and Docker ignore the directory.
