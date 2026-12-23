@@ -48,13 +48,15 @@ if errorlevel 1 (
     echo %PNPM_BIN% is already in PATH.
 )
 
-REM pnpm blocks dependency build scripts by default and prompts to approve them
-REM interactively -- including for transitive deps -- which stalls an unattended
-REM apply. Opt out, but scoped to the global install directory (pnpm reads its
-REM settings from there) so ordinary projects keep the safe default.
+REM pnpm blocks dependency build scripts by default. Opt out for the global
+REM installs here, through this script's environment, so ordinary projects keep
+REM the safe default. Its former home, the global directory's
+REM pnpm-workspace.yaml, is one pnpm 12 warns about.
+set "pnpm_config_dangerously_allow_all_builds=true"
 if defined PNPM_GLOBAL_DIR (
     if not exist "!PNPM_GLOBAL_DIR!" mkdir "!PNPM_GLOBAL_DIR!"
-    call pnpm -C "!PNPM_GLOBAL_DIR!" config set --location project dangerouslyAllowAllBuilds true <nul
+    findstr /b /c:"dangerouslyAllowAllBuilds:" "!PNPM_GLOBAL_DIR!\pnpm-workspace.yaml" >nul 2>&1
+    if not errorlevel 1 call pnpm -C "!PNPM_GLOBAL_DIR!" config delete --location project dangerouslyAllowAllBuilds <nul
 )
 
 REM go-ios' postinstall places its binary the way npm would, reading

@@ -118,6 +118,9 @@ uv() {
 }
 pnpm() {
     record pnpm "$@"
+    if [ "$1 ${2:-}" = 'i -g' ]; then
+        record env "${pnpm_config_dangerously_allow_all_builds:-}" "${npm_config_dangerously_allow_all_builds:-}" "${pnpm_config_skills_dirs:-}"
+    fi
     case "$1" in
         --version) printf '%s\n' "$TEST_PNPM_VERSION" ;;
         list)
@@ -187,7 +190,9 @@ def mock_install(bash, work, script, kind, *, clean=False, failure="", version="
     else:
         install = next(c for c in calls if c[:3] == ["pnpm", "i", "-g"])
         assert set(install[3:]) == {pnpm_spec(pnpm_entry(n)) for n in ("go-ios", "cf", "sentry", "@playwright/cli")}, install[3:]
-        assert any("dangerouslyAllowAllBuilds" in c for c in calls) == (int(version.split('.')[0]) >= 10)
+        # pnpm 10 reads only npm_config_*, later ones only pnpm_config_*.
+        old = "true" if int(version.split('.')[0]) < 11 else ""
+        assert next(c for c in calls if c[0] == "env") == ["env", "true", old, "[]"]
         assert ["node", browser_installer.as_posix()] in calls
         expected_prefix = work / "pnpm home" if int(version.split('.')[0]) >= 11 else work
         # The actual exported prefix is checked by appending a record below.

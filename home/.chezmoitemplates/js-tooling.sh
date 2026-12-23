@@ -49,6 +49,15 @@ export pnpm_config_enable_global_virtual_store=false
 export PUPPETEER_CACHE_DIR="$HOME/.local/share/puppeteer"
 {{- end }}
 
+# Global packages' dependencies run their build scripts, with nothing to
+# approve. pnpm 11 and later read pnpm_config_*, 10 only npm_config_*, and
+# older ones run them anyway. Through the environment, as pnpm 12 deprecates
+# setting it in the global directory's pnpm-workspace.yaml.
+export pnpm_config_dangerously_allow_all_builds=true
+if [ "$PNPM_MAJOR" -lt 11 ]; then
+	export npm_config_dangerously_allow_all_builds=true
+fi
+
 # No agent skills from global packages: pnpm 12.30 would link them into
 # ~/.agent/skills, ~/.claude/skills and others once approved, beside the copy
 # Playwright's own installer makes below. An empty skills.dirs turns that off.
@@ -119,7 +128,7 @@ fi
 {{- end }}
 
 # Global removals can also run lifecycle scripts for retained dependencies.
-# Configure builds and go-ios' npm-style prefix before any pnpm transaction.
+# Configure go-ios' npm-style prefix before any pnpm transaction.
 PNPM_GLOBAL_DIR="$(without_tty pnpm root -g)"
 
 {{- if eq .chezmoi.os "linux" }}
@@ -135,11 +144,6 @@ if [ -d "$PNPM_HOME/global" ] \
 	pnpm_moved="$(python3 -c 'import json,sys; print("\n".join(sorted({name + "@" + dep.get("version", "latest") for project in json.loads(sys.argv[1]) for name, dep in project.get("dependencies", {}).items()})))' "$(without_tty pnpm list -g --depth 0 --json 2>/dev/null || echo '[]')")"
 	echo "notice: installing the global pnpm packages again from the store in $pnpm_config_store_dir: $(printf '%s\n' "$pnpm_moved" | tr '\n' ' ')" >&2
 	rm -rf "$PNPM_HOME/global"
-	PNPM_GLOBAL_DIR="$(without_tty pnpm root -g)"
-	mkdir -p "$PNPM_GLOBAL_DIR"
-	if [ "$PNPM_MAJOR" -ge 10 ]; then
-		without_tty pnpm -C "$PNPM_GLOBAL_DIR" config set --location project dangerouslyAllowAllBuilds true
-	fi
 	if [ -n "$pnpm_moved" ]; then
 		# shellcheck disable=SC2086 # one package per word
 		without_tty pnpm i -g $pnpm_moved
@@ -154,10 +158,9 @@ if [ -d "$PNPM_HOME/store" ] && [ "$PNPM_HOME/store" != "$pnpm_config_store_dir"
 fi
 {{- end }}
 mkdir -p "$PNPM_GLOBAL_DIR"
-# Before pnpm 10 dependency builds were allowed by default, and older config
-# commands do not all support --location project.
-if [ "$PNPM_MAJOR" -ge 10 ]; then
-	without_tty pnpm -C "$PNPM_GLOBAL_DIR" config set --location project dangerouslyAllowAllBuilds true
+# The build setting's former home, which pnpm 12 warns about.
+if grep -qs '^dangerouslyAllowAllBuilds:' "$PNPM_GLOBAL_DIR/pnpm-workspace.yaml"; then
+	without_tty pnpm -C "$PNPM_GLOBAL_DIR" config delete --location project dangerouslyAllowAllBuilds
 fi
 export npm_config_prefix="$(dirname "$(without_tty pnpm bin -g)")"
 
