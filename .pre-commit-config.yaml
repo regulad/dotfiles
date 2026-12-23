@@ -1,0 +1,14 @@
+# pre-commit (https://pre-commit.com) hooks. Each rev is a full commit SHA with
+# its release in a `# frozen:` comment, as `pre-commit autoupdate --freeze`
+# writes them.
+default_install_hook_types: [pre-commit, commit-msg]
+# Without this, a hook with no stages of its own would also run at the
+# commit-msg stage, against the message file.
+default_stages: [pre-commit]
+repos:
+  # README.md discloses agents' help. The hook runs at the commit-msg stage, so
+  # that the commit being made counts.
+  - repo: https://github.com/regulad/pre-commit-hooks
+    rev: 83c4096bab50ff8a30ba19959f888e1ace0119b3  # frozen: v0.4.1
+    hooks:
+      - id: ai-usage-disclosure

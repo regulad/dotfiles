@@ -144,3 +144,10 @@ Longer write-ups live in `docs/`. chezmoi's source state is `home/`, which `.che
 - [Claude Code](docs/claude-code.md) -- opt-in API-key authentication and SDK entrypoint labeling, and where each system's Claude Desktop comes from.
 - [Language servers](docs/language-servers.md) -- what each language server is set up with, and LTeX+'s shared settings, MDX included.
 - [Syncthing](docs/syncthing.md) -- the declarative mesh around aboriginal, how a machine joins, and which of Claude Code's state it carries.
+
+## LLM usage
+
+<!-- LTeX: rules-=TOO_LONG_SENTENCE -->
+<!--AI_USAGE_DISCLOSED-->
+Anthropic's Claude Code using the models Claude Sonnet 5, Claude Opus 5, Claude Fable 5.1, Claude Opus 5.5, Claude Fable 5.2, Claude Opus 5.6, and Claude Sonnet 5.6, and OpenAI's Codex using the models GPT-6 Astra and GPT-6.3 Astra, were used to accelerate the iteration of this project.
+<!-- LTeX: rules#=TOO_LONG_SENTENCE -->
