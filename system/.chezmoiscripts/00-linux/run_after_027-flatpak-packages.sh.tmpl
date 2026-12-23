@@ -25,13 +25,15 @@ FLATPAK_PACKAGES=(
 	flathub:com.obsproject.Studio
 	# Its Vulkan capture plugin, as Fedora's OBS has it (below).
 	flathub:com.obsproject.Studio.Plugin.OBSVkCapture
-	# The plugins, as 00-nt/100-winget takes them on Windows; ChronoTV has no
-	# add-on. DistroAV's downloads NDI's library itself, and the user's
-	# 174-obs-flatpak-scripts lets OBS reach Avahi for it.
+	# The plugins, as 00-nt/100-winget takes them on Windows. DistroAV's
+	# downloads NDI's library itself, and the user's 174-obs-flatpak-scripts
+	# lets OBS reach Avahi for it.
 	flathub:com.obsproject.Studio.Plugin.AudioMonitor
 	flathub:com.obsproject.Studio.Plugin.BackgroundRemoval
 	flathub:com.obsproject.Studio.Plugin.CompositeBlur
 	flathub:com.obsproject.Studio.Plugin.DistroAV
+	# Flathub has no ChronoTV add-on (regulad/ChronoTV#15).
+	regulad:com.obsproject.Studio.Plugin.ChronoTV
 {{- end }}
 	# Bitwarden desktop, for its SSH agent: .commonprofile points SSH_AUTH_SOCK
 	# at the socket it makes under ~/.var/app/com.bitwarden.desktop once the
@@ -43,6 +45,11 @@ FLATPAK_PACKAGES=(
 # Ubuntu's flatpak comes with no remote, nor does Fedora's in a container;
 # Fedora's desktops and Bluefin bring theirs.
 flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+{{- if eq .chezmoi.arch "amd64" }}
+# regulad/flatpak-regulad's, for what Flathub doesn't carry. It builds for x86-64
+# alone.
+flatpak remote-add --system --if-not-exists regulad https://regulad.github.io/flatpak-regulad/flatpak-regulad.flatpakrepo
+{{- end }}
 
 for entry in "${FLATPAK_PACKAGES[@]}"; do
 	case "$entry" in
@@ -65,4 +72,11 @@ done
 runtime=$(flatpak info --system --show-runtime com.obsproject.Studio)
 flatpak install --system -y --noninteractive --or-update flathub \
 	"org.freedesktop.Platform.VulkanLayer.OBSVkCapture/x86_64/${runtime##*/}"
+
+# A ChronoTV unpacked as its README says, which the user's
+# 174-obs-flatpak-scripts has this OBS read too.
+unpacked="$TARGET_HOME/.local/share/obs-studio/plugins/chronotv"
+if [ -d "$unpacked" ]; then
+	echo "notice: ChronoTV is also unpacked in $unpacked, beside its Flatpak add-on; remove that copy with: rm -r '$unpacked'" >&2
+fi
 {{- end }}

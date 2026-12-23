@@ -378,6 +378,8 @@ for installed in 33.0.3 33.0.10 34.0.0; do obs_version_ok || exit 1; done
                 assert ref in flatpak, ref
             for plugin in ("AudioMonitor", "BackgroundRemoval", "CompositeBlur", "DistroAV"):
                 assert f"flathub:com.obsproject.Studio.Plugin.{plugin}\n" in flatpak, plugin
+            assert 'flatpak remote-add --system --if-not-exists regulad https://regulad.github.io/flatpak-regulad/flatpak-regulad.flatpakrepo\n' in flatpak
+            assert 'regulad:com.obsproject.Studio.Plugin.ChronoTV\n' in flatpak
             sandbox_setup = render(".chezmoiscripts/00-linux/run_after_174-obs-flatpak-scripts.sh.tmpl", data)
             assert '--system-talk-name=org.freedesktop.Avahi "$app"' in sandbox_setup
             retired = render(".chezmoiscripts/00-linux/run_after_028-retired-packages.sh.tmpl", data, SYSTEM)

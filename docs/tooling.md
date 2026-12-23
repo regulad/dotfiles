@@ -92,9 +92,10 @@ Load `~/.config/obs-studio/scripts/chronotv-relay-tiles.py` from **Tools →
 Scripts** in the collection that should show the relay. That path works in
 every OBS on Linux too, the Flatpak included, though the script itself is in
 `~/.local/share/obs-studio/scripts` there. It needs the ChronoTV
-Receiver plugin and only Python's standard library. On Linux, unpack the plugin
-into `~/.local/share/obs-studio/plugins`, as ChronoTV's README says: the
-Flatpak's OBS reads it there too. One worker polls
+Receiver plugin and only Python's standard library. On x86-64 Linux with
+Flatpak, the plugin comes as an add-on to OBS
+([hookscripts.md](hookscripts.md#linux-obs-plugins)). Elsewhere on Linux, unpack
+it into `~/.local/share/obs-studio/plugins`, as ChronoTV's README says. One worker polls
 `/streams`. An OBS timer updates the scene after a successful response.
 Leave **Stream prefix** blank for all streams, or enter a case-sensitive
 prefix such as `cam-` to select `cam-1` and `cam-2`. The next successful poll

@@ -152,9 +152,11 @@ link only from their own apply. Ventura's pinned brew can't load the casks.
 
 On headful x86_64 Linux hosts with Flatpak, `00-linux/027-flatpak-packages`
 installs Audio Monitor, Background Removal, Composite Blur and DistroAV beside
-OBS, each as Flathub's add-on to it. `174-obs-flatpak-scripts` lets OBS reach
-the host's Avahi, which DistroAV finds NDI devices through. Hosts without
-Flatpak, and ARM64 ones, get none of the four yet, and ChronoTV has no add-on.
+OBS, each as Flathub's add-on to it, and ChronoTV's add-on from
+[`regulad/flatpak-regulad`](https://github.com/regulad/flatpak-regulad), as
+Flathub has none. `174-obs-flatpak-scripts` lets OBS reach the host's Avahi,
+which DistroAV finds NDI devices through. Hosts without Flatpak, and ARM64
+ones, get none of the five.
 
 Background Removal follows the current WinGet release. For a manual 1.x
 installation, [the upstream upgrade instructions](https://github.com/royshil/obs-backgroundremoval/releases/tag/2.1.0)
@@ -200,9 +202,9 @@ An entry from outside Fedora's own repos names its source (`source = "<name>"`),
 
 A desktop with Flatpak takes its GUI media apps, OBS, Bitwarden and Discord from Flathub. Flatpak is for headful, GUI use only, as Parker decided: a headless host runs none of this, `021-apt-packages` installs no flatpak there, and a host that has Flatpak keeps it. WSL has none either, and keeps its distribution's packages. A desktop container has it where it was run so that Flatpak's sandbox works ([containers.md](containers.md#flatpak-in-a-desktop-container)), and keeps those packages where it wasn't. The one check is `has_flatpak` (`.chezmoitemplates/has-flatpak.sh`), which every script that runs `flatpak` uses, so what decides it is not the distribution. `runs_flatpak`, its other half, is for the scripts that install flatpak: Bluefin ships it, `021-apt-packages` installs it on an Ubuntu desktop, with the Flatpak plugin for GNOME Software or Discover where that desktop is, and `020-dnf-packages` installs it on a Fedora one that lacks it, as a container's base does.
 
-- The system instance's `00-linux/027-flatpak-packages` installs or updates the system installation's: `mpv`, VLC, Bitwarden, and on x86-64 OBS with its Vulkan capture plugin. It adds Flathub where a Flatpak has no such remote, as Ubuntu's and a Fedora container's.
+- The system instance's `00-linux/027-flatpak-packages` installs or updates the system installation's: `mpv`, VLC, Bitwarden, and on x86-64 OBS with its plugins ([Linux OBS plugins](#linux-obs-plugins)). It adds Flathub where a Flatpak has no such remote, as Ubuntu's and a Fedora container's, and on x86-64 the `regulad` remote, which `regulad/flatpak-regulad` serves.
 - The user's `00-linux/090-flatpak-user-packages` does Discord's, in the user installation so that Vencord can be put into it, on x86-64 alone, as Flathub builds no other. `091-flatpak-media-config` gives the `mpv` and VLC sandboxes their managed configuration.
-- On Ubuntu, `00-linux/028-retired-packages` takes off the apt `mpv`, VLC and OBS, and the OBS project's PPA, once the Flatpak that replaces each is installed. `apt-get remove`, not purge: settings and the files made with them stay. `174-obs-flatpak-scripts` copies the profiles and scene collections of a package's OBS into the Flatpak's once, and links the Flatpak's scripts and plugin directories to `~/.local/share/obs-studio`, so a plugin unpacked there, as ChronoTV's is, serves either OBS.
+- On Ubuntu, `00-linux/028-retired-packages` takes off the apt `mpv`, VLC and OBS, and the OBS project's PPA, once the Flatpak that replaces each is installed. `apt-get remove`, not purge: settings and the files made with them stay. `174-obs-flatpak-scripts` copies the profiles and scene collections of a package's OBS into the Flatpak's once, and links the Flatpak's scripts and plugin directories to `~/.local/share/obs-studio`, so a plugin unpacked there serves either OBS.
 
 ### Ubuntu apt sources
 
