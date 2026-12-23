@@ -47,11 +47,25 @@ fi
 # dotfiles container keeps read-only (docs/containers.md). This waits for it,
 # up to five minutes, through blink.cmp's own ensure_downloaded
 # (fuzzy/download in v1.10.2), which leaves a matcher already in place alone.
+#
+# The curl of a download outlives the nvim that started it, so it also waits,
+# before and after, for every such curl to end: two write the same file, and
+# an image build's step kills whatever still runs as it ends, which likely left
+# the broken matcher that some images' nvim downloaded again.
+blink_curls_done() {
+	local n=0
+	while pgrep -f 'curl .*blink\.cmp/target/' >/dev/null 2>&1 && [ "$n" -lt 300 ]; do
+		sleep 1
+		n=$((n + 1))
+	done
+}
 if command -v nvim &>/dev/null; then
+	blink_curls_done
 	blink_lua='local ok, download = pcall(require, "blink.cmp.fuzzy.download"); if not ok then return end; local done, err = false, nil; download.ensure_downloaded(function(e) err = e; done = true end); if not vim.wait(300000, function() return done end, 200) then err = "timed out" end; if err then io.stderr:write("blink.cmp: " .. tostring(err) .. "\n"); vim.cmd("cquit 1") end'
 	if nvim --headless -c "lua $blink_lua" -c 'qa!' </dev/null; then
 		echo "debug: blink.cmp's fuzzy matcher is in place" >&2
 	else
 		echo "warning: blink.cmp's fuzzy matcher couldn't be fetched; nvim fetches it as it starts" >&2
 	fi
+	blink_curls_done
 fi
