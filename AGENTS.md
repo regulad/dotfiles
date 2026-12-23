@@ -4,7 +4,7 @@ Operational conventions for any agent working in this repository. chezmoi's sour
 
 ## Hardware
 
-- x86-64 machines are expected to support x86-64-v3, as Parker decided and README.md says, so nothing checks the CPU.
+- x86-64 machines are expected to support x86-64-v3, as Parker decided and README.md says, so nothing checks the CPU. Intel Macs on a macOS older than Tahoe 26 are the exception: what they get can't assume v3.
 
 ## Worktrees
 

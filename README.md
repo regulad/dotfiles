@@ -27,7 +27,7 @@ Supported environments:
 - Fedora GNU/Linux >= 44
 - Windows 11 `cmd`
 
-An x86-64 machine is expected to support x86-64-v3 (AVX2 and the rest of that level), and nothing checks for it.
+An x86-64 machine is expected to support x86-64-v3 (AVX2 and the rest of that level), and nothing checks for it. An Intel Mac on a macOS older than Tahoe 26 is the exception.
 
 Brew will be installed on macOS and Linux if it is not already installed. This needs sudo: brew goes to its standard prefix, and the rootless install mode Homebrew itself does not support is not offered here.
 
