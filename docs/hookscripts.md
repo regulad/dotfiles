@@ -158,6 +158,10 @@ Flathub has none. `174-obs-flatpak-scripts` lets OBS reach the host's Avahi,
 which DistroAV finds NDI devices through. Hosts without Flatpak, and ARM64
 ones, get none of the five.
 
+Ubuntu has no native `obs-vkcapture`, so a game outside Flatpak can't be
+captured there. That is a known sore spot: neither Ubuntu nor Debian packages
+it, and Parker doesn't want our own builds mixed with upstream builds.
+
 Background Removal follows the current WinGet release. For a manual 1.x
 installation, [the upstream upgrade instructions](https://github.com/royshil/obs-backgroundremoval/releases/tag/2.1.0)
 list the old files to move out of the plugin directories before the first apply.
