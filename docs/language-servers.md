@@ -22,7 +22,7 @@ LTeX+ checks prose in markup only: Markdown, MDX, LaTeX, reStructuredText, Ascii
 | Claude Code | `dot_local/share/claude-plugins/ltex-plus/dot_lsp.json.tmpl` | A plugin in the local marketplace that dotfiles renders, `dotfiles`, which the plugin bootstrap adds; on Windows its command is Java itself, as Claude Code can't run `ltex-ls-plus.bat` |
 | Codex | none | No language servers |
 
-Every client but VS Code sends `ltex.externalFiles.managedByEditor` as `false` (`initialization-options.json`), so that the server reads the project's own dictionary, `.vscode/ltex.dictionary.en-US.txt`, through a `:` entry the settings add, against the workspace folder: the project's root. VS Code's LTeX+ reads that file by itself.
+Every client but VS Code sends `ltex.externalFiles.managedByEditor` as `false` (`initialization-options.json`), so that the server reads the project's own dictionary, `.vscode/ltex.dictionary.en-US.txt`, and the rules it turns off, `.vscode/ltex.disabledRules.en-US.txt`, through `:` entries the settings add, against the workspace folder: the project's root. VS Code's LTeX+ reads those files by itself.
 
 ### Settings
 

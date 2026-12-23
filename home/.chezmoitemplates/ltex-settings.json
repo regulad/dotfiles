@@ -13,14 +13,15 @@
   serverManaged is true for the clients whose server reads external setting
   files itself (initialization-options.json, managedByEditor false):
   ltex-cli-plus and the pre-commit hook, Neovim, coc and Claude Code. For them
-  each language's dictionary gains one entry, the project's own dictionary,
-  ".vscode/ltex.dictionary.<language>.txt", which the server resolves against
-  the workspace folder: the project's root. VS Code's LTeX+ reads that file by
-  itself and must not get the entry: in its user settings a relative path
-  resolves against the extension's global storage, and its "Add to
-  dictionary" writes to the first such entry.
+  each language's dictionary and disabled rules gain one entry each, the
+  project's own file, ".vscode/ltex.dictionary.<language>.txt" or
+  ".vscode/ltex.disabledRules.<language>.txt", which the server resolves
+  against the workspace folder: the project's root. VS Code's LTeX+ reads
+  those files by itself and must not get the entries: in its user settings a
+  relative path resolves against the extension's global storage, and its "Add
+  to dictionary" writes to the first such entry.
 */ -}}
-{{- $settings := omit .ltex "hiddenFalsePositives" "dictionary" -}}
+{{- $settings := omit .ltex "hiddenFalsePositives" "dictionary" "disabledRules" -}}
 {{- $dictionary := dict -}}
 {{- range $language, $words := .ltex.dictionary -}}
 {{-   if $.serverManaged -}}
@@ -29,6 +30,14 @@
 {{-   $_ := set $dictionary $language $words -}}
 {{- end -}}
 {{- $_ := set $settings "dictionary" $dictionary -}}
+{{- $disabled := dict -}}
+{{- range $language, $rules := .ltex.disabledRules -}}
+{{-   if $.serverManaged -}}
+{{-     $rules = append $rules (printf ":.vscode/ltex.disabledRules.%s.txt" $language) -}}
+{{-   end -}}
+{{-   $_ := set $disabled $language $rules -}}
+{{- end -}}
+{{- $_ := set $settings "disabledRules" $disabled -}}
 {{- $hidden := dict -}}
 {{- range .ltex.hiddenFalsePositives -}}
 {{-   $group := . -}}
