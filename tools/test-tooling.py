@@ -376,6 +376,10 @@ for installed in 33.0.3 33.0.10 34.0.0; do obs_version_ok || exit 1; done
             assert 'flatpak remote-add --system' in flatpak
             for ref in ('flathub:com.obsproject.Studio\n', 'flathub:com.obsproject.Studio.Plugin.OBSVkCapture\n', 'org.freedesktop.Platform.VulkanLayer.OBSVkCapture/x86_64/${runtime##*/}'):
                 assert ref in flatpak, ref
+            for plugin in ("AudioMonitor", "BackgroundRemoval", "CompositeBlur", "DistroAV"):
+                assert f"flathub:com.obsproject.Studio.Plugin.{plugin}\n" in flatpak, plugin
+            sandbox_setup = render(".chezmoiscripts/00-linux/run_after_174-obs-flatpak-scripts.sh.tmpl", data)
+            assert '--system-talk-name=org.freedesktop.Avahi "$app"' in sandbox_setup
             retired = render(".chezmoiscripts/00-linux/run_after_028-retired-packages.sh.tmpl", data, SYSTEM)
             assert 'retire io.mpv.Mpv mpv\n' in retired and 'retire com.obsproject.Studio obs-studio obs-plugins\n' in retired
             system_ignored = render(".chezmoiignore.tmpl", data, SYSTEM).splitlines()
@@ -416,7 +420,10 @@ for installed in 33.0.3 33.0.10 34.0.0; do obs_version_ok || exit 1; done
             for headless in (False, True):
                 fixture(data, "linux", arch, "26", headless=headless)
                 casks = render(".chezmoiscripts/00-linux/run_after_050-linux-casks.sh.tmpl", data)
-                assert ('"regulad/tap/ndi-runtime"' in casks) != headless
+                # A host that runs Flatpak has NDI's library in DistroAV's add-on.
+                ndi_cask = 'if ! runs_flatpak; then\n\tBREW_CASKS_LINUX+=("regulad/tap/ndi-runtime")\nfi\n'
+                assert (ndi_cask in casks) != headless
+                assert casks.count("regulad/tap/ndi-runtime") == int(not headless)
                 run([args.bash, "-n"], input=casks)
                 apt = render(".chezmoiscripts/00-linux/run_after_021-apt-packages.sh.tmpl", data, SYSTEM)
                 arm64_obs = '\t# Flathub has no ARM64 build of OBS.\n\tAPT_PACKAGES+=(obs-studio)\n'

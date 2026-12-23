@@ -21,8 +21,11 @@ plugins="$HOME/.local/share/obs-studio/plugins"
 config="$HOME/.var/app/$app/config/obs-studio"
 data="$HOME/.var/app/$app/data/obs-studio"
 mkdir -p "$scripts" "$plugins" "$config" "$data"
+# Avahi: DistroAV (027's add-on) finds NDI devices, and announces its own,
+# through the host's, which OBS's Flatpak isn't granted (the add-on's README).
 flatpak override --user --filesystem="$scripts:ro" --filesystem="$plugins:ro" \
-	--filesystem="$HOME/.config/obs-studio/scripts:ro" "$app"
+	--filesystem="$HOME/.config/obs-studio/scripts:ro" \
+	--system-talk-name=org.freedesktop.Avahi "$app"
 
 # A host whose OBS came from a package before the Flatpak has its profiles,
 # scene collections and settings in ~/.config/obs-studio: they are copied into

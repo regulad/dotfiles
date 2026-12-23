@@ -148,13 +148,22 @@ project's package, which installs into `/Library`, and links the plugin into
 from the user's Library, not the system's, so a second user of the Mac gets the
 link only from their own apply. Ventura's pinned brew can't load the casks.
 
+### Linux OBS plugins
+
+On headful x86_64 Linux hosts with Flatpak, `00-linux/027-flatpak-packages`
+installs Audio Monitor, Background Removal, Composite Blur and DistroAV beside
+OBS, each as Flathub's add-on to it. `174-obs-flatpak-scripts` lets OBS reach
+the host's Avahi, which DistroAV finds NDI devices through. Hosts without
+Flatpak, and ARM64 ones, get none of the four yet, and ChronoTV has no add-on.
+
 Background Removal follows the current WinGet release. For a manual 1.x
 installation, [the upstream upgrade instructions](https://github.com/royshil/obs-backgroundremoval/releases/tag/2.1.0)
 list the old files to move out of the plugin directories before the first apply.
 
 ### NDI runtime
 
-Headful hosts install the proprietary NDI 6 runtime separately from OBS.
+Headful hosts install the proprietary NDI 6 runtime separately from OBS, except
+on Linux with Flatpak.
 [DistroAV 6.2.2](https://github.com/DistroAV/DistroAV/tree/6.2.2) needs
 NDI 6.3 or newer. Installing the runtime leaves OBS plugins unchanged.
 
@@ -165,13 +174,14 @@ NDI 6.3 or newer. Installing the runtime leaves OBS plugins unchanged.
 * On macOS 13 or newer, `040-macos-casks` checks the library and the
   `com.newtek.libndi` receipt before using Homebrew's `libndi` cask.
   The current universal library requires macOS 13 on both architectures.
-* On Linux, including WSL and headful containers, `050-linux-casks` installs
-  `regulad/tap/ndi-runtime` for x86-64 or ARM64. It extracts the runtime
-  and its license files from the Linux SDK. After the next login,
-  `.commonprofile` and `environment.d/60-ndi.conf` point native clients at
-  `$HOMEBREW_PREFIX/lib/ndi-runtime` through `NDI_RUNTIME_DIR_V6`.
+* On Linux where Flatpak can't run (WSL, and containers not set up for it),
+  `050-linux-casks` installs `regulad/tap/ndi-runtime` for x86-64 or ARM64. It
+  extracts the runtime and its license files from the Linux SDK. After the next
+  login, `.commonprofile` and `environment.d/60-ndi.conf` point native clients
+  at `$HOMEBREW_PREFIX/lib/ndi-runtime` through `NDI_RUNTIME_DIR_V6`. A host
+  with Flatpak goes without it, as Parker decided:
   [Flathub's DistroAV extension](https://github.com/flathub/com.obsproject.Studio.Plugin.DistroAV)
-  supplies the library inside its sandbox.
+  downloads the library into its sandbox.
 
 ### Fedora packages
 

@@ -25,6 +25,13 @@ FLATPAK_PACKAGES=(
 	flathub:com.obsproject.Studio
 	# Its Vulkan capture plugin, as Fedora's OBS has it (below).
 	flathub:com.obsproject.Studio.Plugin.OBSVkCapture
+	# The plugins, as 00-nt/100-winget takes them on Windows; ChronoTV has no
+	# add-on. DistroAV's downloads NDI's library itself, and the user's
+	# 174-obs-flatpak-scripts lets OBS reach Avahi for it.
+	flathub:com.obsproject.Studio.Plugin.AudioMonitor
+	flathub:com.obsproject.Studio.Plugin.BackgroundRemoval
+	flathub:com.obsproject.Studio.Plugin.CompositeBlur
+	flathub:com.obsproject.Studio.Plugin.DistroAV
 {{- end }}
 	# Bitwarden desktop, for its SSH agent: .commonprofile points SSH_AUTH_SOCK
 	# at the socket it makes under ~/.var/app/com.bitwarden.desktop once the
