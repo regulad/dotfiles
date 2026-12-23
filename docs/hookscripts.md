@@ -155,12 +155,36 @@ installs Audio Monitor, Background Removal, Composite Blur and DistroAV beside
 OBS, each as Flathub's add-on to it, and ChronoTV's add-on from
 [`regulad/flatpak-regulad`](https://github.com/regulad/flatpak-regulad), as
 Flathub has none. `174-obs-flatpak-scripts` lets OBS reach the host's Avahi,
-which DistroAV finds NDI devices through. Hosts without Flatpak, and ARM64
-ones, get none of the five.
+which DistroAV finds NDI devices through.
+
+Where Flatpak can't run, on x86-64 Ubuntu with the OBS project's OBS from its
+PPA, `00-linux/050-linux-casks` installs ChronoTV from `regulad/tap`, into
+`~/.local/share/obs-studio/plugins`. Audio Monitor, DistroAV and Background
+Removal are left out there, as Parker decided, since their upstream packages
+don't fit:
+
+- **Audio Monitor** needs `libqt6gui6t64`, which Ubuntu 26.04 doesn't have.
+- **DistroAV** needs it too, and Ubuntu's own `distroav` doesn't install beside
+  the PPA's OBS.
+- **Background Removal** depends on Ubuntu's `libobs`, so installing it removes
+  the PPA's OBS.
+
+Fedora and ARM64 get none of the five without Flatpak: Composite Blur has no
+build for them, and ChronoTV needs OBS 33.
 
 Ubuntu has no native `obs-vkcapture`, so a game outside Flatpak can't be
 captured there. That is a known sore spot: neither Ubuntu nor Debian packages
-it, and Parker doesn't want our own builds mixed with upstream builds.
+it, and Parker doesn't want our own builds mixed with upstream builds. Fedora
+does package the capture tools, `obs-studio-plugin-vkcapture-hook-libs`, which
+every Fedora desktop gets, Bluefin included.
+
+OBS's virtual camera takes the `v4l2loopback` kernel module, on a machine of
+its own: a container takes its host's ([containers.md](containers.md#cameras-and-the-virtual-camera)),
+and WSL has none. Ubuntu's generic kernel ships it, and
+`00-linux/029-v4l2loopback` loads it at boot, building it with DKMS only where a
+kernel lacks it. Fedora takes RPM Fusion's `kmod-v4l2loopback`, whose package
+loads it; with Secure Boot it loads once the `akmods` key is enrolled. Bluefin's
+image carries it. Windows and macOS have OBS's virtual camera built in.
 
 Background Removal follows the current WinGet release. For a manual 1.x
 installation, [the upstream upgrade instructions](https://github.com/royshil/obs-backgroundremoval/releases/tag/2.1.0)

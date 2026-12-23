@@ -48,6 +48,7 @@ Docker Desktop goes from both platforms, and podman from macOS, each once and wi
 - **SSH** is on port 22, with public keys only, from the `~/.ssh/authorized_keys` the user apply deploys, and only for the image's user (`regulad.linux`).
 - **The user's services** are enabled in the image as on any Linux host, with no container gate: the sockets of tmux, Podman and `gpg-agent`, the manager's own `systemd-tmpfiles-setup.service`, which Fedora enables by preset and Ubuntu doesn't, and Syncthing (`150-user-services`), and LanguageTool (`030-brew-extras`). No systemd `--user` manager runs during the build, so they are enabled offline, and start with the manager, which `systemd-logind` starts at the first SSH login.
 - **SSH's `known_hosts`** is `~/.local/state/ssh/known_hosts` (`dot_ssh/config.tmpl`, which the image gets though it has no credentials), as `~/.ssh` is read-only in a read-only container ([below](#writes-at-run-time)).
+- **Cameras and OBS's virtual camera** are the host's, which provides them [below](#cameras-and-the-virtual-camera).
 - **Read-only,** as aboriginal runs it: `--read-only`, with the mounts [below](#writes-at-run-time).
 - **A boot test** (`.github/workflows/boot-test.yml`) boots each image `docker-publish.yml` builds, after its build, on both architectures: twice as is, then read-only. It checks systemd, `sshd` and an SSH login, the user's manager and every service enabled for the user, `known_hosts`, and the host keys and machine ID of each container, and audits what a container writes ([below](#writes-at-run-time)). The checks are `tools/boot-test.sh`, which runs anywhere with Podman: `sudo bash tools/boot-test.sh <image> regulad.linux`. Run by hand, `boot-test.yml` boots an image already published, with the test of the branch it runs on.
 - **The WSL tarballs** are made from the same image, without its `sshd` and without the entries only an image gets (`wsl-package.yml`).
@@ -102,6 +103,19 @@ An AppArmor host takes more. Under rootful Podman 5.7.0 with runc 1.4.0 on abori
 With all that, `/proc/sys/kernel/core_pattern` and `/proc/sysrq-trigger` still can't be written from inside, nor `/proc/kcore` read.
 
 Not tested: rootless Podman on an AppArmor host, SELinux's container policy, Docker itself, host bind mounts under a user namespace, a whole apply in a desktop container and Vencord's injection in one.
+
+### Cameras and the virtual camera
+
+A container's video devices are its host's, and so is the kernel module behind OBS's virtual camera: the images install no `v4l2loopback`. A host that runs them with cameras or OBS provides both, whether dotfiles sets the host up or not:
+
+- **`v4l2loopback`,** installed and loaded on the host with `exclusive_caps=1 card_label="OBS Virtual Camera"`. A machine that dotfiles sets up has it: Ubuntu's generic kernel ships it, Fedora takes RPM Fusion's `kmod-v4l2loopback`, and Bluefin's image carries it. Any other host installs it as its own distribution packages it ([OBS's install instructions](https://github.com/obsproject/obs-studio/wiki/install-instructions#prerequisites-for-all-versions)). OBS in a container can't load it.
+- **The V4L2 devices,** each passed with `--device /dev/video<N>`: the loopback, and every camera the container uses. `grep . /sys/class/video4linux/video*/name` names them.
+- **Access to them.** A device keeps the host's numeric group. The image's user is in the container's `video` group, 44 on the Ubuntu images and 39 on the Fedora ones, so it opens the devices of a host of its own family; on another host, it needs that host's `video` number too. A rootless engine gives the image's user none of the host's groups, so these devices take a rootful one.
+
+```sh
+podman run -d --name dotfiles -p 2222:22 -v dotfiles-var-lib:/var/lib \
+  --device /dev/video0 ghcr.io/regulad/dotfiles:latest-ubuntu
+```
 
 ### Writes at run time
 

@@ -20,6 +20,18 @@ BREW_CASKS_LINUX=(
 if ! runs_flatpak; then
 	BREW_CASKS_LINUX+=("regulad/tap/ndi-runtime")
 fi
+{{- $obsPpaSuites := list }}
+{{- range (index .aptSources "obs-studio").channels }}
+{{-   $obsPpaSuites = append $obsPpaSuites .suite }}
+{{- end }}
+{{- if and (eq .chezmoi.os "linux") (eq .chezmoi.osRelease.id "ubuntu") (eq .chezmoi.arch "amd64") (has .chezmoi.osRelease.versionCodename $obsPpaSuites) }}
+# ChronoTV where Flatpak can't run and apt's OBS is the OBS project's, from its
+# PPA (.chezmoidata/apt-sources.toml, x86-64 alone), as it is built for OBS 33.
+# docs/hookscripts.md, "Linux OBS plugins", says which plugins those hosts get.
+if ! runs_flatpak; then
+	BREW_CASKS_LINUX+=("regulad/tap/obs-chronotv")
+fi
+{{- end }}
 {{- end }}
 
 if [ "$HAS_BREW" = "true" ]; then

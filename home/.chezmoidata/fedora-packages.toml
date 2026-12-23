@@ -163,6 +163,16 @@ packages = [
     { name = "obs-studio-plugin-vkcapture", gui = true, arch = ["amd64"], noFlatpak = true, brew = "" },
     { name = "obs-studio-plugin-x264", gui = true, arch = ["amd64"], noFlatpak = true, brew = "" },
     { name = "mesa-va-drivers-freeworld", gui = true, arch = ["amd64"], noFlatpak = true, brew = "" },
+    # The capture tools that hook a game running outside Flatpak, which upstream
+    # says it needs even where OBS is Flathub's. Weak dependencies bring Mesa's
+    # Vulkan drivers, not dnf's OBS (checked on 44 and 45, 2026-12-23). Where OBS
+    # is dnf's, the plugin's own weak dependency brings them.
+    { name = "obs-studio-plugin-vkcapture-hook-libs", gui = true, arch = ["amd64"], layer = true },
+    # v4l2loopback, the kernel module behind OBS's virtual camera, as OBS's wiki
+    # installs it, from RPM Fusion: its package loads it at boot, with the
+    # options OBS uses. Bluefin's image carries it. akmods builds it for the
+    # running kernel; with Secure Boot it loads once akmods' key is enrolled.
+    { name = "kmod-v4l2loopback", gui = true, native = true, brew = "" },
     # Bitwarden desktop, for its SSH agent: upstream's RPM, from regulad/jobs'
     # mirror of its releases (the source below), which is x86_64 alone. Not in
     # WSL, whose Windows host runs Bitwarden.

@@ -420,6 +420,10 @@ for installed in 33.0.3 33.0.10 34.0.0; do obs_version_ok || exit 1; done
                 for name in ("mpv", "obs-studio", "obs-studio-plugin-vlc-video", "obs-studio-plugin-webkitgtk", "obs-studio-plugin-vkcapture", "obs-studio-plugin-x264", "mesa-va-drivers-freeworld"):
                     assert (name in taken) == (not headless and no_flatpak), (name, wsl, contained, sandbox)
                 assert ("bitwarden" in taken) == (not headless and no_flatpak and not wsl), (wsl, contained, sandbox)
+                # The capture tools on every desktop, and the virtual camera's
+                # module on a machine of its own.
+                assert ("obs-studio-plugin-vkcapture-hook-libs" in taken) != headless, (wsl, contained, sandbox)
+                assert ("kmod-v4l2loopback" in taken) == (not headless and not wsl and not contained), (wsl, contained)
             scoop = render(".chezmoiscripts/00-nt/run_once_after_200-scoop-install.cmd.tmpl", data)
             for gui in ('tinyxnb ^', 'mongodb-compass ^', 'mpv ^', 'ffdec ^', 'autohotkey ^', 'icaros-np', 'portable_config'):
                 assert (gui in scoop) != headless, gui
@@ -430,8 +434,17 @@ for installed in 33.0.3 33.0.10 34.0.0; do obs_version_ok || exit 1; done
         # Check package selection without installing anything.
         for arch in ("amd64", "arm64"):
             for headless in (False, True):
+                # OBS's plugins come from the tap only beside the PPA's OBS.
+                fixture(data, "linux", arch, "26", headless=headless, distro="fedora")
+                assert "obs-chronotv" not in render(".chezmoiscripts/00-linux/run_after_050-linux-casks.sh.tmpl", data)
                 fixture(data, "linux", arch, "26", headless=headless)
                 casks = render(".chezmoiscripts/00-linux/run_after_050-linux-casks.sh.tmpl", data)
+                obs_casks = 'if ! runs_flatpak; then\n\tBREW_CASKS_LINUX+=("regulad/tap/obs-chronotv")\nfi\n'
+                assert (obs_casks in casks) == (arch == "amd64" and not headless)
+                camera = render(".chezmoiscripts/00-linux/run_after_029-v4l2loopback.sh.tmpl", data, SYSTEM)
+                assert ("modprobe v4l2loopback" in camera) != headless
+                if camera.strip():
+                    run([args.bash, "-n"], input=camera)
                 # A host that runs Flatpak has NDI's library in DistroAV's add-on.
                 ndi_cask = 'if ! runs_flatpak; then\n\tBREW_CASKS_LINUX+=("regulad/tap/ndi-runtime")\nfi\n'
                 assert (ndi_cask in casks) != headless

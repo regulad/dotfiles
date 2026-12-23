@@ -1,0 +1,35 @@
+{{- if and (eq .chezmoi.osRelease.id "ubuntu") (not .useHeadless) -}}
+{{ template "posix-preamble-system.sh" . }}
+# v4l2loopback, the kernel module behind OBS's virtual camera, on a machine of
+# its own: a container takes the host's (docs/containers.md, "Cameras and the
+# virtual camera"), and WSL's kernel has none. Ubuntu's generic kernels ship it
+# (linux-main-modules-v4l2loopback), so DKMS builds it only for a kernel that
+# doesn't. Fedora's is fedora-packages.toml's, whose package loads it itself.
+if [ "$IS_WSL" -eq 1 ] || [ "$CONTAINERIZED" -eq 1 ]; then
+	echo "notice: no v4l2loopback in WSL or a container" >&2
+	exit 0
+fi
+
+if ! modinfo v4l2loopback &>/dev/null; then
+	echo "debug: installing v4l2loopback-dkms, as this kernel has no v4l2loopback" >&2
+	apt-get install -y v4l2loopback-dkms
+fi
+
+# The options OBS's wiki gives, with which OBS's virtual camera loads the module
+# (https://github.com/obsproject/obs-studio/wiki/install-instructions). A Flatpak
+# OBS can't load it, so it is loaded at boot.
+for entry in \
+	'/etc/modprobe.d/v4l2loopback.conf=options v4l2loopback exclusive_caps=1 card_label="OBS Virtual Camera"' \
+	'/etc/modules-load.d/v4l2loopback.conf=v4l2loopback'; do
+	conf="${entry%%=*}"
+	wanted="# Written by chezmoi (00-linux/029-v4l2loopback).
+${entry#*=}"
+	if [ "$(cat "$conf" 2>/dev/null)" != "$wanted" ]; then
+		printf '%s\n' "$wanted" >"$conf"
+		echo "notice: wrote $conf" >&2
+	fi
+done
+if ! modprobe v4l2loopback; then
+	echo "warning: couldn't load v4l2loopback (with Secure Boot, a DKMS build loads once its key is enrolled)" >&2
+fi
+{{- end }}
