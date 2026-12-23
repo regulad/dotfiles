@@ -70,6 +70,15 @@ Operational conventions for any agent working in this repository. chezmoi's sour
 - Each language server is configured in four places: the LLM harnesses (Claude Code and Codex), Vim through coc.nvim, Neovim, and VS Code.
 - `docs/language-servers.md` says what each server is set up with, and where its settings come from.
 
+## Terminals in hookscripts
+
+- A program that behaves differently when it has a terminal runs in a hookscript cut off from it, as Parker decided: a local apply and `wsl-update`'s have one, and CI's have none, so CI never runs the other path.
+- On Linux and macOS it runs under `without_tty` (`.chezmoitemplates/without-tty.sh`), as `</dev/null` alone leaves `/dev/tty` open to it and its children. On Windows it gets no console on stdin: `<nul` in a batch script, `$null |` in PowerShell. A C program's `isatty` takes `nul` for a terminal, though pnpm doesn't, so such a program reads from `type nul |` instead.
+
+These programs are known to change their behavior in ways that aren't obvious. The list isn't exhaustive: add to it as more is seen.
+
+- **pnpm:** a global install or update asks to approve builds and agent skills, `dangerouslyAllowAllBuilds` or not (12.30.1).
+
 ## POSIX hookscripts
 
 - A new `.chezmoiscripts/00-{macos,linux}` script opens with `{{ template "posix-preamble-brew.sh" . }}` if its job needs brew (or `$HOMEBREW_PREFIX`), else `{{ template "posix-preamble.sh" . }}`. Never hardcode `/opt/homebrew`: hookscripts use `$HOMEBREW_PREFIX`, static config templates use `{{ .homebrewPrefix }}`. Use `brew_trust` rather than `brew trust`. See `docs/hookscripts.md` and `docs/homebrew-older-macos.md`. Longer documentation goes in `docs/` (chezmoi-ignored), linked from README.md; keep README.md to the overview and install steps.

@@ -132,7 +132,12 @@ pnpm() {
     esac
     return 0
 }
-python3() { "$TEST_PYTHON" "$@"; }
+python3() {
+    # without_tty (without-tty.sh) runs its command through python3, to give up
+    # the terminal: run it here, so the mocks above see it.
+    if [ "$1" = -c ] && [ "$2" = "${without_tty_py:-}" ]; then shift 2; "$@"; return; fi
+    "$TEST_PYTHON" "$@"
+}
 node() { record node "$@"; }
 '''
 

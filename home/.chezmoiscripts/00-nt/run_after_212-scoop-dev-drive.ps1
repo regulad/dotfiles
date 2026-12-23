@@ -271,10 +271,10 @@ if (Test-Path -LiteralPath $Pnpm) {
             @{ Key = 'globalDir'; Item = 'pnpm\global' })) {
         if (-not $Done.ContainsKey($Setting.Item)) { continue }
         $Wanted = $Done[$Setting.Item]
-        $Current = "$(& $Pnpm config get $Setting.Key 2>$null)".Trim()
+        $Current = "$($null | & $Pnpm config get $Setting.Key 2>$null)".Trim()
         if (Test-SamePath $Current $Wanted) { continue }
-        & $Pnpm config set $Setting.Key $Wanted
-        $Now = "$(& $Pnpm config get $Setting.Key 2>$null)".Trim()
+        $null | & $Pnpm config set $Setting.Key $Wanted
+        $Now = "$($null | & $Pnpm config get $Setting.Key 2>$null)".Trim()
         if (Test-SamePath $Now $Wanted) {
             Write-Host "notice: pnpm $($Setting.Key) = $Wanted (was $Current)"
         }

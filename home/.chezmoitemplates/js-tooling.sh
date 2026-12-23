@@ -5,6 +5,13 @@
 {{- end }}
 brew install -q pnpm
 
+# Every pnpm command here runs cut off from the terminal: a global install or
+# update asks to approve builds and agent skills when stdin is one,
+# dangerouslyAllowAllBuilds or not (pnpm 12.30.1,
+# crates/cli/src/confirm_prompt.rs), and a dependency's script can open
+# /dev/tty.
+{{ template "without-tty.sh" . }}
+
 # pnpm 11 moved its global binaries into PNPM_HOME/bin. Older pinned pnpm
 # releases require PNPM_HOME itself on PATH before any global command works.
 {{- if eq .chezmoi.os "darwin" }}
@@ -12,7 +19,7 @@ export PNPM_HOME="${PNPM_HOME:-$HOME/Library/pnpm}"
 {{- else }}
 export PNPM_HOME="${PNPM_HOME:-$HOME/.local/share/pnpm}"
 {{- end }}
-PNPM_MAJOR="$(pnpm --version | cut -d. -f1)"
+PNPM_MAJOR="$(without_tty pnpm --version | cut -d. -f1)"
 if [ "$PNPM_MAJOR" -ge 11 ]; then
 	PNPM_BIN="$PNPM_HOME/bin"
 else
@@ -41,6 +48,19 @@ fi
 export pnpm_config_enable_global_virtual_store=false
 export PUPPETEER_CACHE_DIR="$HOME/.local/share/puppeteer"
 {{- end }}
+
+# No agent skills from global packages: pnpm 12.30 would link them into
+# ~/.agent/skills, ~/.claude/skills and others once approved, beside the copy
+# Playwright's own installer makes below. An empty skills.dirs turns that off.
+# The links it made before go too: pnpm stops every global install at one it no
+# longer records, as after the global packages moved
+# (ERR_PNPM_AGENT_SKILL_PATH_OCCUPIED).
+export pnpm_config_skills_dirs='[]'
+for skill_link in "$HOME"/{.agent,.agents,.claude,.cursor,.gemini,.github}/skills/*; do
+	case "$(readlink "$skill_link" 2>/dev/null)" in
+		*pnpm/*/node_modules/*) rm "$skill_link" ;;
+	esac
+done
 
 # The packages are .chezmoidata/pnpm-tools.toml, shared with
 # 00-nt/570-pnpm-tooling: brew's formula or cask where this era has one,
@@ -100,7 +120,7 @@ fi
 
 # Global removals can also run lifecycle scripts for retained dependencies.
 # Configure builds and go-ios' npm-style prefix before any pnpm transaction.
-PNPM_GLOBAL_DIR="$(pnpm root -g)"
+PNPM_GLOBAL_DIR="$(without_tty pnpm root -g)"
 
 {{- if eq .chezmoi.os "linux" }}
 # Global packages installed from another store, $PNPM_HOME/store before it
@@ -112,39 +132,42 @@ PNPM_GLOBAL_DIR="$(pnpm root -g)"
 if [ -d "$PNPM_HOME/global" ] \
 	&& grep -rhs --include=.modules.yaml '"\{0,1\}storeDir"\{0,1\}:' "$PNPM_HOME/global" \
 		| grep -vqF "$pnpm_config_store_dir"; then
-	pnpm_moved="$(python3 -c 'import json,sys; print("\n".join(sorted({name + "@" + dep.get("version", "latest") for project in json.loads(sys.argv[1]) for name, dep in project.get("dependencies", {}).items()})))' "$(pnpm list -g --depth 0 --json 2>/dev/null || echo '[]')")"
+	pnpm_moved="$(python3 -c 'import json,sys; print("\n".join(sorted({name + "@" + dep.get("version", "latest") for project in json.loads(sys.argv[1]) for name, dep in project.get("dependencies", {}).items()})))' "$(without_tty pnpm list -g --depth 0 --json 2>/dev/null || echo '[]')")"
 	echo "notice: installing the global pnpm packages again from the store in $pnpm_config_store_dir: $(printf '%s\n' "$pnpm_moved" | tr '\n' ' ')" >&2
 	rm -rf "$PNPM_HOME/global"
-	PNPM_GLOBAL_DIR="$(pnpm root -g)"
+	PNPM_GLOBAL_DIR="$(without_tty pnpm root -g)"
 	mkdir -p "$PNPM_GLOBAL_DIR"
 	if [ "$PNPM_MAJOR" -ge 10 ]; then
-		pnpm -C "$PNPM_GLOBAL_DIR" config set --location project dangerouslyAllowAllBuilds true
+		without_tty pnpm -C "$PNPM_GLOBAL_DIR" config set --location project dangerouslyAllowAllBuilds true
 	fi
 	if [ -n "$pnpm_moved" ]; then
 		# shellcheck disable=SC2086 # one package per word
-		pnpm i -g $pnpm_moved
+		without_tty pnpm i -g $pnpm_moved
 	fi
-	if [ -d "$PNPM_HOME/store" ] && [ "$PNPM_HOME/store" != "$pnpm_config_store_dir" ]; then
-		rm -rf "$PNPM_HOME/store"
-		echo "notice: removed pnpm's old store, $PNPM_HOME/store" >&2
-	fi
+fi
+# The old store goes once no global package records it: after the move above,
+# or on the next run where the move failed partway.
+if [ -d "$PNPM_HOME/store" ] && [ "$PNPM_HOME/store" != "$pnpm_config_store_dir" ] \
+	&& ! grep -rqsF --include=.modules.yaml "$PNPM_HOME/store" "$PNPM_HOME/global"; then
+	rm -rf "$PNPM_HOME/store"
+	echo "notice: removed pnpm's old store, $PNPM_HOME/store" >&2
 fi
 {{- end }}
 mkdir -p "$PNPM_GLOBAL_DIR"
 # Before pnpm 10 dependency builds were allowed by default, and older config
 # commands do not all support --location project.
 if [ "$PNPM_MAJOR" -ge 10 ]; then
-	pnpm -C "$PNPM_GLOBAL_DIR" config set --location project dangerouslyAllowAllBuilds true
+	without_tty pnpm -C "$PNPM_GLOBAL_DIR" config set --location project dangerouslyAllowAllBuilds true
 fi
-export npm_config_prefix="$(dirname "$(pnpm bin -g)")"
+export npm_config_prefix="$(dirname "$(without_tty pnpm bin -g)")"
 
 # Only remove pnpm copies after their Homebrew replacements succeeded.
 # Parse the dependency keys, not the presentation of `pnpm list`'s text tree.
-pnpm_installed_json="$(pnpm list -g --depth 0 --json)"
+pnpm_installed_json="$(without_tty pnpm list -g --depth 0 --json)"
 pnpm_installed="$(python3 -c 'import json,sys; print("\n".join(sorted({name for project in json.loads(sys.argv[1]) for name in project.get("dependencies", {})})))' "$pnpm_installed_json")"
 for package in "${BREW_PNPM_REPLACEMENTS[@]}"; do
 	if printf '%s\n' "$pnpm_installed" | grep -Fxq "$package"; then
-		pnpm remove -g "$package"
+		without_tty pnpm remove -g "$package"
 	fi
 done
 
@@ -159,13 +182,13 @@ if [ -n "${DOTFILES_IMAGE_BUILD:-}" ]; then
 		fi
 	done
 	if [ "${#pnpm_missing[@]}" -gt 0 ]; then
-		pnpm i -g "${pnpm_missing[@]}"
+		without_tty pnpm i -g "${pnpm_missing[@]}"
 	else
 		echo "debug: every pnpm package is installed already" >&2
 	fi
 else
-	pnpm i -g "${PNPM_CLI_PACKAGES[@]}"
-	pnpm update --global
+	without_tty pnpm i -g "${PNPM_CLI_PACKAGES[@]}"
+	without_tty pnpm update --global
 fi
 
 # Playwright's CLI keeps its skill in the package. `install --skills -g` copies

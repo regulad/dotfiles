@@ -7,6 +7,12 @@ REM Here every one comes from pnpm.
 
 call refreshenv >nul 2>&1
 
+REM Every pnpm command here reads stdin from nul, as js-tooling.sh's do: pnpm
+REM asks to approve builds and agent skills only where stdin is a terminal. And
+REM no agent skills from global packages, which pnpm 12.30 would link beside the
+REM copy Playwright's own installer makes below.
+set "pnpm_config_skills_dirs=[]"
+
 where pnpm >nul 2>&1
 if errorlevel 1 (
     echo error: pnpm not resolvable on PATH 1>&2
@@ -18,14 +24,14 @@ REM pnpm.exe. scoop's package puts it on PATH via env_add_path, but that hasn't
 REM propagated into this session on a first apply (and pnpm may not have come
 REM from scoop at all), so resolve and wire it up here instead of assuming.
 set "PNPM_BIN="
-for /f "delims=" %%i in ('pnpm bin -g') do set "PNPM_BIN=%%i"
+for /f "delims=" %%i in ('pnpm bin -g ^<nul') do set "PNPM_BIN=%%i"
 if not defined PNPM_BIN (
     echo error: could not resolve pnpm global bin directory 1>&2
     exit /b 1
 )
 
 set "PNPM_GLOBAL_DIR="
-for /f "delims=" %%i in ('pnpm root -g') do set "PNPM_GLOBAL_DIR=%%i"
+for /f "delims=" %%i in ('pnpm root -g ^<nul') do set "PNPM_GLOBAL_DIR=%%i"
 
 echo ;%PATH%; | find /I ";%PNPM_BIN%;" >nul
 if errorlevel 1 set "PATH=%PNPM_BIN%;%PATH%"
@@ -48,7 +54,7 @@ REM apply. Opt out, but scoped to the global install directory (pnpm reads its
 REM settings from there) so ordinary projects keep the safe default.
 if defined PNPM_GLOBAL_DIR (
     if not exist "!PNPM_GLOBAL_DIR!" mkdir "!PNPM_GLOBAL_DIR!"
-    call pnpm -C "!PNPM_GLOBAL_DIR!" config set --location project dangerouslyAllowAllBuilds true
+    call pnpm -C "!PNPM_GLOBAL_DIR!" config set --location project dangerouslyAllowAllBuilds true <nul
 )
 
 REM go-ios' postinstall places its binary the way npm would, reading
@@ -105,13 +111,13 @@ set "pnpm_packages=!pnpm_packages! {{ .pnpm }}@{{ get . "version" | default "lat
 REM deliberately not --silent: it suppresses fatal errors too, which is how the
 REM failing go-ios postinstall went unnoticed.
 echo debug: installing pnpm global tooling
-call pnpm i -g %pnpm_packages%
+call pnpm i -g %pnpm_packages% <nul
 if errorlevel 1 (
     echo error: pnpm global install failed 1>&2
     exit /b 1
 )
 
-call pnpm update --global
+call pnpm update --global <nul
 if errorlevel 1 (
     echo error: pnpm global update failed 1>&2
     exit /b 1

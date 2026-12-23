@@ -1,4 +1,5 @@
 {{ template "posix-preamble.sh" . }}
+{{ template "without-tty.sh" . }}
 POPULATE_CREDENTIALS={{ if .populateCredentials }}1{{ else }}0{{ end }}
 
 # The clone lives with the other repositories, in ~/repositories/Vencord.
@@ -106,15 +107,15 @@ fi
 
 if [[ "$SKIPPED" -eq 0 ]]; then
     # pnpm i purges node_modules when a different pnpm or lockfile laid it
-    # down, as the step from Vencord 1.14 to 1.15 does. Without a TTY it
-    # refuses unless told it may, and with one it stops to ask.
-    (cd "$VENCORD_DIR" && pnpm i --config.confirmModulesPurge=false && pnpm build)
+    # down, as the step from Vencord 1.14 to 1.15 does. Without a TTY, as here,
+    # it refuses unless told it may.
+    (cd "$VENCORD_DIR" && without_tty pnpm i --config.confirmModulesPurge=false && without_tty pnpm build)
 fi
 
 # Into Discord stable, not Vesktop, which cannot receive rich presence: the
 # discord cask on macOS, the --user Flatpak from 00-linux/090-flatpak-user-packages
 # on Linux. ~/.local/bin/vencord-discord holds the how. A checkout left alone
 # above still gets injected: whatever it last built is what Discord loads.
-if ! "$HOME/.local/bin/vencord-discord" inject; then
+if ! without_tty "$HOME/.local/bin/vencord-discord" inject; then
     echo "warning: Vencord is not injected into Discord; see above" >&2
 fi

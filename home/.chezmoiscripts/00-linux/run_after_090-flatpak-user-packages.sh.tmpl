@@ -1,5 +1,6 @@
 {{ template "posix-preamble.sh" . }}
 {{ template "has-flatpak.sh" . }}
+{{ template "without-tty.sh" . }}
 
 # The user's Flatpak apps, on every desktop with Flatpak (has_flatpak,
 # has-flatpak.sh); the system installation's are the system instance's
@@ -38,7 +39,7 @@ fi
 # An install or update above is a new deployment, without the stub. Updates
 # from anywhere else (GNOME Software, Bluefin's background ones) wake
 # vencord-discord-inject.path instead.
-if ! "$HOME/.local/bin/vencord-discord" inject; then
+if ! without_tty "$HOME/.local/bin/vencord-discord" inject; then
 	echo "warning: Vencord is not injected into Discord; see above" >&2
 fi
 # A container may run no user manager, which --now needs.

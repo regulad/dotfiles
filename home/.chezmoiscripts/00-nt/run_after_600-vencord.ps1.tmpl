@@ -150,14 +150,14 @@ if (($ExcludeText -split "`r?`n") -notcontains "/.skills/$SkillName") {
 
 if (-not $Skipped) {
     # pnpm i purges node_modules when a different pnpm or lockfile laid it
-    # down, as the step from Vencord 1.14 to 1.15 does. Without a TTY it
-    # refuses unless told it may, and with one it stops to ask.
-    & pnpm -C $VencordDir i --config.confirmModulesPurge=false
+    # down, as the step from Vencord 1.14 to 1.15 does. Without a TTY, as here
+    # ($null on stdin), it refuses unless told it may.
+    $null | & pnpm -C $VencordDir i --config.confirmModulesPurge=false
     if ($LASTEXITCODE -ne 0) {
         Write-Host "error: pnpm i failed in $VencordDir"
         exit 1
     }
-    & pnpm -C $VencordDir build
+    $null | & pnpm -C $VencordDir build
     if ($LASTEXITCODE -ne 0) {
         Write-Host "error: pnpm build failed in $VencordDir"
         exit 1

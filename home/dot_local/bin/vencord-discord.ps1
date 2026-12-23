@@ -80,7 +80,7 @@ function Invoke-Inject {
     # runInstaller.mjs exits 0 even when the installer fails, so the result
     # is checked rather than the exit code. Out-Host keeps its output out of
     # this function's return value.
-    & pnpm -C $VencordDir inject --branch stable | Out-Host
+    $null | & pnpm -C $VencordDir inject --branch stable | Out-Host
     if (Test-Injected $Resources) {
         Write-Host "notice: injected Vencord into Discord $Version"
         return 0
