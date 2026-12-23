@@ -1,0 +1,6 @@
+{{- if eq .chezmoi.os "linux" -}}
+# Ubuntu's and Debian's /etc/zsh/zshrc runs compinit before ~/.zshrc does,
+# dumping to ~/.zcompdump, unless this is set. .commonrc runs its own, into
+# ~/.cache: $HOME is read-only in a dotfiles container (docs/containers.md).
+skip_global_compinit=1
+{{ end -}}

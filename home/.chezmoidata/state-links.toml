@@ -404,3 +404,18 @@ kind = "file"
 path = ".cargo/.global-cache"
 target = ".cache/cargo/.global-cache"
 kind = "file"
+
+[[stateLinks]]
+# Ansible's remote_tmp, ~/.ansible/tmp, which a play on this host itself
+# writes (`ansible localhost -c local`). The setting that moves it applies to
+# every host Ansible manages, so it would move their files too. local_tmp has
+# a setting of its own (.commonprofile).
+path = ".ansible/tmp"
+target = ".cache/ansible/remote-tmp"
+
+[[stateLinks]]
+# The directory for stack traces, which ansible-core makes in ANSIBLE_HOME as
+# a play starts (lib/ansible/executor/task_queue_manager.py). Only
+# ANSIBLE_HOME moves it, which would move the collections 105 installs too.
+path = ".ansible/debug"
+target = ".cache/ansible/debug"

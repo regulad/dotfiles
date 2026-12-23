@@ -401,6 +401,12 @@ if [ -z "$out" ]; then
 else
 	fail "A wrote $(printf '%s\n' "$out" | wc -l) path(s) outside the directories a container may write to (docs/containers.md):"
 	printf '%s\n' "$out" | head -n 300
+	# A directory named alone (/etc, say) says little, so: what changed under
+	# each path since podman wrote /etc/hostname, as it made the container.
+	say "--- what changed under them since A was made"
+	printf '%s\n' "$out" | while read -r _ path; do
+		podman exec "$tag-a" find "$path" -xdev -cnewer /etc/hostname -exec ls -ld --time-style=full-iso {} + 2>/dev/null
+	done | sort -u | head -n 100
 	say "--- the end of what A's session printed"
 	tr -d '\r' <"$work/exercise-a.txt" | tail -n 150
 fi
