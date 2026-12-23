@@ -41,17 +41,20 @@ else
 	echo "notice: nvim is not installed, skipping lazy.nvim sync" >&2
 fi
 
-# blink.cmp fetches its prebuilt fuzzy matcher when it first loads, in the
-# background, so the headless nvim above quits with it half downloaded, and
-# nvim fetched it again as it next started: into ~/.local/share, which a
-# dotfiles container keeps read-only (docs/containers.md). This waits for it,
-# up to five minutes, through blink.cmp's own ensure_downloaded
-# (fuzzy/download in v1.10.2), which leaves a matcher already in place alone.
+# blink.cmp keeps its prebuilt fuzzy matcher in its plugin directory, under
+# ~/.local/share, which a dotfiles container keeps read-only
+# (docs/containers.md), so the matcher must be whole before nvim first starts
+# there. blink.cmp's setup downloads it in the background as it loads, so the
+# headless nvim above quits with that half done. This downloads it in a bare
+# nvim (-u NONE: no setup, so one download runs at a time), through blink.cmp's
+# own ensure_downloaded (fuzzy/download in v1.10.2), which leaves a matcher
+# already in place alone, waiting up to five minutes. ensure_downloaded passes
+# no error when it falls back to Lua, so only "rust" counts as success, and the
+# cquit after the script fails one that stopped early.
 #
-# The curl of a download outlives the nvim that started it, so it also waits,
+# The curl of a download outlives the nvim that started it, so this also waits,
 # before and after, for every such curl to end: two write the same file, and
-# an image build's step kills whatever still runs as it ends, which likely left
-# the broken matcher that some images' nvim downloaded again.
+# an image build's step kills whatever still runs as it ends.
 blink_curls_done() {
 	local n=0
 	while pgrep -f 'curl .*blink\.cmp/target/' >/dev/null 2>&1 && [ "$n" -lt 300 ]; do
@@ -61,8 +64,8 @@ blink_curls_done() {
 }
 if command -v nvim &>/dev/null; then
 	blink_curls_done
-	blink_lua='local ok, download = pcall(require, "blink.cmp.fuzzy.download"); if not ok then return end; local done, err = false, nil; download.ensure_downloaded(function(e) err = e; done = true end); if not vim.wait(300000, function() return done end, 200) then err = "timed out" end; if err then io.stderr:write("blink.cmp: " .. tostring(err) .. "\n"); vim.cmd("cquit 1") end'
-	if nvim --headless -c "lua $blink_lua" -c 'qa!' </dev/null; then
+	blink_lua='vim.opt.rtp:prepend(vim.fn.stdpath("data") .. "/lazy/blink.cmp"); local done, err, got = false, nil, nil; require("blink.cmp.fuzzy.download").ensure_downloaded(function(e, implementation) err, got, done = e, implementation, true end); vim.wait(300000, function() return done end, 200); if got == "rust" then vim.cmd("qa!") end; io.stderr:write("blink.cmp: " .. tostring(err or (done and "fell back to its Lua matcher") or "timed out") .. "\n")'
+	if nvim --headless -u NONE -i NONE -c "lua $blink_lua" -c 'cquit 1' </dev/null; then
 		echo "debug: blink.cmp's fuzzy matcher is in place" >&2
 	else
 		echo "warning: blink.cmp's fuzzy matcher couldn't be fetched; nvim fetches it as it starts" >&2
