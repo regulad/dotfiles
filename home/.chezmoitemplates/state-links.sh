@@ -157,5 +157,8 @@ state_seed {{ squote $target }} {{ squote $name }} {{ squote $source }}
 {{-     range $name, $source := (get . "links" | default dict) }}
 state_link_file {{ squote $target }} {{ squote $name }} {{ squote $source }}
 {{-     end }}
+{{-     if get . "create" }}
+[ -e "$HOME"/{{ squote $target }} ] || : >"$HOME"/{{ squote $target }}
+{{-     end }}
 {{- end }}
 echo "debug: the state links of .chezmoidata/state-links.toml are in place" >&2

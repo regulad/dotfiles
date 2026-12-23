@@ -20,6 +20,9 @@
 {{- end }}
 {{- range includeTemplate "state-links.json" . | mustFromJson }}
 {{-     $target := .target }}
+{{-     if get . "create" }}
+f %h/{{ $target }} 0666 - - -
+{{-     end }}
 {{-     range (get . "dirs" | default list) }}
 d %h/{{ $target }}/{{ . }} 0755 - - -
 {{-     end }}

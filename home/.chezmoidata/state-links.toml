@@ -22,6 +22,8 @@
 #   stop    a command run before the move, to stop what holds the path.
 #   existing  true for a path a program uses only because it is there: a host
 #           that has it gets the symlink, and one that hasn't doesn't.
+#   create  true for a file a tool can't make through a link that points at
+#           nothing: the target is made, empty, where there's none.
 #   dirs    directories to make inside the target.
 #   links   files or directories inside the target, each a symlink to a
 #           managed copy elsewhere (relative to the home directory), for the
@@ -419,3 +421,14 @@ target = ".cache/ansible/remote-tmp"
 # ANSIBLE_HOME moves it, which would move the collections 105 installs too.
 path = ".ansible/debug"
 target = ".cache/ansible/debug"
+
+[[stateLinks]]
+# The lock of uv's tool directory, which uv opens for writing whenever it takes
+# it, `uvx` included (crates/uv-tool/src/lib.rs), as the MCP servers that uvx
+# runs do; the directory holds the tools the image installs, so UV_TOOL_DIR
+# can't move it. uv can't make the lock through a link that points at nothing,
+# so it is made where there's none, in state, which nothing clears.
+path = ".local/share/uv/tools/.lock"
+target = ".local/state/uv/tools.lock"
+kind = "file"
+create = true

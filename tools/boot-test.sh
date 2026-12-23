@@ -210,7 +210,9 @@ EOF
 # The paths podman diff lists for a container that lie outside writable_dirs:
 # added, changed or deleted. A directory on the way to one of writable_dirs
 # (/, /home, ~, ~/.local, /var, ...) shows as changed whenever something under
-# it does, so it is passed over; so are runtime_files.
+# it does, so it is passed over; so are runtime_files, and /etc, which holds
+# them and shows as changed when the runtime rewrites them. A file made in
+# /etc is listed itself.
 writes_outside() { # name
 	local name=$1 type path d ok
 	podman diff "$name" 2>/dev/null | while read -r type path; do
@@ -227,6 +229,7 @@ writes_outside() { # name
 		done
 		for d in "${runtime_files[@]}"; do
 			[ "$path" = "$d" ] && ok=1
+			[ "$type" = C ] && [ "$path" = "${d%/*}" ] && ok=1
 		done
 		[ -n "$ok" ] || printf '%s %s\n' "$type" "$path"
 	done
@@ -407,6 +410,15 @@ else
 	printf '%s\n' "$out" | while read -r _ path; do
 		podman exec "$tag-a" find "$path" -xdev -cnewer /etc/hostname -exec ls -ld --time-style=full-iso {} + 2>/dev/null
 	done | sort -u | head -n 100
+	# blink.cmp downloads its matcher again where the version it records isn't
+	# the plugin's tag, or a checksum fails. Some boots do, for a reason not
+	# known, so: both sides of each.
+	if [[ $out == *blink.cmp* ]]; then
+		say "--- blink.cmp's matcher: its version file, the plugin's tag, the checksums"
+		ssh_user 2221 'cd ~/.local/share/nvim/lazy/blink.cmp &&
+			cat target/release/version; echo; git describe --tags --exact-match;
+			cd target/release && cat ./*.sha256; echo; sha256sum ./*.so' 2>&1
+	fi
 	say "--- the end of what A's session printed"
 	tr -d '\r' <"$work/exercise-a.txt" | tail -n 150
 fi
