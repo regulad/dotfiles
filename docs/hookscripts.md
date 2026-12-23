@@ -138,6 +138,16 @@ Windows on ARM runs x64 OBS and x64 plugins under emulation, as Parker decided:
 WinGet carries no ARM64 OBS. The script installs OBS and ChronoTV with
 `--architecture x64`.
 
+### macOS OBS plugins
+
+On headful Macs from Sonoma on, `00-macos/040-macos-casks` installs DistroAV
+from its project's own tap, and Audio Monitor, Background Removal and Composite
+Blur from `regulad/tap`. ChronoTV has no macOS build. Each cask runs its
+project's package, which installs into `/Library`, and links the plugin into
+`~/Library/Application Support/obs-studio/plugins`: OBS loads `.plugin` bundles
+from the user's Library, not the system's, so a second user of the Mac gets the
+link only from their own apply. Ventura's pinned brew can't load the casks.
+
 Background Removal follows the current WinGet release. For a manual 1.x
 installation, [the upstream upgrade instructions](https://github.com/royshil/obs-backgroundremoval/releases/tag/2.1.0)
 list the old files to move out of the plugin directories before the first apply.

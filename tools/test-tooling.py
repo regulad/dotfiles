@@ -285,6 +285,12 @@ def main():
                 assert (f'version "{studio["minimum"]}"' in casks) == fallback
                 assert ('obs_version_ok()' in casks) == obs_python
                 assert ('"libndi"' in casks) == (int(series.split('.')[0]) >= 13)
+                # OBS's plugin casks need a brew newer than Ventura's pin.
+                plugin_casks = era not in ("catalina", "bigsur", "monterey", "ventura")
+                for cask in ("distroav/tap/distroav", "regulad/tap/obs-audio-monitor",
+                             "regulad/tap/obs-backgroundremoval", "regulad/tap/obs-composite-blur"):
+                    assert (f'\t"{cask}"\n' in casks) == plugin_casks, (era, cask)
+                assert ("brew_trust --cask distroav/tap/distroav\n" in casks) == plugin_casks
                 if obs_python:
                     check = casks[casks.index("obs_version_ok()"):casks.index("install_obs()")]
                     run([args.bash], input=check + '''
@@ -323,7 +329,7 @@ for installed in 33.0.3 33.0.10 34.0.0; do obs_version_ok || exit 1; done
         package = render(".chezmoitemplates/brew-packages-macos.sh", data)
         assert "python@3.12" not in package
         casks = render(".chezmoiscripts/00-macos/run_after_040-macos-casks.sh.tmpl", data)
-        assert '"obs"' not in casks and '"libndi"' not in casks
+        assert '"obs"' not in casks and '"libndi"' not in casks and "distroav" not in casks
         assert 'pinentry-mac' not in package and '\tmpv\n' not in package
         agent = render("private_dot_gnupg/private_gpg-agent.conf.tmpl", data)
         assert 'pinentry-program /opt/homebrew/bin/pinentry\n' in agent and 'pinentry-mac' not in agent

@@ -96,6 +96,16 @@ BREW_CASKS_MACOS=(
 	"{{ $obsCask }}"
 	"libndi"  # NDI's universal runtime requires macOS 13 on both architectures.
 {{- end }}
+{{- if not $pre2026 }}
+	# OBS's plugins, as 00-nt/100-winget takes them on Windows; ChronoTV has no
+	# macOS build. From Sonoma on: Ventura's brew 4.6.10 can't load these casks.
+	# DistroAV's is its project's own, and brings libndi with it, even where one
+	# was installed by hand.
+	"distroav/tap/distroav"
+	"regulad/tap/obs-audio-monitor"
+	"regulad/tap/obs-backgroundremoval"
+	"regulad/tap/obs-composite-blur"
+{{- end }}
 	"parsec"  # proprietary freeware; opened at login below
 	"utm"
 {{- if not $pre2026 }}
@@ -163,6 +173,10 @@ if [ "$HAS_BREW" = "true" ]; then
 	# an era-pinned brew old enough to have no `trust` subcommand.
 	brew_trust --tap regulad/tap
 	brew_trust --tap Gcenx/wine
+{{- if and (not .useHeadless) (not $pre2026) }}
+	# DistroAV's cask alone, not the rest of its project's tap.
+	brew_trust --cask distroav/tap/distroav
+{{- end }}
 {{- if and (not .useHeadless) (not $pre2025) }}
 
 	# OBS updates itself, so check the bundle even when brew has a receipt.
