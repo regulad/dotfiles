@@ -28,6 +28,11 @@ A script named `<name>.py` has these parts:
 Headless hosts get none of this: `.chezmoiignore.tmpl` leaves out OBS's
 directories whole.
 
+A module that scripts import sits beside them, as `archipelago_client.py`
+does. It takes the same source and Linux template, but no state link, so a
+script that imports it MUST append its own resolved folder,
+`Path(__file__).resolve().parent`, to `sys.path` first.
+
 A scene collection loads a script by its path, so a script that any
 collection loads MUST keep its filename.
 
@@ -220,5 +225,29 @@ The script gives the source a splits file of its own, a temporary one with a
 single segment, and turns the source's auto-save off, so nothing is saved. The
 source's layout stays as it is set. Resetting the timer sets it up again.
 
-It needs the `websockets` package, which dotfiles installs
-(`home/.chezmoidata/obs.toml`).
+## The DeathLink counter
+
+`deathlink-counter.py` adds one to a text source for each DeathLink in an
+Archipelago room. Add it under **Tools -> Scripts** and set:
+
+- **Text source:** the GDI+ or FreeType 2 source that shows the count.
+- **Width (digits):** the count is padded with zeros to this, and shows all 9s
+  if it doesn't fit.
+- **Server hostname, port, slot name and password:** as for the timer.
+
+The count is the source's text and nothing else, which OBS keeps with the scene
+collection. Type a number there to set or reset it. Text that isn't a number
+becomes as many `?` as the width, and stays so until a number is typed.
+
+It counts the DeathLinks that arrive while it's connected, whoever sent them.
+The server keeps no record, so those sent while OBS is closed are lost. A
+DeathLink isn't a death: a player with DeathLink off sends none, and some games
+can hold some back.
+
+## What the Archipelago scripts share
+
+`archipelago_client.py` holds the connection to the server and its settings,
+which the timer and the counter import. It isn't a script to add in OBS. They
+need the `websockets` package, which dotfiles installs
+(`home/.chezmoidata/obs.toml`), except on macOS, where neither runs, as Parker
+decided.
