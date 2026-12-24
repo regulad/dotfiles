@@ -157,9 +157,9 @@ OBS loads `.plugin` bundles from the user's Library, not the system's, so a
 second user of the Mac gets the link only from their own apply. Ventura's pinned
 brew can't load the casks.
 
-LiveSplit One isn't installed on macOS yet: upstream's build is for Apple
-silicon alone, only ad hoc signed, in a tarball, so a cask could install it only
-by removing Gatekeeper's quarantine mark.
+LiveSplit One isn't installed on macOS, as Parker decided: upstream's build is
+for Apple silicon alone, only ad hoc signed, in a tarball, so a cask could
+install it only by removing Gatekeeper's quarantine mark.
 
 ### Linux OBS plugins
 
