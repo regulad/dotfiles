@@ -1,4 +1,4 @@
-"""Tile an srtrelay's streams in OBS. ChronoTV handles timing and playback."""
+"""Tile an srtrelay's streams in OBS, as ChronoTV Receivers or Media Sources."""
 
 import json
 from collections import Counter, namedtuple
@@ -13,11 +13,17 @@ from urllib.request import urlopen
 import obspython as obs
 
 RECEIVER = "chronotv_receiver"
+MEDIA = "ffmpeg_source"  # OBS's Media Source
+# Each kind of tile's URL setting and name suffix. The names differ, so that switching kinds
+# can't pick up a tile of the other kind that OBS hasn't destroyed yet.
+KINDS = {RECEIVER: ("url", " (relay)"), MEDIA: ("input", " (relay media)")}
 # The Lua script saved this private setting on each receiver. Keep those tiles.
 MARK = "chronotv_relay_tiles_stream"
 GRACE_POLLS = 3
 MAX_BODY = 4 * 1024 * 1024
 DEFAULT_PORT = 1337
+MAX_CANVAS = 32 * 1024  # OBS_SIZE_MAX in libobs/obs.c, OBS 33.0.3
+AREA_KEYS = ("area_x", "area_y", "area_width", "area_height")
 
 pool = relay = None
 warnings = {}
@@ -59,13 +65,14 @@ def data(settings):
 
 
 def tile_stream(source):
-    if source and obs.obs_source_get_unversioned_id(source) == RECEIVER:
+    if source and obs.obs_source_get_unversioned_id(source) in KINDS:
         with data(obs.obs_source_get_private_settings(source)) as settings:
             return obs.obs_data_get_string(settings, MARK)
 
 
-def add_tile(scene, stream, url, mute):
-    name = stream + " (relay)"
+def add_tile(scene, stream, url, mute, kind):
+    url_key, suffix = KINDS[kind]
+    name = stream + suffix
     source = obs.obs_get_source_by_name(name)
     try:
         if source:
@@ -74,10 +81,16 @@ def add_tile(scene, stream, url, mute):
                 return None
         else:
             with data(obs.obs_data_create()) as settings:
-                obs.obs_data_set_string(settings, "url", url)
-                source = obs.obs_source_create(RECEIVER, name, settings, None)
+                obs.obs_data_set_string(settings, url_key, url)
+                if kind == MEDIA:
+                    obs.obs_data_set_bool(settings, "is_local_file", False)
+                    # Stay connected off air, as a receiver does.
+                    obs.obs_data_set_bool(settings, "restart_on_activate", False)
+                    # Don't log the URL, which can hold the play password.
+                    obs.obs_data_set_bool(settings, "log_changes", False)
+                source = obs.obs_source_create(kind, name, settings, None)
             if not source:
-                warn(name, f'Could not create a receiver for "{stream}"')
+                warn(name, f'Could not create a source for "{stream}"')
                 return None
             with data(obs.obs_source_get_private_settings(source)) as private:
                 obs.obs_data_set_string(private, MARK, stream)
@@ -93,11 +106,12 @@ def add_tile(scene, stream, url, mute):
 
 def aim_tile(item, url):
     source = obs.obs_sceneitem_get_source(item)
+    url_key, _ = KINDS[obs.obs_source_get_unversioned_id(source)]
     with data(obs.obs_source_get_settings(source)) as settings:
-        if obs.obs_data_get_string(settings, "url") == url:
+        if obs.obs_data_get_string(settings, url_key) == url:
             return
     with data(obs.obs_data_create()) as update:
-        obs.obs_data_set_string(update, "url", url)
+        obs.obs_data_set_string(update, url_key, url)
         obs.obs_source_update(source, update)
 
 
@@ -190,8 +204,15 @@ def mixed_rows(width, height, ratios, tolerance, margin):
     return max((refine(p, floor) for p in eligible), key=lambda p: (p.fairness, p.area))
 
 
+def tile_area(canvas_width, canvas_height, x, y, width, height):
+    """The part of the canvas to tile. A width or height of 0 reaches the canvas's edge."""
+    x, y = min(x, canvas_width - 1), min(y, canvas_height - 1)
+    right, bottom = canvas_width - x, canvas_height - y
+    return x, y, min(width or right, right), min(height or bottom, bottom)
+
+
 def grid(width, height, ratios, tolerance, margin):
-    """Fit ordered rows to the canvas, centering shorter panes in each row."""
+    """Fit ordered rows to the tile area, centering shorter panes in each row."""
     n = len(ratios)
     if not n:
         return []
@@ -224,11 +245,11 @@ def grid(width, height, ratios, tolerance, margin):
     return boxes
 
 
-def lay_out(tiles, streams, boxes):
+def lay_out(tiles, streams, boxes, left, top):
     for stream, (x, y, w, h) in zip(streams, boxes):
         item = tiles[stream]
         pos, bounds = obs.vec2(), obs.vec2()
-        obs.vec2_set(pos, x, y)
+        obs.vec2_set(pos, left + x, top + y)
         obs.vec2_set(bounds, w, h)
         obs.obs_sceneitem_set_rot(item, 0)
         obs.obs_sceneitem_set_alignment(item, 5)  # OBS_ALIGN_LEFT | OBS_ALIGN_TOP
@@ -252,9 +273,11 @@ class Relay:
         self.prefix = obs.obs_data_get_string(settings, "prefix")
         self.tolerance = obs.obs_data_get_int(settings, "tolerance")
         self.margin = obs.obs_data_get_int(settings, "margin")
+        self.area = tuple(obs.obs_data_get_int(settings, key) for key in AREA_KEYS)
         self.scene = obs.obs_data_get_string(settings, "scene")
         self.interval = max(1, obs.obs_data_get_int(settings, "interval"))
         self.mute = obs.obs_data_get_bool(settings, "mute")
+        self.kind = RECEIVER if obs.obs_data_get_bool(settings, "use_chronotv") else MEDIA
         self.missing = Counter()
         self.layout = self.request = self.plan = None
         self.next_poll = 0
@@ -267,7 +290,7 @@ class Relay:
         return f"srt://{self.srt}?streamid={quote(stream_id)}"
 
     def reconcile(self, streams=None, boxes=None):
-        if not obs.obs_source_get_display_name(RECEIVER):
+        if not obs.obs_source_get_display_name(self.kind):
             warn("receiver", "ChronoTV isn't loaded. No receiver is available to tile.")
             return
         warnings.pop("receiver", None)
@@ -285,11 +308,16 @@ class Relay:
             tiles = {}
             changed = False
             for item in items:
-                stream = tile_stream(obs.obs_sceneitem_get_source(item))
+                tile = obs.obs_sceneitem_get_source(item)
+                stream = tile_stream(tile)
                 if not stream:
                     continue
-                # A changed filter takes effect without waiting for reconnects.
-                if stream in tiles or not stream.startswith(self.prefix):
+                # A changed filter or kind takes effect without waiting for reconnects.
+                if (
+                    stream in tiles
+                    or not stream.startswith(self.prefix)
+                    or obs.obs_source_get_unversioned_id(tile) != self.kind
+                ):
                     obs.obs_sceneitem_remove(item)
                     changed = True
                 else:
@@ -307,7 +335,7 @@ class Relay:
                     self.missing.pop(stream, None)
                     url = self.url(stream)
                     if stream not in tiles:
-                        item = add_tile(scene, stream, url, self.mute)
+                        item = add_tile(scene, stream, url, self.mute, self.kind)
                         if not item:
                             continue
                         tiles[stream] = item
@@ -320,19 +348,20 @@ class Relay:
                 return
             names = tuple(sorted(tiles))
             ratios = tuple(aspect(tiles[name]) for name in names)
-            layout = video.base_width, video.base_height, names, ratios
+            x, y, width, height = tile_area(video.base_width, video.base_height, *self.area)
+            layout = x, y, width, height, names, ratios
             if changed or layout != self.layout:
                 if self.plan:
                     self.plan.cancel()
                     self.plan = None
                 self.layout = layout
-                args = video.base_width, video.base_height, ratios, self.tolerance, self.margin
+                args = width, height, ratios, self.tolerance, self.margin
                 if len(set(ratios)) > 1:
                     self.plan = pool.submit(grid, *args)
                     return
                 boxes = grid(*args)
             if boxes is not None:
-                lay_out(tiles, names, boxes)
+                lay_out(tiles, names, boxes, x, y)
 
     def poll(self):
         if self.plan and self.plan.done():
@@ -365,8 +394,8 @@ def poll():
 
 def script_description():
     return (
-        "<b>ChronoTV relay tiles</b><br>Tiles srtrelay streams as ChronoTV "
-        "Receivers in the scene you pick. ChronoTV's clock slide "
+        "<b>ChronoTV relay tiles</b><br>Tiles srtrelay streams in the scene you pick, "
+        "as ChronoTV Receivers or Media Sources. With ChronoTV, its clock slide "
         "sets how far behind real time they all are."
     )
 
@@ -394,6 +423,25 @@ def script_properties():
     )
     for name in obs.obs_frontend_get_scene_names() or []:
         obs.obs_property_list_add_string(scene, name, name)
+    chronotv = obs.obs_properties_add_bool(props, "use_chronotv", "Use ChronoTV receiver")
+    obs.obs_property_set_long_description(
+        chronotv, "Off: tile OBS's Media Source instead, without ChronoTV's alignment"
+    )
+    labels = (
+        "Tile area X (px)",
+        "Tile area Y (px)",
+        "Tile area width (px)",
+        "Tile area height (px)",
+    )
+    hints = (
+        "Left edge of the part of the canvas to tile",
+        "Top edge of the part of the canvas to tile",
+        "0 reaches the canvas's right edge",
+        "0 reaches the canvas's bottom edge",
+    )
+    for key, label, hint in zip(AREA_KEYS, labels, hints):
+        prop = obs.obs_properties_add_int(props, key, label, 0, MAX_CANVAS, 1)
+        obs.obs_property_set_long_description(prop, hint)
     margin = obs.obs_properties_add_int(props, "margin", "Margin (px)", 0, 4096, 1)
     obs.obs_property_set_long_description(
         margin, "Minimum space around each tile. Adjacent tiles share one margin."
@@ -401,7 +449,7 @@ def script_properties():
     tolerance = obs.obs_properties_add_int(props, "tolerance", "Coverage tolerance (%)", 0, 100, 1)
     obs.obs_property_set_long_description(
         tolerance,
-        "Allow this many percentage points less canvas coverage for more equal pane areas.",
+        "Allow this many percentage points less coverage of the tile area for more equal panes.",
     )
     obs.obs_properties_add_int(props, "interval", "Ask the relay every (s)", 1, 60, 1)
     obs.obs_properties_add_bool(props, "mute", "Mute new tiles")
@@ -413,6 +461,7 @@ def script_defaults(settings):
     obs.obs_data_set_default_int(settings, "tolerance", 5)
     obs.obs_data_set_default_int(settings, "interval", 3)
     obs.obs_data_set_default_bool(settings, "mute", True)
+    obs.obs_data_set_default_bool(settings, "use_chronotv", True)
 
 
 def script_update(settings):

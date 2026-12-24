@@ -91,9 +91,9 @@ Check the loaded version under **Tools → Scripts → Python Settings**.
 Load `~/.config/obs-studio/scripts/chronotv-relay-tiles.py` from **Tools →
 Scripts** in the collection that should show the relay. That path works in
 every OBS on Linux too, the Flatpak included, though the script itself is in
-`~/.local/share/obs-studio/scripts` there. It needs the ChronoTV
-Receiver plugin and only Python's standard library. On x86-64 Linux with
-Flatpak, the plugin comes as an add-on to OBS
+`~/.local/share/obs-studio/scripts` there. It needs only Python's standard
+library, and the ChronoTV Receiver plugin unless **Use ChronoTV receiver** is
+off. On x86-64 Linux with Flatpak, the plugin comes as an add-on to OBS
 ([hookscripts.md](hookscripts.md#linux-obs-plugins)). Elsewhere on Linux, unpack
 it into `~/.local/share/obs-studio/plugins`, as ChronoTV's README says. One worker polls
 `/streams`. An OBS timer updates the scene after a successful response.
@@ -102,14 +102,26 @@ prefix such as `cam-` to select `cam-1` and `cam-2`. The next successful poll
 removes excluded tiles. Matching streams keep their tiles until three
 consecutive misses. A failed request leaves the tiles alone.
 
+**Use ChronoTV receiver** is on by default. Off, each tile is OBS's Media
+Source, named `<stream> (relay media)`, without ChronoTV's alignment. It stays
+connected off-air, as a receiver does. Switching replaces the tiles at the next
+successful poll, so filters and volume set on a tile are lost. OBS 33.0.3 can
+[write a Media Source's URL](https://github.com/obsproject/obs-studio/blob/33.0.3/shared/media-playback/media-playback/media.c#L700),
+play password included, to its log when a stream fails to open.
+
+**Tile area X (px)**, **Y**, **width** and **height** confine the tiles to part
+of the canvas of the scene they're in. A width or height of 0 reaches the
+canvas's edge, so the defaults of 0 use the whole canvas.
+
 Tiles keep their aspect ratios and stream order. Streams with the same
-aspect ratio share one pane size. The script assumes 16:9 until the receiver
+aspect ratio share one pane size. The script assumes 16:9 until a tile
 reports dimensions, then checks for changes on each successful poll.
-**Margin (px)** sets the minimum gap between tiles and around the canvas.
+**Margin (px)** sets the minimum gap between tiles and around the tile area.
 Adjacent tiles share a single gap. The default is 1 px. Set it to 0 for
 no added spacing. Oversized margins shrink to keep every tile on screen.
 
-For mixed ratios, the worker searches ordered rows for high canvas coverage.
+For mixed ratios, the worker searches ordered rows for high coverage of the
+tile area.
 **Coverage tolerance (%)** lets it trade up to that many percentage points
 of the best coverage found for more equal pane areas. The default is 5.
 Set it to 0 to prioritize coverage or 100 to aim for equal areas.
