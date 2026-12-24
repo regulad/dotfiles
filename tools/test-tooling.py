@@ -298,7 +298,8 @@ def main():
                 # OBS's plugin casks need a brew newer than Ventura's pin.
                 plugin_casks = era not in ("catalina", "bigsur", "monterey", "ventura")
                 for cask in ("distroav/tap/distroav", "regulad/tap/obs-audio-monitor",
-                             "regulad/tap/obs-backgroundremoval", "regulad/tap/obs-composite-blur"):
+                             "regulad/tap/obs-backgroundremoval", "regulad/tap/obs-composite-blur",
+                             "regulad/tap/obs-shaderfilter"):
                     assert (f'\t"{cask}"\n' in casks) == plugin_casks, (era, cask)
                 assert ("brew_trust --cask distroav/tap/distroav\n" in casks) == plugin_casks
                 if obs_python:
@@ -386,7 +387,7 @@ for installed in 33.0.3 33.0.10 34.0.0; do obs_version_ok || exit 1; done
             assert 'flatpak remote-add --system' in flatpak
             for ref in ('flathub:com.obsproject.Studio\n', 'flathub:com.obsproject.Studio.Plugin.OBSVkCapture\n', 'org.freedesktop.Platform.VulkanLayer.OBSVkCapture/x86_64/${runtime##*/}'):
                 assert ref in flatpak, ref
-            for plugin in ("AudioMonitor", "BackgroundRemoval", "CompositeBlur", "DistroAV"):
+            for plugin in ("AudioMonitor", "BackgroundRemoval", "CompositeBlur", "DistroAV", "Shaderfilter"):
                 assert f"flathub:com.obsproject.Studio.Plugin.{plugin}\n" in flatpak, plugin
             assert 'flatpak remote-add --system --if-not-exists regulad https://regulad.github.io/flatpak-regulad/flatpak-regulad.flatpakrepo\n' in flatpak
             assert 'regulad:com.obsproject.Studio.Plugin.ChronoTV\n' in flatpak
@@ -467,14 +468,15 @@ for installed in 33.0.3 33.0.10 34.0.0; do obs_version_ok || exit 1; done
                 assert ("OBSProject.OBSStudio" in winget) != headless
                 scoop = render(".chezmoiscripts/00-nt/run_once_after_200-scoop-install.cmd.tmpl", data)
                 assert "obs-composite-blur" not in scoop
-                plugins = ("DistroAV.DistroAV", "exeldro.OBSAudioMonitor", "FiniteSingularity.CompositeBlur", "Logitech.GHUB",
-                           "Regulad.ChronoTV", "RoyShilkrot.obs-backgroundremoval")
+                plugins = ("DistroAV.DistroAV", "exeldro.OBSAudioMonitor", "exeldro.OBSShaderfilter",
+                           "FiniteSingularity.CompositeBlur", "Logitech.GHUB", "Regulad.ChronoTV",
+                           "RoyShilkrot.obs-backgroundremoval")
                 for plugin in plugins:
                     entry = f"Id = '{plugin}'"
                     assert winget.count(entry) == int(not headless), (arch, headless, plugin)
                     if not headless:
                         assert winget.index("Id = 'OBSProject.OBSStudio'") < winget.index(entry)
-                        if plugin in ("FiniteSingularity.CompositeBlur", "Regulad.ChronoTV"):
+                        if plugin in ("exeldro.OBSShaderfilter", "FiniteSingularity.CompositeBlur", "Regulad.ChronoTV"):
                             assert f"{entry}; Source = 'regulad'" in winget
                 ndi = [line for line in winget.splitlines() if "Id = 'NDI.NDIRuntime'" in line]
                 assert len(ndi) == int(not headless)
