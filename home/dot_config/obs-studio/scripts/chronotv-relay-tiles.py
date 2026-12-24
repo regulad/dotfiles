@@ -40,6 +40,8 @@ GRACE_POLLS = 3
 MAX_BODY = 4 * 1024 * 1024
 DEFAULT_PORT = 1337
 MAX_CANVAS = 32 * 1024  # OBS_SIZE_MAX in libobs/obs.c, OBS 33.0.3
+# 2000%, the top of OBS's Advanced Audio Properties (OBSAdvAudioCtrl.cpp, OBS 33.0.3).
+MAX_VOLUME = 20.0
 AREA_KEYS = ("area_x", "area_y", "area_width", "area_height")
 SOURCE_URL = (
     "https://github.com/regulad/dotfiles/blob/master/"
@@ -95,7 +97,7 @@ def tile_stream(source):
             return obs.obs_data_get_string(settings, MARK)
 
 
-def add_tile(scene, stream, url, mute, kind):
+def add_tile(scene, stream, url, mute, volume, kind):
     url_key, suffix = KINDS[kind]
     name = stream + suffix
     source = obs.obs_get_source_by_name(name)
@@ -119,6 +121,7 @@ def add_tile(scene, stream, url, mute, kind):
                 return None
             with data(obs.obs_source_get_private_settings(source)) as private:
                 obs.obs_data_set_string(private, MARK, stream)
+            obs.obs_source_set_volume(source, volume)
             if mute:
                 obs.obs_source_set_muted(source, True)
         warnings.pop(name, None)
@@ -302,6 +305,7 @@ class Relay:
         self.scene = obs.obs_data_get_string(settings, "scene")
         self.interval = max(1, obs.obs_data_get_int(settings, "interval"))
         self.mute = obs.obs_data_get_bool(settings, "mute")
+        self.volume = obs.obs_data_get_double(settings, "volume")
         # Without ChronoTV the toggle is hidden, so its saved value can't apply.
         use_chronotv = obs.obs_data_get_bool(settings, "use_chronotv")
         self.kind = RECEIVER if use_chronotv and chronotv_loaded() else MEDIA
@@ -358,7 +362,7 @@ class Relay:
                     self.missing.pop(stream, None)
                     url = self.url(stream)
                     if stream not in tiles:
-                        item = add_tile(scene, stream, url, self.mute, self.kind)
+                        item = add_tile(scene, stream, url, self.mute, self.volume, self.kind)
                         if not item:
                             continue
                         tiles[stream] = item
@@ -478,6 +482,10 @@ def script_properties():
         "Allow this many percentage points less coverage of the tile area for more equal panes.",
     )
     obs.obs_properties_add_int(props, "interval", "Ask the relay every (s)", 1, 60, 1)
+    volume = obs.obs_properties_add_float(
+        props, "volume", "Default volume (multiplier)", 0.0, MAX_VOLUME, 0.01
+    )
+    obs.obs_property_set_long_description(volume, "The volume of new tiles. 1 is -0.0 dB.")
     obs.obs_properties_add_bool(props, "mute", "Mute new tiles")
     return props
 
@@ -486,6 +494,7 @@ def script_defaults(settings):
     obs.obs_data_set_default_int(settings, "margin", 1)
     obs.obs_data_set_default_int(settings, "tolerance", 5)
     obs.obs_data_set_default_int(settings, "interval", 3)
+    obs.obs_data_set_default_double(settings, "volume", 1.0)
     obs.obs_data_set_default_bool(settings, "mute", True)
     obs.obs_data_set_default_bool(settings, "use_chronotv", True)
 
