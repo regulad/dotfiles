@@ -16,8 +16,8 @@
 # committed in the clear:
 # the alternative is a first apply that cannot install a single bottle until
 # bitwarden is unlocked, on a machine whose bitwarden-cli comes from brew.
-# It also reads the crates.io proxy, where cargo falls back to it without
-# Bitwarden (cargo-mirror.toml, .chezmoitemplates/cargo-credentials.toml).
+# Without Bitwarden, cargo is set to sign in to the crate mirror with it too
+# (cargo-mirror.toml, .chezmoitemplates/cargo-credentials.toml).
 [brewMirror]
 artifact_domain = "https://repo.regulad.xyz/repository/ghcr-io"
 user = "knownguest"

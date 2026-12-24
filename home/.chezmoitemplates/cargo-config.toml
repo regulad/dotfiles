@@ -13,7 +13,7 @@ global-credential-providers = ["{{ $provider }}"]
 # No crate mirror on macOS {{ .macos.series }}: cargo downloads through Apple's
 # libcurl, whose LibreSSL 2.8.3 is not known to reach repo.regulad.xyz.
 {{ else -}}
-# crates.io comes through the Nexus proxy at repo.regulad.xyz. Commands that
+# crates.io comes through the crate mirror at repo.regulad.xyz. Commands that
 # talk to crates.io itself -- publish, login, owner, yank, search -- need
 # `--registry crates-io` while it is replaced.
 [source.crates-io]

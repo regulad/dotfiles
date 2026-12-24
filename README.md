@@ -132,7 +132,7 @@ Longer write-ups live in `docs/`. chezmoi's source state is `home/`, which `.che
 - [Homebrew on older macOS](docs/homebrew-older-macos.md) -- era-pinned brew for releases Homebrew no longer bottles for, the Catalina floor, `brew update`, MacPorts, bootstrapping 10.x.
 - [Rosetta brew](docs/rosetta-brew.md) -- the x86_64 brew in `/usr/local` on Apple Silicon up to Tahoe 26, `intel`/`arm`, and `nativeArch`.
 - [Bottle mirror](docs/brew-mirror.md) -- every brew fetches bottles through a Nexus proxy of ghcr.io, except on GitHub-hosted runners.
-- [Crate mirror](docs/cargo-mirror.md) -- cargo fetches crates through a Nexus proxy of crates.io, except on Catalina and Big Sur.
+- [Crate mirror](docs/cargo-mirror.md) -- cargo fetches crates through a cache of crates.io at `repo.regulad.xyz`, except on Catalina and Big Sur.
 - [Theos](docs/theos.md)
 - [SSH server on Windows](docs/windows-sshd.md) -- the user-session `sshd`.
 - [Dev Drive](docs/dev-drive.md) -- `D:`, a ReFS volume in a dynamic VHDX on `C:`, and why that VHDX never gives space back or passes TRIM to the SSD.
