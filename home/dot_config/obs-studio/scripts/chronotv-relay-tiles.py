@@ -1,4 +1,21 @@
-"""Tile an srtrelay's streams in OBS, as ChronoTV Receivers or Media Sources."""
+# SPDX-FileCopyrightText: 2026 Parker Wahle
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# The notice is from LICENSE.md, "How to Apply These Terms to Your New Programs".
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU Affero General Public License as
+# published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU Affero General Public License for more details.
+#
+# You should have received a copy of the GNU Affero General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+"""srtrelay tiler: tile an srtrelay's streams in OBS."""
 
 import json
 from collections import Counter, namedtuple
@@ -24,6 +41,10 @@ MAX_BODY = 4 * 1024 * 1024
 DEFAULT_PORT = 1337
 MAX_CANVAS = 32 * 1024  # OBS_SIZE_MAX in libobs/obs.c, OBS 33.0.3
 AREA_KEYS = ("area_x", "area_y", "area_width", "area_height")
+SOURCE_URL = (
+    "https://github.com/regulad/dotfiles/blob/master/"
+    "home/dot_config/obs-studio/scripts/chronotv-relay-tiles.py"
+)
 
 pool = relay = None
 warnings = {}
@@ -33,6 +54,10 @@ def warn(key, message):
     if warnings.get(key) != message:
         obs.script_log(obs.LOG_WARNING, message)
         warnings[key] = message
+
+
+def chronotv_loaded():
+    return obs.obs_source_get_display_name(RECEIVER) is not None
 
 
 def fetch(api, prefix):
@@ -277,7 +302,9 @@ class Relay:
         self.scene = obs.obs_data_get_string(settings, "scene")
         self.interval = max(1, obs.obs_data_get_int(settings, "interval"))
         self.mute = obs.obs_data_get_bool(settings, "mute")
-        self.kind = RECEIVER if obs.obs_data_get_bool(settings, "use_chronotv") else MEDIA
+        # Without ChronoTV the toggle is hidden, so its saved value can't apply.
+        use_chronotv = obs.obs_data_get_bool(settings, "use_chronotv")
+        self.kind = RECEIVER if use_chronotv and chronotv_loaded() else MEDIA
         self.missing = Counter()
         self.layout = self.request = self.plan = None
         self.next_poll = 0
@@ -290,10 +317,6 @@ class Relay:
         return f"srt://{self.srt}?streamid={quote(stream_id)}"
 
     def reconcile(self, streams=None, boxes=None):
-        if not obs.obs_source_get_display_name(self.kind):
-            warn("receiver", "ChronoTV isn't loaded. No receiver is available to tile.")
-            return
-        warnings.pop("receiver", None)
         with ExitStack() as refs:
             source = obs.obs_get_source_by_name(self.scene)
             if source:
@@ -394,9 +417,9 @@ def poll():
 
 def script_description():
     return (
-        "<b>ChronoTV relay tiles</b><br>Tiles srtrelay streams in the scene you pick, "
-        "as ChronoTV Receivers or Media Sources. With ChronoTV, its clock slide "
-        "sets how far behind real time they all are."
+        "<b>srtrelay tiler</b><br>Tiles srtrelay streams in the scene you pick."
+        f'<p><a href="{SOURCE_URL}">Copyright (C) 2026 Parker Wahle. Licensed under the GNU '
+        "AGPLv3 or later, with no warranty.</a></p>"
     )
 
 
@@ -425,8 +448,11 @@ def script_properties():
         obs.obs_property_list_add_string(scene, name, name)
     chronotv = obs.obs_properties_add_bool(props, "use_chronotv", "Use ChronoTV receiver")
     obs.obs_property_set_long_description(
-        chronotv, "Off: tile OBS's Media Source instead, without ChronoTV's alignment"
+        chronotv,
+        "ChronoTV's clock slide sets how far behind real time the tiles are. "
+        "Off: tile OBS's Media Source instead, without that alignment.",
     )
+    obs.obs_property_set_visible(chronotv, chronotv_loaded())
     labels = (
         "Tile area X (px)",
         "Tile area Y (px)",

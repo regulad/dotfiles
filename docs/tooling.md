@@ -88,12 +88,14 @@ Check the loaded version under **Tools → Scripts → Python Settings**.
   and store the path in `global.ini`. OBS 31 and newer use `user.ini`.
 * Linux uses the Python runtime linked into its OBS build.
 
-Load `~/.config/obs-studio/scripts/chronotv-relay-tiles.py` from **Tools →
+The srtrelay tiler is a script, `chronotv-relay-tiles.py`. It keeps that
+filename because existing collections load it by it. Load
+`~/.config/obs-studio/scripts/chronotv-relay-tiles.py` from **Tools →
 Scripts** in the collection that should show the relay. That path works in
 every OBS on Linux too, the Flatpak included, though the script itself is in
 `~/.local/share/obs-studio/scripts` there. It needs only Python's standard
-library, and the ChronoTV Receiver plugin unless **Use ChronoTV receiver** is
-off. On x86-64 Linux with Flatpak, the plugin comes as an add-on to OBS
+library. The ChronoTV plugin is optional. On x86-64 Linux with Flatpak, it
+comes as an add-on to OBS
 ([hookscripts.md](hookscripts.md#linux-obs-plugins)). Elsewhere on Linux, unpack
 it into `~/.local/share/obs-studio/plugins`, as ChronoTV's README says. One worker polls
 `/streams`. An OBS timer updates the scene after a successful response.
@@ -102,10 +104,13 @@ prefix such as `cam-` to select `cam-1` and `cam-2`. The next successful poll
 removes excluded tiles. Matching streams keep their tiles until three
 consecutive misses. A failed request leaves the tiles alone.
 
-**Use ChronoTV receiver** is on by default. Off, each tile is OBS's Media
-Source, named `<stream> (relay media)`, without ChronoTV's alignment. It stays
-connected off-air, as a receiver does. Switching replaces the tiles at the next
-successful poll, so filters and volume set on a tile are lost. OBS 33.0.3 can
+Where OBS has loaded the ChronoTV plugin, the settings show **Use ChronoTV
+receiver**, on by default, and the tiles are ChronoTV Receivers. With it off,
+or without the plugin, each tile is OBS's Media Source, named
+`<stream> (relay media)`, without ChronoTV's alignment. It stays connected
+off-air, as a receiver does. Switching replaces the tiles at the next
+successful poll, so filters and volume set on a tile are lost. That includes a
+collection with receivers, opened where the plugin isn't loaded. OBS 33.0.3 can
 [write a Media Source's URL](https://github.com/obsproject/obs-studio/blob/33.0.3/shared/media-playback/media-playback/media.c#L700),
 play password included, to its log when a stream fails to open.
 
