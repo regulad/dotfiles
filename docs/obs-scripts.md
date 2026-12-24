@@ -96,10 +96,13 @@ link in it.
 - `obspython` exists only inside OBS. To run a script's logic outside it, put
   a stand-in, such as a `MagicMock`, in `sys.modules["obspython"]` before
   importing the script.
-- To run it in OBS without touching your own setup, make a folder with
-  junctions to the installation's `bin`, `core`, `data` and `obs-plugins`, and
-  start its `obs64.exe` with `--portable --multi`, which keeps the
-  configuration in that folder.
+- On Windows,
+  [`uv run tools/test-srtrelay-tiler.py`](../tools/test-srtrelay-tiler.py)
+  checks the srtrelay tiler in the installed OBS, with Media Sources and a
+  stand-in relay, on a desktop that nothing shows. Your own setup stays
+  untouched: OBS runs from a temporary folder of junctions to its
+  installation, with `--portable`, which keeps the configuration there. Try
+  another script the same way.
 - Edit the source, never the deployed file. On Windows, OBS's `scripts`
   directory is a link to the deployed one, so editing a script "in OBS" edits
   that, and `chezmoi` then stops to ask before it overwrites it.
