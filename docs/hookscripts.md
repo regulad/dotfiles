@@ -175,11 +175,15 @@ fit:
 - **Background Removal** depends on Ubuntu's `libobs`, so installing it removes
   the PPA's OBS.
 
-Shaderfilter is left out there too: Ubuntu doesn't package it, and upstream
-publishes no `.deb`.
+Shaderfilter comes from `regulad/tap` too, on x86-64 Ubuntu and Fedora alike:
+`00-linux/050-linux-casks` installs upstream's Linux build, which OBS 32 and 33
+load. It goes into `~/.config/obs-studio/plugins`, where both read the layout
+upstream ships; `~/.local/share/obs-studio/plugins` is OBS 33's alone, and
+expects another.
 
-Fedora and ARM64 get none of the six without Flatpak: Composite Blur has no
-build for them, ChronoTV needs OBS 33, and Fedora doesn't package Shaderfilter.
+Fedora gets none of the other five without Flatpak, and ARM64 none of the six:
+Composite Blur has no build for them, ChronoTV needs OBS 33, and upstream builds
+Shaderfilter for Linux on x86-64 alone.
 
 Ubuntu has no native `obs-vkcapture`, so a game outside Flatpak can't be
 captured there. That is a known sore spot: neither Ubuntu nor Debian packages

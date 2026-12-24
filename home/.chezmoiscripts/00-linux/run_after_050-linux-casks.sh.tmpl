@@ -32,6 +32,13 @@ if ! runs_flatpak; then
 	BREW_CASKS_LINUX+=("regulad/tap/obs-chronotv")
 fi
 {{- end }}
+{{- if eq .chezmoi.arch "amd64" }}
+# Shaderfilter where Flatpak can't run, beside apt's OBS or Fedora's: upstream's
+# Linux build, for x86-64 alone, which OBS 32 and 33 both load.
+if ! runs_flatpak; then
+	BREW_CASKS_LINUX+=("regulad/tap/obs-shaderfilter")
+fi
+{{- end }}
 {{- end }}
 
 if [ "$HAS_BREW" = "true" ]; then

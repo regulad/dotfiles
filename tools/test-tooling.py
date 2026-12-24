@@ -438,13 +438,18 @@ for installed in 33.0.3 33.0.10 34.0.0; do obs_version_ok || exit 1; done
         # Check package selection without installing anything.
         for arch in ("amd64", "arm64"):
             for headless in (False, True):
-                # OBS's plugins come from the tap only beside the PPA's OBS.
+                # ChronoTV comes from the tap only beside the PPA's OBS;
+                # Shaderfilter beside Fedora's too.
+                shader_cask = 'if ! runs_flatpak; then\n\tBREW_CASKS_LINUX+=("regulad/tap/obs-shaderfilter")\nfi\n'
                 fixture(data, "linux", arch, "26", headless=headless, distro="fedora")
-                assert "obs-chronotv" not in render(".chezmoiscripts/00-linux/run_after_050-linux-casks.sh.tmpl", data)
+                fedora_casks = render(".chezmoiscripts/00-linux/run_after_050-linux-casks.sh.tmpl", data)
+                assert "obs-chronotv" not in fedora_casks
+                assert (shader_cask in fedora_casks) == (arch == "amd64" and not headless)
                 fixture(data, "linux", arch, "26", headless=headless)
                 casks = render(".chezmoiscripts/00-linux/run_after_050-linux-casks.sh.tmpl", data)
                 obs_casks = 'if ! runs_flatpak; then\n\tBREW_CASKS_LINUX+=("regulad/tap/obs-chronotv")\nfi\n'
                 assert (obs_casks in casks) == (arch == "amd64" and not headless)
+                assert (shader_cask in casks) == (arch == "amd64" and not headless)
                 camera = render(".chezmoiscripts/00-linux/run_after_029-v4l2loopback.sh.tmpl", data, SYSTEM)
                 assert ("modprobe v4l2loopback" in camera) != headless
                 if camera.strip():
