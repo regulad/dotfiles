@@ -187,6 +187,8 @@ Fedora gets none of the other five without Flatpak, and ARM64 none of the six:
 Composite Blur has no build for them, ChronoTV needs OBS 33, and upstream builds
 Shaderfilter for Linux on x86-64 alone.
 
+No Linux host gets Logitech's plugin: G HUB has no Linux build.
+
 Ubuntu has no native `obs-vkcapture`, so a game outside Flatpak can't be
 captured there. That is a known sore spot: neither Ubuntu nor Debian packages
 it, and Parker doesn't want our own builds mixed with upstream builds. Fedora
