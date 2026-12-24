@@ -96,6 +96,10 @@ link in it.
 - `obspython` exists only inside OBS. To run a script's logic outside it, put
   a stand-in, such as a `MagicMock`, in `sys.modules["obspython"]` before
   importing the script.
+- To run it in OBS without touching your own setup, make a folder with
+  junctions to the installation's `bin`, `core`, `data` and `obs-plugins`, and
+  start its `obs64.exe` with `--portable --multi`, which keeps the
+  configuration in that folder.
 - Edit the source, never the deployed file. On Windows, OBS's `scripts`
   directory is a link to the deployed one, so editing a script "in OBS" edits
   that, and `chezmoi` then stops to ask before it overwrites it.
@@ -149,6 +153,17 @@ play password included, to its log when a stream fails to open.
 
 **Default volume (multiplier)** is the volume a new tile starts at, from 0 to
 20: 1, the default, is -0.0 dB. Tiles already there keep their volume.
+
+**Cycle through stream audio** plays one stream at a time, in turn by name,
+for **Audio cycle length (s)**, 20 s by default, and mutes the rest. It takes
+over from **Mute new tiles**, which is grayed out. A color source named
+`srtrelay tiler border` borders the playing tile in **Border color**, red by
+default. It sits just under the tiles, so a background stays under it, and it
+is as thick as the margin: raise **Margin (px)** above its default for a
+border that shows well. Only tiles with a strip in OBS's audio mixer take a
+turn, however quiet they are. Every Media Source and ChronoTV Receiver has
+one, a stream without audio included. Turning the toggle off removes the
+border and leaves each tile muted or not as it was.
 
 **Tile area X (px)**, **Y**, **width** and **height** confine the tiles to part
 of the canvas of the scene they're in. A width or height of 0 reaches the

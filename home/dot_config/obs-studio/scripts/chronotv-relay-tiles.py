@@ -42,6 +42,11 @@ DEFAULT_PORT = 1337
 MAX_CANVAS = 32 * 1024  # OBS_SIZE_MAX in libobs/obs.c, OBS 33.0.3
 # 2000%, the top of OBS's Advanced Audio Properties (OBSAdvAudioCtrl.cpp, OBS 33.0.3).
 MAX_VOLUME = 20.0
+# The color source that borders the playing tile, and the private setting that marks it.
+BORDER_NAME = "srtrelay tiler border"
+BORDER_MARK = "srtrelay_tiler_border"
+DEFAULT_BORDER = 0xFF0000FF  # opaque red: OBS's colors are 0xAABBGGRR
+DEFAULT_CYCLE = 20  # seconds
 AREA_KEYS = ("area_x", "area_y", "area_width", "area_height")
 SOURCE_URL = (
     "https://github.com/regulad/dotfiles/blob/master/"
@@ -149,6 +154,78 @@ def aspect(item):
     return w / h if w and h else 16 / 9
 
 
+def has_audio(source):
+    """Whether OBS's audio mixer has a strip for the source, however quiet it is."""
+    # AudioMixer::addSource's test, in OBS 33.0.3.
+    return bool(
+        obs.obs_source_get_output_flags(source) & obs.OBS_SOURCE_AUDIO
+        and obs.obs_source_audio_active(source)
+    )
+
+
+def is_border(source):
+    if source and obs.obs_source_get_unversioned_id(source) == "color_source":
+        with data(obs.obs_source_get_private_settings(source)) as settings:
+            return obs.obs_data_get_bool(settings, BORDER_MARK)
+    return False
+
+
+def add_border(scene):
+    source = obs.obs_get_source_by_name(BORDER_NAME)
+    try:
+        if source:
+            if not is_border(source):
+                warn(BORDER_NAME, f'A source named "{BORDER_NAME}" already exists. No border.')
+                return None
+        else:
+            kind = obs.obs_get_latest_input_type_id("color_source")
+            source = obs.obs_source_create(kind, BORDER_NAME, None, None)
+            if not source:
+                warn(BORDER_NAME, "Could not create the border's color source")
+                return None
+            with data(obs.obs_source_get_private_settings(source)) as private:
+                obs.obs_data_set_bool(private, BORDER_MARK, True)
+        warnings.pop(BORDER_NAME, None)
+        return obs.obs_scene_add(scene, source)
+    finally:
+        if source:
+            obs.obs_source_release(source)
+
+
+def place(item, x, y, width, height, bounds_type):
+    pos, bounds = obs.vec2(), obs.vec2()
+    obs.vec2_set(pos, x, y)
+    obs.vec2_set(bounds, width, height)
+    obs.obs_sceneitem_set_rot(item, 0)
+    obs.obs_sceneitem_set_alignment(item, 5)  # OBS_ALIGN_LEFT | OBS_ALIGN_TOP
+    obs.obs_sceneitem_set_pos(item, pos)
+    obs.obs_sceneitem_set_bounds_type(item, bounds_type)
+    obs.obs_sceneitem_set_bounds_alignment(item, 0)  # OBS_ALIGN_CENTER
+    obs.obs_sceneitem_set_bounds(item, bounds)
+
+
+def frame(border, tiles, playing, margin, color):
+    """Put the border behind every tile, around the playing tile's pane and its margin."""
+    source = obs.obs_sceneitem_get_source(border)
+    with data(obs.obs_source_get_settings(source)) as settings:
+        current = obs.obs_data_get_int(settings, "color")
+    if current != color:
+        with data(obs.obs_data_create()) as update:
+            obs.obs_data_set_int(update, "color", color)
+            obs.obs_source_update(source, update)
+    pos, bounds = obs.vec2(), obs.vec2()
+    obs.obs_sceneitem_get_pos(tiles[playing], pos)
+    obs.obs_sceneitem_get_bounds(tiles[playing], bounds)
+    x, y = pos.x - margin, pos.y - margin
+    place(border, x, y, bounds.x + 2 * margin, bounds.y + 2 * margin, obs.OBS_BOUNDS_STRETCH)
+    # Just under the lowest tile, so that a background stays under the border.
+    lowest = min(obs.obs_sceneitem_get_order_position(item) for item in tiles.values())
+    at = obs.obs_sceneitem_get_order_position(border)
+    under = lowest - 1 if at < lowest else lowest
+    if at != under:
+        obs.obs_sceneitem_set_order_position(border, under)
+
+
 def pixels(size):
     # OBS snaps scene transforms to half pixels. Round down so adjacent panes fit.
     return max(0.5, int(2 * size + 1e-7) / 2)
@@ -239,15 +316,24 @@ def tile_area(canvas_width, canvas_height, x, y, width, height):
     return x, y, min(width or right, right), min(height or bottom, bottom)
 
 
+def shapes(n):
+    """The columns and rows of each regular grid that holds n tiles."""
+    return [(c, ceil(n / c)) for c in range(1, n + 1)]
+
+
+def fit_margin(width, height, n, margin):
+    # If the requested gaps cannot fit, leave at least one pixel per cell.
+    most = max(min((width - c) // (c + 1), (height - k) // (k + 1)) for c, k in shapes(n))
+    return max(0, min(margin, most))
+
+
 def grid(width, height, ratios, tolerance, margin):
     """Fit ordered rows to the tile area, centering shorter panes in each row."""
     n = len(ratios)
     if not n:
         return []
-    grids = [(c, ceil(n / c)) for c in range(1, n + 1)]
-    # If the requested gaps cannot fit, leave at least one pixel per cell.
-    max_margin = max(min((width - c) // (c + 1), (height - k) // (k + 1)) for c, k in grids)
-    margin = max(0, min(margin, max_margin))
+    grids = shapes(n)
+    margin = fit_margin(width, height, n, margin)
     if len(set(ratios)) == 1:
         r = ratios[0]
         h, cols = max(
@@ -275,16 +361,7 @@ def grid(width, height, ratios, tolerance, margin):
 
 def lay_out(tiles, streams, boxes, left, top):
     for stream, (x, y, w, h) in zip(streams, boxes):
-        item = tiles[stream]
-        pos, bounds = obs.vec2(), obs.vec2()
-        obs.vec2_set(pos, left + x, top + y)
-        obs.vec2_set(bounds, w, h)
-        obs.obs_sceneitem_set_rot(item, 0)
-        obs.obs_sceneitem_set_alignment(item, 5)  # OBS_ALIGN_LEFT | OBS_ALIGN_TOP
-        obs.obs_sceneitem_set_pos(item, pos)
-        obs.obs_sceneitem_set_bounds_type(item, obs.OBS_BOUNDS_SCALE_INNER)
-        obs.obs_sceneitem_set_bounds_alignment(item, 0)  # OBS_ALIGN_CENTER
-        obs.obs_sceneitem_set_bounds(item, bounds)
+        place(tiles[stream], left + x, top + y, w, h, obs.OBS_BOUNDS_SCALE_INNER)
 
 
 class Relay:
@@ -306,6 +383,11 @@ class Relay:
         self.interval = max(1, obs.obs_data_get_int(settings, "interval"))
         self.mute = obs.obs_data_get_bool(settings, "mute")
         self.volume = obs.obs_data_get_double(settings, "volume")
+        self.cycle = obs.obs_data_get_bool(settings, "cycle")
+        self.cycle_length = max(1, obs.obs_data_get_int(settings, "cycle_length"))
+        self.border_color = obs.obs_data_get_int(settings, "border_color")
+        self.playing = None  # while cycling, the stream whose audio plays
+        self.switch_at = self.gap = 0
         # Without ChronoTV the toggle is hidden, so its saved value can't apply.
         use_chronotv = obs.obs_data_get_bool(settings, "use_chronotv")
         self.kind = RECEIVER if use_chronotv and chronotv_loaded() else MEDIA
@@ -333,9 +415,16 @@ class Relay:
             items = obs.obs_scene_enum_items(scene)
             refs.callback(obs.sceneitem_list_release, items)
             tiles = {}
+            border = None
             changed = False
             for item in items:
                 tile = obs.obs_sceneitem_get_source(item)
+                if is_border(tile):
+                    if border or not self.cycle:
+                        obs.obs_sceneitem_remove(item)
+                    else:
+                        border = item
+                    continue
                 stream = tile_stream(tile)
                 if not stream:
                     continue
@@ -362,38 +451,69 @@ class Relay:
                     self.missing.pop(stream, None)
                     url = self.url(stream)
                     if stream not in tiles:
-                        item = add_tile(scene, stream, url, self.mute, self.volume, self.kind)
+                        mute = self.mute or self.cycle
+                        item = add_tile(scene, stream, url, mute, self.volume, self.kind)
                         if not item:
                             continue
                         tiles[stream] = item
                         changed = True
                     aim_tile(tiles[stream], url)
 
-            # Recheck the scene after the worker finishes. Only plain numbers leave OBS.
-            video = obs.obs_video_info()
-            if not tiles or not obs.obs_get_video_info(video):
+            self.arrange(tiles, changed, boxes)
+            if self.cycle:
+                self.spotlight(scene, tiles, border)
+
+    def arrange(self, tiles, changed, boxes):
+        # Recheck the scene after the worker finishes. Only plain numbers leave OBS.
+        video = obs.obs_video_info()
+        if not tiles or not obs.obs_get_video_info(video):
+            return
+        names = tuple(sorted(tiles))
+        ratios = tuple(aspect(tiles[name]) for name in names)
+        x, y, width, height = tile_area(video.base_width, video.base_height, *self.area)
+        self.gap = fit_margin(width, height, len(names), self.margin)
+        layout = x, y, width, height, names, ratios
+        if changed or layout != self.layout:
+            if self.plan:
+                self.plan.cancel()
+                self.plan = None
+            self.layout = layout
+            args = width, height, ratios, self.tolerance, self.margin
+            if len(set(ratios)) > 1:
+                self.plan = pool.submit(grid, *args)
                 return
-            names = tuple(sorted(tiles))
-            ratios = tuple(aspect(tiles[name]) for name in names)
-            x, y, width, height = tile_area(video.base_width, video.base_height, *self.area)
-            layout = x, y, width, height, names, ratios
-            if changed or layout != self.layout:
-                if self.plan:
-                    self.plan.cancel()
-                    self.plan = None
-                self.layout = layout
-                args = width, height, ratios, self.tolerance, self.margin
-                if len(set(ratios)) > 1:
-                    self.plan = pool.submit(grid, *args)
-                    return
-                boxes = grid(*args)
-            if boxes is not None:
-                lay_out(tiles, names, boxes, x, y)
+            boxes = grid(*args)
+        if boxes is not None:
+            lay_out(tiles, names, boxes, x, y)
+
+    def spotlight(self, scene, tiles, border):
+        """Play one stream's audio at a time, in turn, with a border around its tile."""
+        audible = [
+            name for name in sorted(tiles) if has_audio(obs.obs_sceneitem_get_source(tiles[name]))
+        ]
+        now = monotonic()
+        if self.playing not in audible or now >= self.switch_at:
+            # The next by name, wrapping round, which holds when the playing one has gone.
+            later = [name for name in audible if self.playing is None or name > self.playing]
+            self.playing = next(iter(later or audible), None)
+            self.switch_at = now + self.cycle_length
+        for name, item in tiles.items():
+            source = obs.obs_sceneitem_get_source(item)
+            obs.obs_source_set_muted(source, name != self.playing)
+        if self.playing is None:
+            if border:
+                obs.obs_sceneitem_remove(border)
+            return
+        border = border or add_border(scene)
+        if border:
+            frame(border, tiles, self.playing, self.gap, self.border_color)
 
     def poll(self):
         if self.plan and self.plan.done():
             plan, self.plan = self.plan, None
             self.reconcile(boxes=plan.result())
+        if self.cycle and monotonic() >= self.switch_at:
+            self.reconcile()
         if self.request:
             if not self.request.done():
                 return
@@ -425,6 +545,13 @@ def script_description():
         f'<p><a href="{SOURCE_URL}">Copyright (C) 2026 Parker Wahle. Licensed under the GNU '
         "AGPLv3 or later, with no warranty.</a></p>"
     )
+
+
+def on_cycle_toggled(props, prop, settings):
+    """Cycling decides what's muted, so "Mute new tiles" has no say then."""
+    cycling = obs.obs_data_get_bool(settings, "cycle")
+    obs.obs_property_set_enabled(obs.obs_properties_get(props, "mute"), not cycling)
+    return True
 
 
 def script_properties():
@@ -487,6 +614,14 @@ def script_properties():
     )
     obs.obs_property_set_long_description(volume, "The volume of new tiles. 1 is -0.0 dB.")
     obs.obs_properties_add_bool(props, "mute", "Mute new tiles")
+    cycle = obs.obs_properties_add_bool(props, "cycle", "Cycle through stream audio")
+    obs.obs_property_set_long_description(
+        cycle, "Play one stream's audio at a time, in turn, with a border around its tile."
+    )
+    obs.obs_property_set_modified_callback(cycle, on_cycle_toggled)
+    obs.obs_properties_add_int(props, "cycle_length", "Audio cycle length (s)", 1, 3600, 1)
+    border = obs.obs_properties_add_color_alpha(props, "border_color", "Border color")
+    obs.obs_property_set_long_description(border, "The border is as thick as the margin.")
     return props
 
 
@@ -496,6 +631,9 @@ def script_defaults(settings):
     obs.obs_data_set_default_int(settings, "interval", 3)
     obs.obs_data_set_default_double(settings, "volume", 1.0)
     obs.obs_data_set_default_bool(settings, "mute", True)
+    obs.obs_data_set_default_bool(settings, "cycle", False)
+    obs.obs_data_set_default_int(settings, "cycle_length", DEFAULT_CYCLE)
+    obs.obs_data_set_default_int(settings, "border_color", DEFAULT_BORDER)
     obs.obs_data_set_default_bool(settings, "use_chronotv", True)
 
 
@@ -506,7 +644,7 @@ def script_update(settings):
         relay.request.cancel()
     if relay and relay.plan:
         relay.plan.cancel()
-    relay = None
+    previous, relay = relay, None
     api = obs.obs_data_get_string(settings, "api").strip().rstrip("/")
     if not api:
         return
@@ -520,6 +658,8 @@ def script_update(settings):
         return
     warnings.pop("config", None)
     relay = Relay(settings, api, f"[{host}]" if ":" in host else host)
+    if previous:  # A changed setting doesn't restart the audio cycle.
+        relay.playing, relay.switch_at = previous.playing, previous.switch_at
 
 
 def on_event(event):
