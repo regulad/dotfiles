@@ -2,6 +2,14 @@
 
 Operational conventions for any agent working in this repository. chezmoi's source state is `home/`, which `.chezmoiroot` names; nothing outside it is deployed to `$HOME`. Source paths here and in `docs/` are relative to `home/`, as chezmoi's own are; `docs/`, `tools/`, `.github/` and `system/`, the system instance's source applied as root to `/` (`docs/system-instance.md`), are at the repository's top.
 
+<!-- LTeX: rules-=KEY_WORDS rules-=CUSTOM_PERIOD_COMMA_INSIDE_QUOTE -->
+The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+"SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and
+"OPTIONAL" in this document are to be interpreted as described in BCP 14
+[RFC2119] [RFC8174] when, and only when, they appear in all capitals, as
+shown here.
+<!-- LTeX: rules#=KEY_WORDS rules#=CUSTOM_PERIOD_COMMA_INSIDE_QUOTE -->
+
 ## Hardware
 
 - x86-64 machines are expected to support x86-64-v3, as Parker decided and README.md says, so nothing checks the CPU. Intel Macs on a macOS older than Tahoe 26 are the exception: what they get can't assume v3.
@@ -37,7 +45,7 @@ Operational conventions for any agent working in this repository. chezmoi's sour
 ## Linux feature parity
 
 - Ubuntu and Fedora, Bluefin included, get the same features, and so do hosts with Flatpak and without it (WSL, and containers not set up for it), as Parker decided: what a desktop with Flatpak gets from Flathub, one without gets from its distribution's packages or Homebrew. A tool or app goes in for all of them at once. Discord is the one possible exception: it comes only from Flathub, which a container has only when set up for it (`docs/containers.md`, "Flatpak in a desktop container"). A WSL instance leaving out what its Windows host runs, as Claude Desktop, Discord and Bitwarden, is not a gap.
-- OBS's plugins on Linux without Flatpak are ChronoTV and Composite Blur, on x86-64 Ubuntu with the OBS project's OBS, and Shaderfilter, on x86-64 Ubuntu and Fedora, as Parker decided; Audio Monitor, Background Removal and DistroAV are not to be installed there. See "Linux OBS plugins" in `docs/hookscripts.md` for why.
+- OBS plugins have rules of their own about gaps: see [OBS plugins](#obs-plugins).
 - Parity need not be one to one between distributions, or between architectures of one, where a proprietary program's policy is the cause, as Parker decided. Claude Desktop isn't built for Fedora, and ublue's cask of its `.deb`, which stays all the same, is x86_64 only. Flathub has no ARM64 build of Discord. And an ARM64 host without Flatpak goes without Bitwarden desktop, whose deb and RPM upstream builds for x86-64 alone, as Parker accepted.
 - A package that drives hardware a container doesn't have, as `hostapd` and `linux-wifi-hotspot` a Wi-Fi card and `ufiformat` a floppy drive, goes on a machine of its own only, as Parker decided: not into a container of any kind. WSL is one too, a special one, which runs in a constrained cgroup2 above the WSL kernel. In `fedora-packages.toml` that is `native = true`, and `021-apt-packages` gates the same way.
 
@@ -57,10 +65,10 @@ Operational conventions for any agent working in this repository. chezmoi's sour
 
 ## Packaging
 
-- Use an existing package when one is available. Package missing tools in a manager the platform already uses. For Homebrew, add a formula to `regulad/homebrew-tap`. Never write a hookscript that installs straight from a binary distribution site such as SourceForge, a GitHub release or a GitHub Actions artifact unless the user asks for exactly that.
+- Use an existing package when one is available. Package missing tools in a manager the platform already uses. For Homebrew, add a formula to `regulad/homebrew-tap`, or a cask for a prebuilt binary; on Linux, only for a bare tarball with no assets for a package manager. Never write a hookscript that installs straight from a binary distribution site such as SourceForge, a GitHub release or a GitHub Actions artifact unless the user asks for exactly that.
 - No build scripting for a FOSS project goes into this repository, as Parker decided: nothing here clones one and compiles or packages it, as a fallback either. Where the package managers here lack a build, it comes from one that others publish, such as the unofficial builds OBS's wiki lists, or as a package definition where those live: a brew formula in `regulad/homebrew-tap`, or what plays that part elsewhere, as an AUR script does on Arch, which nothing here targets. Vencord is the exception, as Parker decided: it is built from source, as its userplugins are compiled into it.
 - We don't mix our own builds with upstream builds, as Parker decided. `obs-vkcapture` is a case: neither Ubuntu nor Debian packages it and upstream releases no binaries, and building it ourselves to sit beside the OBS project's OBS is out. So Ubuntu has no native capture plugin or capture tools, and a game outside Flatpak can't be captured there. It is a known sore spot; don't propose a build for it.
-- On Windows, an installer that registers its application with Windows Installer or Add/Remove Programs belongs in WinGet. Verify that Windows reports the installed name and version. Commit the manifests to `regulad/winget-regulad`, list them in `packages.jsonc` and check that WinGet recognizes an existing installation. Reserve the `regulad/scoop-regulad` Scoop bucket for tools without a registered installer, such as portable archives.
+- On Windows, an installer that writes a proper Add/Remove Programs entry belongs in WinGet, whether it's an MSI, an Inno Setup `.exe` or another kind. Verify that the entry reports the installed name and version. Commit the manifests to `regulad/winget-regulad`, list them in `packages.jsonc` and check that WinGet recognizes an existing installation. Reserve the `regulad/scoop-regulad` Scoop bucket for tools without such an installer, such as portable archives.
 - Consider each new or corrected WinGet manifest for submission to [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs). Check existing packages and pull requests first. Track outstanding submissions in [winget-regulad#2](https://github.com/regulad/winget-regulad/issues/2).
 - Parker's own Windows programs that ship WinGet manifests on their releases are listed by repository in `packages.jsonc`. For both release and locally maintained manifests, `00-nt/100-winget` adds the explicit source `regulad` and selects it with `source = "regulad"` in `.chezmoidata/winget-packages.toml`.
 - Windows on ARM runs x64 OBS and x64 plugins, as Parker decided, because WinGet carries no ARM64 OBS. `.chezmoidata/winget-packages.toml` pins OBS and ChronoTV with `architecture = "x64"`.
@@ -70,6 +78,31 @@ Operational conventions for any agent working in this repository. chezmoi's sour
 - Every filetype handled regularly has a language server configured, filetypes that hold prose included. Prose is checked by LanguageTool, through the front end suited to its markup, such as LTeX+ (`ltex-ls-plus`) for Markdown, MDX and LaTeX.
 - Each language server is configured in four places: the LLM harnesses (Claude Code and Codex), Vim through coc.nvim, Neovim, and VS Code.
 - `docs/language-servers.md` says what each server is set up with, and where its settings come from.
+
+## OBS plugins
+
+What adding an OBS plugin takes, as Parker decided. [Packaging](#packaging), [Headless gates](#headless-gates) and [Writes at run time](#writes-at-run-time) apply too.
+
+### Platforms
+
+- A plugin MUST be declared in dotfiles rather than installed by hand, and SHOULD reach every headful platform: Windows, macOS, Linux with Flatpak and Linux without it.
+- A plugin MAY be missing on some platforms or architectures, as when macOS or Linux without Flatpak lacks one that Linux with Flatpak has. This is an exception to [Linux feature parity](#linux-feature-parity).
+- An agent SHOULD close a gap where a package definition or a mirror job is enough: a cask, a WinGet or Flatpak manifest, or a `regulad/jobs` job. It MUST NOT force in an upstream package that doesn't fit the platform's OBS, such as one that would remove it.
+- Each gap, and why it's there, MUST be recorded in `docs/hookscripts.md` with that platform's plugins.
+- On Linux without Flatpak, ChronoTV and Composite Blur go on x86-64 Ubuntu with the OBS project's OBS, and Shaderfilter on x86-64 Ubuntu and Fedora. Audio Monitor, Background Removal and DistroAV MUST NOT be installed there.
+
+### Sources
+
+- **Windows:** WinGet, where upstream ships an installer that writes a proper Add/Remove Programs entry, as [Packaging](#packaging) describes. Where a plugin is wanted but has no such installer, an agent MUST open a dialogue with the user before adding it. A stale community manifest SHOULD be copied into `regulad/winget-regulad` and corrected.
+- **macOS:** the project's own cask where it has one. Otherwise, a `regulad/tap` cask SHOULD run the project's package, which installs into `/Library`, and link the plugin into the user's plugins directory. That cask MUST say in a comment that it isn't to be submitted to `homebrew-cask`, because of where OBS loads plugins from. This route hasn't had much exercise, so don't take it as proven.
+- **Linux with Flatpak:** Flathub's add-on to OBS, or where Flathub has none, one in `regulad/flatpak-regulad`. One of Parker's own plugins served from there SHOULD also get an issue on its repository about submitting it to Flathub.
+- **Linux without Flatpak:** an upstream `.deb` or `.rpm` MUST go into a Nexus apt or yum repository that a `regulad/jobs` job fills. A `regulad/tap` cask makes sense only where upstream's build is a bare tarball, with no assets for a package manager. A cask MUST put the plugin where every OBS it's for loads it, as OBS 32 and 33 differ (`docs/hookscripts.md`, "Linux OBS plugins").
+
+### Checks
+
+- A runtime the plugin needs, as DistroAV needs NDI, MUST be installed with it, except where its Flatpak add-on brings its own.
+- A package SHOULD be checked to contain the plugin, and OBS to load it: OBS's log names what it loaded. On Linux, OBS under `xvfb-run` in a container does this without a desktop.
+- A report of plugin work SHOULD include a table of plugins by platform, with each package manager and package name, what wasn't checked, and any plugin installed on this machine that dotfiles doesn't declare.
 
 ## OBS scripts
 

@@ -144,11 +144,13 @@ WinGet carries no ARM64 OBS. The script installs OBS and ChronoTV with
 
 On headful Macs from Sonoma on, `00-macos/040-macos-casks` installs DistroAV
 from its project's own tap, and Audio Monitor, Background Removal, Composite
-Blur and Shaderfilter from `regulad/tap`. ChronoTV has no macOS build. Each cask runs its
-project's package, which installs into `/Library`, and links the plugin into
-`~/Library/Application Support/obs-studio/plugins`: OBS loads `.plugin` bundles
-from the user's Library, not the system's, so a second user of the Mac gets the
-link only from their own apply. Ventura's pinned brew can't load the casks.
+Blur and Shaderfilter from `regulad/tap`. ChronoTV has no macOS build.
+Logitech's OBS plugin isn't installed there: Homebrew's G HUB cask doesn't
+carry it. Each cask runs its project's package, which installs into `/Library`,
+and links the plugin into `~/Library/Application Support/obs-studio/plugins`:
+OBS loads `.plugin` bundles from the user's Library, not the system's, so a
+second user of the Mac gets the link only from their own apply. Ventura's pinned
+brew can't load the casks.
 
 ### Linux OBS plugins
 
