@@ -71,6 +71,10 @@ Operational conventions for any agent working in this repository. chezmoi's sour
 - Each language server is configured in four places: the LLM harnesses (Claude Code and Codex), Vim through coc.nvim, Neovim, and VS Code.
 - `docs/language-servers.md` says what each server is set up with, and where its settings come from.
 
+## OBS scripts
+
+- [`docs/obs-scripts.md`](docs/obs-scripts.md) says where OBS's Python scripts live and how to write, license and apply one. Read it before adding or changing a script.
+
 ## Terminals in hookscripts
 
 - A program that behaves differently when it has a terminal runs in a hookscript cut off from it, as Parker decided: a local apply and `wsl-update`'s have one, and CI's have none, so CI never runs the other path.

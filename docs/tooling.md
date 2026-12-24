@@ -75,67 +75,8 @@ MacPorts publishes [uv](https://packages.macports.org/uv/) and
 
 ### OBS scripting
 
-OBS on Windows and macOS needs a [Python install path](https://docs.obsproject.com/scripting).
-On desktop hosts, chezmoi updates only `[Python]` → `Path64bit` in the OBS
-settings. Close OBS before applying so it can't overwrite the update on exit.
-Check the loaded version under **Tools → Scripts → Python Settings**.
-
-* Windows uses the native CPython 3.12 directory that `00-nt/501-python`
-  provisions through uv. The directory follows patch updates. OBS 33.0.3
-  [searches up to 3.12](https://github.com/obsproject/obs-studio/blob/33.0.3/shared/obs-scripting/obs-scripting-python-import.c#L26-L84).
-* On macOS 13 and newer, the native Homebrew install adds `python@3.12` for
-  OBS. The Catalina through Monterey casks use their existing Python formula
-  and store the path in `global.ini`. OBS 31 and newer use `user.ini`.
-* Linux uses the Python runtime linked into its OBS build.
-
-The srtrelay tiler is a script, `chronotv-relay-tiles.py`. It keeps that
-filename because existing collections load it by it. Load
-`~/.config/obs-studio/scripts/chronotv-relay-tiles.py` from **Tools →
-Scripts** in the collection that should show the relay. That path works in
-every OBS on Linux too, the Flatpak included, though the script itself is in
-`~/.local/share/obs-studio/scripts` there. It needs only Python's standard
-library. The ChronoTV plugin is optional. On x86-64 Linux with Flatpak, it
-comes as an add-on to OBS
-([hookscripts.md](hookscripts.md#linux-obs-plugins)). Elsewhere on Linux, unpack
-it into `~/.local/share/obs-studio/plugins`, as ChronoTV's README says. One worker polls
-`/streams`. An OBS timer updates the scene after a successful response.
-Leave **Stream prefix** blank for all streams, or enter a case-sensitive
-prefix such as `cam-` to select `cam-1` and `cam-2`. The next successful poll
-removes excluded tiles. Matching streams keep their tiles until three
-consecutive misses. A failed request leaves the tiles alone.
-
-Where OBS has loaded the ChronoTV plugin, the settings show **Use ChronoTV
-receiver**, on by default, and the tiles are ChronoTV Receivers. With it off,
-or without the plugin, each tile is OBS's Media Source, named
-`<stream> (relay media)`, without ChronoTV's alignment. It stays connected
-off-air, as a receiver does. Switching replaces the tiles at the next
-successful poll, so filters and volume set on a tile are lost. That includes a
-collection with receivers, opened where the plugin isn't loaded. OBS 33.0.3 can
-[write a Media Source's URL](https://github.com/obsproject/obs-studio/blob/33.0.3/shared/media-playback/media-playback/media.c#L700),
-play password included, to its log when a stream fails to open.
-
-**Tile area X (px)**, **Y**, **width** and **height** confine the tiles to part
-of the canvas of the scene they're in. A width or height of 0 reaches the
-canvas's edge, so the defaults of 0 use the whole canvas.
-
-Tiles keep their aspect ratios and stream order. Streams with the same
-aspect ratio share one pane size. The script assumes 16:9 until a tile
-reports dimensions, then checks for changes on each successful poll.
-**Margin (px)** sets the minimum gap between tiles and around the tile area.
-Adjacent tiles share a single gap. The default is 1 px. Set it to 0 for
-no added spacing. Oversized margins shrink to keep every tile on screen.
-
-For mixed ratios, the worker searches ordered rows for high coverage of the
-tile area.
-**Coverage tolerance (%)** lets it trade up to that many percentage points
-of the best coverage found for more equal pane areas. The default is 5.
-Set it to 0 to prioritize coverage or 100 to aim for equal areas.
-
-To migrate an existing collection, close OBS, back up the collection JSON,
-and change the script filename from `chronotv-relay-tiles.lua` to
-`chronotv-relay-tiles.py` under `modules` → `scripts-tool`. This keeps the
-settings and existing receivers. Keep collection files and backups local
-because they can contain the play password.
+The Python that OBS runs its scripts with, and the scripts themselves, are in
+[obs-scripts.md](obs-scripts.md).
 
 ## Provider audit, 2026-10-17
 

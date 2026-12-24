@@ -129,6 +129,7 @@ Longer write-ups live in `docs/`. chezmoi's source state is `home/`, which `.che
 - [Hookscripts](docs/hookscripts.md) -- the preambles, script order, the brew prefix, C/C++ language support.
 - [System instance](docs/system-instance.md) -- a second chezmoi instance, `system/`, which every apply on Linux and macOS applies as root to `/` first, for the work that takes root.
 - [Tooling](docs/tooling.md) -- Homebrew versus uv/pnpm, explicit Python versions, pinned-era fallbacks and validation.
+- [OBS scripts](docs/obs-scripts.md) -- how OBS's Python scripts are laid out, written, licensed and applied, and the srtrelay tiler.
 - [Homebrew on older macOS](docs/homebrew-older-macos.md) -- era-pinned brew for releases Homebrew no longer bottles for, the Catalina floor, `brew update`, MacPorts, bootstrapping 10.x.
 - [Rosetta brew](docs/rosetta-brew.md) -- the x86_64 brew in `/usr/local` on Apple Silicon up to Tahoe 26, `intel`/`arm`, and `nativeArch`.
 - [Bottle mirror](docs/brew-mirror.md) -- every brew fetches bottles through a Nexus proxy of ghcr.io, except on GitHub-hosted runners.
