@@ -209,8 +209,6 @@ packages = [
     { id = "exeldro.OBSAudioMonitor", gui = true },
     # The OBS 33 MSI registers with Windows Installer. Track its community submission in winget-regulad#2.
     { id = "FiniteSingularity.CompositeBlur", gui = true, source = "regulad", closes = ['%ProgramFiles%\obs-studio\bin\64bit\obs64.exe'] },
-    # Its Inno Setup installer closes programs that hold a file it replaces.
-    { id = "exeldro.OBSShaderfilter", gui = true, source = "regulad", closes = ['%ProgramFiles%\obs-studio\bin\64bit\obs64.exe'] },
     # G HUB supplies logi_obs_plugin_x64.dll to an installed OBS Studio.
     { id = "Logitech.GHUB", gui = true },
     { id = "Libretro.RetroArch", gui = true },

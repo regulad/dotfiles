@@ -125,15 +125,13 @@ Docker images remain headless.
 
 On headful Windows hosts, `00-nt/100-winget` installs OBS before its
 plugins. WinGet supplies Audio Monitor, Background Removal, ChronoTV,
-Composite Blur, DistroAV, Shaderfilter and Logitech G HUB, which includes the
-Logitech OBS plugin.
+Composite Blur, DistroAV and Logitech G HUB, which includes the Logitech
+OBS plugin.
 DistroAV skips WinGet dependency resolution because the same script already
 installs OBS and [the NDI runtime](#ndi-runtime) from their respective sources.
 The [regulad WinGet source](https://github.com/regulad/winget-regulad)
-provides `FiniteSingularity.CompositeBlur` and `exeldro.OBSShaderfilter`.
-Composite Blur's MSI registers with Windows Installer and uses the OBS 33
-directory under `%ProgramData%\obs-studio\plugins`. Shaderfilter's Inno Setup
-installer registers in Add/Remove Programs and installs into OBS's own directory.
+provides `FiniteSingularity.CompositeBlur`. Its MSI registers with Windows
+Installer and uses the OBS 33 directory under `%ProgramData%\obs-studio\plugins`.
 Close OBS before applying plugin changes.
 
 Windows on ARM runs x64 OBS and x64 plugins under emulation, as Parker decided:
@@ -143,8 +141,8 @@ WinGet carries no ARM64 OBS. The script installs OBS and ChronoTV with
 ### macOS OBS plugins
 
 On headful Macs from Sonoma on, `00-macos/040-macos-casks` installs DistroAV
-from its project's own tap, and Audio Monitor, Background Removal, Composite
-Blur and Shaderfilter from `regulad/tap`. ChronoTV has no macOS build. Each cask runs its
+from its project's own tap, and Audio Monitor, Background Removal and Composite
+Blur from `regulad/tap`. ChronoTV has no macOS build. Each cask runs its
 project's package, which installs into `/Library`, and links the plugin into
 `~/Library/Application Support/obs-studio/plugins`: OBS loads `.plugin` bundles
 from the user's Library, not the system's, so a second user of the Mac gets the
@@ -153,8 +151,8 @@ link only from their own apply. Ventura's pinned brew can't load the casks.
 ### Linux OBS plugins
 
 On headful x86_64 Linux hosts with Flatpak, `00-linux/027-flatpak-packages`
-installs Audio Monitor, Background Removal, Composite Blur, DistroAV and
-Shaderfilter beside OBS, each as Flathub's add-on to it, and ChronoTV's add-on from
+installs Audio Monitor, Background Removal, Composite Blur and DistroAV beside
+OBS, each as Flathub's add-on to it, and ChronoTV's add-on from
 [`regulad/flatpak-regulad`](https://github.com/regulad/flatpak-regulad), as
 Flathub has none. `174-obs-flatpak-scripts` lets OBS reach the host's Avahi,
 which DistroAV finds NDI devices through.
@@ -175,11 +173,8 @@ fit:
 - **Background Removal** depends on Ubuntu's `libobs`, so installing it removes
   the PPA's OBS.
 
-Shaderfilter is left out there too: Ubuntu doesn't package it, and upstream
-publishes no `.deb`.
-
-Fedora and ARM64 get none of the six without Flatpak: Composite Blur has no
-build for them, ChronoTV needs OBS 33, and Fedora doesn't package Shaderfilter.
+Fedora and ARM64 get none of the five without Flatpak: Composite Blur has no
+build for them, and ChronoTV needs OBS 33.
 
 Ubuntu has no native `obs-vkcapture`, so a game outside Flatpak can't be
 captured there. That is a known sore spot: neither Ubuntu nor Debian packages
