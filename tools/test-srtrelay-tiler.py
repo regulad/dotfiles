@@ -225,12 +225,12 @@ def hidden(name, exe, *arguments):
 
 
 def windows(desktop):
-    """The titles of the desktop's visible windows: a dialog there is one nobody can see."""
-    return [
-        win32gui.GetWindowText(window)
-        for window in desktop.EnumDesktopWindows()
-        if win32gui.IsWindowVisible(window)
-    ]
+    """The desktop's visible windows."""
+    try:
+        found = desktop.EnumDesktopWindows()
+    except pywintypes.error:  # what pywin32 raises for a desktop with no window
+        return []
+    return [window for window in found if win32gui.IsWindowVisible(window)]
 
 
 def tiles(state):
@@ -280,7 +280,9 @@ class Probe:
             if exited or time.monotonic() > deadline:
                 why = "OBS exited" if exited else f"timed out after {timeout} s"
                 last = self.states()[-1:]
-                shown = "" if exited else f"; windows: {windows(self.desktop)}"
+                # A dialog there is one that nobody can see.
+                titles = [] if exited else map(win32gui.GetWindowText, windows(self.desktop))
+                shown = f"; windows: {list(titles)}"
                 raise AssertionError(f"{why}, waiting for {what}{shown}; last scene: {last}")
         return found
 
@@ -346,8 +348,8 @@ def scenario(probe, streams):
     print(f"ok: the streams take turns of {CYCLE} s in name order, and the border follows")
 
     enabled = probe.run("toggle")["result"]
-    expect(enabled == [False, True, False], f'"Mute new tiles" enabled: {enabled}')
-    print('ok: "Mute new tiles" is grayed out while cycling')
+    expect(enabled == [False, True, True, False], f'"Mute new tiles" enabled: {enabled}')
+    print('ok: "Mute new tiles" is grayed out while cycling, from the moment the settings open')
 
     done = probe.run("background")["t"]
     state = probe.state("the tiler to move its border", since=done + 2)

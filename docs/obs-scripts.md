@@ -58,6 +58,11 @@ OBS calls whichever of these functions a script defines:
   where a slow callback delays frames. Slow work, such as a network request,
   SHOULD run on a worker thread that touches no OBS object, with a timer
   picking up the result.
+- OBS 33.0.3 opens a script's settings without running their
+  `obs_property_set_modified_callback` callbacks, which then run only as a
+  setting changes. A script whose callbacks show, hide or disable settings
+  SHOULD end `script_properties()` with `obs_properties_apply_settings`, on
+  the settings that `script_update` was given.
 - `obs.script_log(obs.LOG_INFO, message)` writes to the script log.
 - A script SHOULD need only Python's standard library.
 

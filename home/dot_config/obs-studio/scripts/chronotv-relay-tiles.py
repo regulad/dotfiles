@@ -54,6 +54,7 @@ SOURCE_URL = (
 )
 
 pool = relay = None
+script_settings = None  # the object the Scripts window edits, from script_update
 warnings = {}
 
 
@@ -554,6 +555,12 @@ def on_cycle_toggled(props, prop, settings):
     return True
 
 
+def add_spacer(props, name):
+    """A blank line between blocks of settings. OBS has no separator of its own."""
+    # An info text with no value shows its description alone, here a space.
+    obs.obs_properties_add_text(props, name, " ", obs.OBS_TEXT_INFO)
+
+
 def script_properties():
     props = obs.obs_properties_create()
     api = obs.obs_properties_add_text(props, "api", "Relay API URL", obs.OBS_TEXT_DEFAULT)
@@ -572,6 +579,8 @@ def script_properties():
     obs.obs_property_set_long_description(
         prefix, "Match the start of each stream name, including case. Leave blank for all streams."
     )
+    obs.obs_properties_add_int(props, "interval", "Ask the relay every (s)", 1, 60, 1)
+    add_spacer(props, "spacer_scene")
     scene = obs.obs_properties_add_list(
         props, "scene", "Scene", obs.OBS_COMBO_TYPE_LIST, obs.OBS_COMBO_FORMAT_STRING
     )
@@ -584,6 +593,7 @@ def script_properties():
         "Off: tile OBS's Media Source instead, without that alignment.",
     )
     obs.obs_property_set_visible(chronotv, chronotv_loaded())
+    add_spacer(props, "spacer_layout")
     labels = (
         "Tile area X (px)",
         "Tile area Y (px)",
@@ -608,12 +618,13 @@ def script_properties():
         tolerance,
         "Allow this many percentage points less coverage of the tile area for more equal panes.",
     )
-    obs.obs_properties_add_int(props, "interval", "Ask the relay every (s)", 1, 60, 1)
+    add_spacer(props, "spacer_audio")
     volume = obs.obs_properties_add_float(
         props, "volume", "Default volume (multiplier)", 0.0, MAX_VOLUME, 0.01
     )
     obs.obs_property_set_long_description(volume, "The volume of new tiles. 1 is -0.0 dB.")
     obs.obs_properties_add_bool(props, "mute", "Mute new tiles")
+    add_spacer(props, "spacer_cycle")
     cycle = obs.obs_properties_add_bool(props, "cycle", "Cycle through stream audio")
     obs.obs_property_set_long_description(
         cycle, "Play one stream's audio at a time, in turn, with a border around its tile."
@@ -622,6 +633,9 @@ def script_properties():
     obs.obs_properties_add_int(props, "cycle_length", "Audio cycle length (s)", 1, 3600, 1)
     border = obs.obs_properties_add_color_alpha(props, "border_color", "Border color")
     obs.obs_property_set_long_description(border, "The border is as thick as the margin.")
+    # OBS 33.0.3 opens a script's settings without running their callbacks.
+    if script_settings is not None:
+        obs.obs_properties_apply_settings(props, script_settings)
     return props
 
 
@@ -638,7 +652,8 @@ def script_defaults(settings):
 
 
 def script_update(settings):
-    global relay
+    global relay, script_settings
+    script_settings = settings
     # A running request can finish, but its old Relay can no longer be polled.
     if relay and relay.request:
         relay.request.cancel()

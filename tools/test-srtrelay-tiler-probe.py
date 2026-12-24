@@ -67,16 +67,24 @@ def snapshot():
 
 
 def toggle():
-    """Whether "Mute new tiles" is enabled as the cycle toggle is clicked on, off and on."""
-    props = tiler.script_properties()
-    settings = obs.obs_data_create()
+    """Whether "Mute new tiles" is enabled when the settings open, and after a click on cycling.
+
+    First with cycling saved on, then with it saved off.
+    """
+    other = load_tiler()
     enabled = []
-    for cycling in (True, False, True):
+    for cycling in (True, False):
+        settings = obs.obs_data_create_from_json(options["settings"])
         obs.obs_data_set_bool(settings, "cycle", cycling)
-        obs.obs_properties_apply_settings(props, settings)
-        enabled.append(obs.obs_property_enabled(obs.obs_properties_get(props, "mute")))
-    obs.obs_data_release(settings)
-    obs.obs_properties_destroy(props)
+        other.script_update(settings)
+        props = other.script_properties()  # all that opening Tools -> Scripts does
+        mute = obs.obs_properties_get(props, "mute")
+        enabled.append(obs.obs_property_enabled(mute))
+        obs.obs_data_set_bool(settings, "cycle", not cycling)
+        obs.obs_properties_apply_settings(props, settings)  # as a click does
+        enabled.append(obs.obs_property_enabled(mute))
+        obs.obs_properties_destroy(props)
+        obs.obs_data_release(settings)
     return enabled
 
 
