@@ -2,13 +2,28 @@
 # oh my zsh, and its zsh-autosuggestions plugin. The login shell itself is the
 # system instance's 00-linux/130-shell-setup, which sets it as root at the start of
 # this apply.
+
+# oh my zsh's installer refuses to run without zsh. A layered zsh, as Bazzite's,
+# is there only from the next boot, so the first apply leaves all of this to a
+# later one: nothing may make ~/.oh-my-zsh before the installer does.
+if ! command -v zsh >/dev/null 2>&1; then
+	echo "notice: there is no zsh yet, so oh my zsh waits for an apply that finds it (after a reboot, where rpm-ostree has just layered it)" >&2
+	exit 0
+fi
+
 if ! [ -d ~/.oh-my-zsh ]; then
 	# oh my zsh install process mutates the user's ~/.zshrc and there is no way to disable this behaviour
 	touch ~/.zshrc
 	mv ~/.zshrc ~/.zshrc.pre-oh-my-zsh
-	sh -c "$(curl -fsSL --retry 3 https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended >/dev/null
-	rm ~/.zshrc
+	install_status=0
+	sh -c "$(curl -fsSL --retry 3 https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended >/dev/null || install_status=$?
+	# Put back whether the installer worked or not.
+	rm -f ~/.zshrc
 	mv ~/.zshrc.pre-oh-my-zsh ~/.zshrc
+	if [ "$install_status" -ne 0 ]; then
+		echo "error: oh my zsh's installer failed" >&2
+		exit "$install_status"
+	fi
 elif [ -n "${DOTFILES_IMAGE_BUILD:-}" ]; then
 	# An image build installs what is missing and upgrades nothing
 	# (DOTFILES_IMAGE_BUILD, docs/hookscripts.md), here or below.
