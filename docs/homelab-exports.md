@@ -34,7 +34,8 @@ lives there rather than in `~/.ssh`, which the dotfiles image run read-only
 can't write ([containers.md](containers.md#the-dotfiles-image)). The
 `~/.ssh/known_hosts` that held them before is still read, and
 `.chezmoiignore.tmpl` keeps both out of this repository. github.com's keys
-come from the managed `known_hosts.d/github` beside homelab's.
+come from the managed `known_hosts.d/github` beside homelab's, and those of
+hosts defined in this repository from `known_hosts.d/dotfiles`.
 
 To pick up a new export on a machine: `git pull` the source, then
 `chezmoi apply ~/.ssh/config.d/98-homelab ~/.ssh/known_hosts.d/homelab`.

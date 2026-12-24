@@ -1,0 +1,8 @@
+# SSH host keys of hosts this repository defines itself (config.d/99-*), each
+# under the HostKeyAlias its block sets. homelab's are in known_hosts.d/homelab.
+
+# minilith: its /etc/ssh/ssh_host_*_key.pub, read on 2026-12-24 over a session
+# that verified the ED25519 key the Windows workstation had already recorded.
+minilith ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBP5EtKspBkJVjO8lHzHgcxYOMnr3LHC0adM2/0RH5eb8t4Tvtzb9uSz6pYfWdM0vyrfELUNazxkmqKJSOnQ17Oo=
+minilith ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIWOB26KKHwhtcigNf/jdKidqhzOAs70l0xpFP0U+cuh
+minilith ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQDRlOcvADe9MHfDVkQLDWpExjAjCoHCQncxi1Y+aiEVCGYA09lA0h3OqEPAoqnnOVQQFXHThznq1BjoUoVVi9QK6A+oVTuBc12One/+itjjiFBRnQsLYkDobVGycHkTloO+MqQ3GSo0rm4FTKlopVrd4uGu4F1SBNETbEZ1hVceQZ3jeltwD7vu1MDoqvwAWEc/5zPELjovc9VwjUPd036Dsgwkz6idW+qqETzAocscrQgBK30AMCLIQFq9/+pCdSXUeaU/VxvhwNgzHlthyW6Nxc0Few1Ct57jCzJ2HftMS8WeVZzFJg0ES52NUbMyJHeuQQVL0uyTfQyBDdLZElnCxKEs7EPz7Rhcdxo9XcKlsYg5j4wXQ/Fz5BRVLlxhP0nRoGlC2gUKYgXoB5PFFS8KPtA85fhbZXGZxg1OqbrfpRFrI7oTmYdwB0gk/dT4HDV6HxhE/sC9AQyWbvWsnfnmpsGD88wHZqItg1+uOuqn26yf/I/GXUTSg0msL9yW1t0=

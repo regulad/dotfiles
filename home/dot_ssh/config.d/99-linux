@@ -7,4 +7,6 @@
 # there can refuse agent forwarding: docs/atomic-sshd-selinux.md.
 Host minilith
     HostName minilith.regulad.internal
+    # Checked against the keys in known_hosts.d/dotfiles, under this name.
+    HostKeyAlias minilith
     ForwardAgent yes
