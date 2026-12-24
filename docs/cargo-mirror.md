@@ -1,6 +1,8 @@
 # Crate mirror
 
+<!-- LTeX: rules-=EN_A_VS_AN -->
 Every cargo this repo configures downloads crates through a cache of crates.io at `repo.regulad.xyz`, an nginx cache that [`regulad/homelab`](https://github.com/regulad/homelab) runs. The index URL and the registry name, `regulad-crates-io`, are in `.chezmoidata/cargo-mirror.toml`. The cache keeps the crates that pass through, so repeat builds come off it. A new version of a crate shows within 10 minutes, and what is cached is still served while crates.io fails.
+<!-- LTeX: rules#=EN_A_VS_AN -->
 
 ## How it is set
 
