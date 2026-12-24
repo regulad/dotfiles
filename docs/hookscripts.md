@@ -158,10 +158,14 @@ Flathub has none. `174-obs-flatpak-scripts` lets OBS reach the host's Avahi,
 which DistroAV finds NDI devices through.
 
 Where Flatpak can't run, on x86-64 Ubuntu with the OBS project's OBS from its
-PPA, `00-linux/050-linux-casks` installs ChronoTV from `regulad/tap`, into
+PPA, the system instance's `00-linux/021-apt-packages` installs Composite Blur:
+upstream's `.deb`, which
+[`regulad/jobs`](https://github.com/regulad/jobs) mirrors into an apt repository
+of its own ([Ubuntu apt sources](#ubuntu-apt-sources)). The user's
+`00-linux/050-linux-casks` installs ChronoTV there from `regulad/tap`, into
 `~/.local/share/obs-studio/plugins`. Audio Monitor, DistroAV and Background
-Removal are left out there, as Parker decided, since their upstream packages
-don't fit:
+Removal are left out, as Parker decided, since their upstream packages don't
+fit:
 
 - **Audio Monitor** needs `libqt6gui6t64`, which Ubuntu 26.04 doesn't have.
 - **DistroAV** needs it too, and Ubuntu's own `distroav` doesn't install beside

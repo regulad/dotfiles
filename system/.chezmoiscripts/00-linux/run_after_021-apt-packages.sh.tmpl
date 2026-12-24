@@ -270,6 +270,17 @@ else
 	# OBS from the OBS project's PPA (.chezmoidata/apt-sources.toml), which is
 	# newer than Ubuntu's archive.
 	enable_apt_source obs-studio
+	# Composite Blur beside the PPA's OBS alone: upstream's deb, from regulad/jobs'
+	# mirror of its releases (.chezmoidata/apt-sources.toml). ChronoTV is
+	# 00-linux/050-linux-casks', and the other plugins stay out, as
+	# docs/hookscripts.md's "Linux OBS plugins" says.
+	case "$APT_UNPUBLISHED_SOURCES" in
+	*" obs-studio "*) ;;
+	*)
+		enable_apt_source obs-composite-blur
+		APT_PACKAGES+=(obs-composite-blur)
+		;;
+	esac
 	# Bitwarden desktop, for its SSH agent, where Flathub's can't run
 	# (00-linux/027-flatpak-packages): upstream's deb, from regulad/jobs' mirror
 	# of its releases (.chezmoidata/apt-sources.toml), which is amd64 alone. Not

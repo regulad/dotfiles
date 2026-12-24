@@ -411,6 +411,9 @@ for installed in 33.0.3 33.0.10 34.0.0; do obs_version_ok || exit 1; done
             # to WSL, whose Windows host has it.
             native = '\tif [ "$IS_WSL" -ne 1 ]; then\n\t\tenable_apt_source bitwarden-clients\n\t\tAPT_PACKAGES+=(bitwarden)\n'
             assert (native in apt) != headless
+            # Composite Blur comes from its mirror only beside the PPA's OBS.
+            blur = '\tcase "$APT_UNPUBLISHED_SOURCES" in\n\t*" obs-studio "*) ;;\n\t*)\n\t\tenable_apt_source obs-composite-blur\n\t\tAPT_PACKAGES+=(obs-composite-blur)\n'
+            assert (blur in apt) != headless
             packages = render(".chezmoitemplates/fedora-packages.sh", data)
             for wsl, contained, sandbox in ((0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 1, 1), (1, 1, 1)):
                 setup = f"id() {{ echo 1000; }}; unshare() {{ return {sandbox}; }}; IS_WSL={wsl}; CONTAINERIZED={contained}; "
@@ -453,7 +456,9 @@ for installed in 33.0.3 33.0.10 34.0.0; do obs_version_ok || exit 1; done
                 apt = render(".chezmoiscripts/00-linux/run_after_021-apt-packages.sh.tmpl", data, SYSTEM)
                 arm64_obs = '\t# Flathub has no ARM64 build of OBS.\n\tAPT_PACKAGES+=(obs-studio)\n'
                 assert (arm64_obs in apt) == (arch == "arm64" and not headless)
-                profile = render("dot_commonprofile.tmpl", data)
+                # Upstream builds Composite Blur's deb for x86-64 alone.
+                assert ("APT_PACKAGES+=(obs-composite-blur)" in apt) == (arch == "amd64" and not headless)
+                profile =render("dot_commonprofile.tmpl", data)
                 assert ('export NDI_RUNTIME_DIR_V6="/home/linuxbrew/.linuxbrew/lib/ndi-runtime"' in profile) != headless
                 desktop = render("dot_config/environment.d/60-ndi.conf.tmpl", data)
                 assert "NDI_RUNTIME_DIR_V6=/home/linuxbrew/.linuxbrew/lib/ndi-runtime\n" in desktop

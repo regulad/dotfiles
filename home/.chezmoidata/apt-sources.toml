@@ -89,6 +89,18 @@ channels = [{ release = "*", suite = "stable", uri = "https://downloads.claude.a
 components = ["main"]
 channels = [{ release = "*", suite = "stable", uri = "https://repo.regulad.xyz/repository/bitwarden-clients-apt", key = "bitwarden-clients-apt.asc" }]
 
+# Composite Blur, the OBS plugin, from regulad/jobs' mirror of upstream's GitHub
+# releases (pipelines/FiniteSingularity/obs-composite-blur), for a desktop that
+# can't run Flathub's OBS (00-linux/021-apt-packages): one suite, `stable`, for
+# every release, amd64 alone, as upstream builds it. obs-composite-blur-apt.asc
+# is the key Nexus signs the repository's InRelease with,
+# https://repo.regulad.xyz/repository/keys/obs-composite-blur-apt.asc,
+# fingerprint A2DB3D97E798CDB6368FE7A0ABE627E54298FDE2, the one regulad/homelab
+# gave for it (checked 2026-12-23).
+[aptSources.obs-composite-blur]
+components = ["main"]
+channels = [{ release = "*", suite = "stable", uri = "https://repo.regulad.xyz/repository/obs-composite-blur-apt", key = "obs-composite-blur-apt.asc" }]
+
 # Adoptium's Temurin packages, for the one LTS JDK Ubuntu doesn't package
 # itself: 11 (00-linux/021-apt-packages). Its own repository, as
 # https://adoptium.net/installation/linux/ sets it up, and the same as
