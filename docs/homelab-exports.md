@@ -59,5 +59,5 @@ on Linux ([containers.md](containers.md#special-cases)), or
 ## What stays here
 
 Hosts homelab doesn't define keep their hand-written `config.d/99-*` file:
-the forges, NC State's hosts, the iOS devices, winlite, u5g-us, the JetKVM,
-and Forgejo's SSH behind Cloudflare Access.
+the forges, NC State's hosts, the iOS devices, longitude, minilith, minintosh,
+winlite, u5g-us, the JetKVM, and Forgejo's SSH behind Cloudflare Access.

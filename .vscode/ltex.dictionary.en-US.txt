@@ -1,2 +1,4 @@
+minilith
+minintosh
 Shaderfilter
 srtrelay
