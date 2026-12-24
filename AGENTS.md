@@ -104,6 +104,13 @@ What adding an OBS plugin takes, as Parker decided. [Packaging](#packaging), [He
 - A package SHOULD be checked to contain the plugin, and OBS to load it: OBS's log names what it loaded. On Linux, OBS under `xvfb-run` in a container does this without a desktop.
 - A report of plugin work SHOULD include a table of plugins by platform, with each package manager and package name, what wasn't checked, and any plugin installed on this machine that dotfiles doesn't declare.
 
+## OBS sources
+
+- A scene collection or a script MUST NOT use OBS's VLC Video Source, as Parker decided: it is inconsistently available. Flathub's OBS is built without it, and elsewhere it works only with a VLC that OBS can load.
+- To loop audio or video files, use a Media Source on a list in FFmpeg's `ffconcat` format, as Parker decided, with `Loop` on and `safe=0` in `FFmpeg Options`. For a single file, `Loop` is enough.
+- The list sits beside its files and names them relatively. Its first line is `ffconcat version 1.0`, then each file gets a `file` line and a `duration` line, in seconds. The files in one list MUST share their codecs and stream parameters.
+- In OBS 33.0.3, a list without durations plays once and doesn't loop. So does a list of MP4 or M4A files with AAC audio, unless each `file` line is followed by `option ignore_editlist 1`, which also ignores any trim that a file's edit list makes. MPEG-TS files with AAC audio don't loop either: remux them to MKV with `ffmpeg -c copy`.
+
 ## OBS scripts
 
 - [`docs/obs-scripts.md`](docs/obs-scripts.md) says where OBS's Python scripts live and how to write, license and apply one. Read it before adding or changing a script.
