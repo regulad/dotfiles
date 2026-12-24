@@ -6,9 +6,20 @@ if ! [ -d ~/.oh-my-zsh ]; then
 	# oh my zsh install process mutates the user's ~/.zshrc and there is no way to disable this behaviour
 	touch ~/.zshrc
 	mv ~/.zshrc ~/.zshrc.pre-oh-my-zsh
-	sh -c "$(curl -fsSL --retry 3 https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended >/dev/null
-	rm ~/.zshrc
+	# Fetched first: inside sh -c's argument, a failed curl leaves an empty script,
+	# which succeeds.
+	install_status=0
+	installer="$(curl -fsSL --retry 3 https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" || install_status=$?
+	if [ "$install_status" -eq 0 ]; then
+		sh -c "$installer" "" --unattended >/dev/null || install_status=$?
+	fi
+	# Put back whether the installer worked or not.
+	rm -f ~/.zshrc
 	mv ~/.zshrc.pre-oh-my-zsh ~/.zshrc
+	if [ "$install_status" -ne 0 ]; then
+		echo "error: installing oh my zsh failed" >&2
+		exit "$install_status"
+	fi
 else
 	# Three tries for the git pull underneath, as go-tooling.sh's go installs.
 	# retry replays stdin, which neither this nor git below wants.
