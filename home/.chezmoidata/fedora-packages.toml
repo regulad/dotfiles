@@ -3,15 +3,18 @@
 #
 # - Package-mode Fedora, and so the Fedora image, installs every entry with dnf
 #   (00-linux/020-dnf-packages).
-# - An atomic Fedora, such as Bluefin, whose /usr belongs to its image, takes
-#   each entry as the entry says. `layer = true` layers it with rpm-ostree
-#   (02-bluefin/020-rpm-ostree-packages): what has to be part of the OS --
-#   udev rules, hardware access, daemons, polkit, PAM -- or has no brew
-#   formula. Otherwise `brew` names the formula 00-linux/022-brew-packages
-#   installs instead, and `brew = ""` means none: the image ships it, or the
-#   atomic host goes without, as the entry's comment says. Bluefin's own docs:
-#   "if you need a tool or utility, use homebrew. If you need a library and
-#   dependencies for development work, use a container."
+# - An atomic Fedora, such as Bluefin or Bazzite, whose /usr belongs to its
+#   image, takes each entry as the entry says. `layer = true` layers it with
+#   rpm-ostree (02-atomic/020-rpm-ostree-packages), unless the image has it:
+#   what has to be part of the OS -- udev rules, hardware access, daemons,
+#   polkit, PAM -- or has no brew formula. Otherwise `brew` names the formula
+#   00-linux/022-brew-packages installs instead, and `brew = ""` means none:
+#   every supported image ships it, or the atomic host goes without, as the
+#   entry's comment says. Where some images ship it and others don't,
+#   `unlessInImage = true` installs the formula only where the image has no
+#   package of this name. Bluefin's own docs: "if you need a tool or utility,
+#   use homebrew. If you need a library and dependencies for development work,
+#   use a container."
 #
 # Every entry says `layer` or `brew` (the template fails otherwise), so a
 # package added for Fedora is decided for its atomic hosts in the same place.
@@ -21,6 +24,8 @@
 #   name          the package dnf installs.
 #   layer         true: rpm-ostree layers it on an atomic host.
 #   brew          the formula an atomic host gets instead; "" for none.
+#   unlessInImage true: the formula only where the atomic host's image has no
+#                 package of this name.
 #   dnf           false: not a dnf package at all, only an atomic host's
 #                 formula.
 #   gui           true: left off headless hosts.
@@ -46,10 +51,11 @@ packages = [
     { name = "bash", brew = "" },
     # nushell: 030-brew-extras installs it on every brew host.
     { name = "nu", brew = "" },
-    # tmux, fastfetch and zsh: in Bluefin's image (build_files/base/04-packages.sh).
-    # fastfetch (and chafa) briefly came from brew so the MOTD could convert PNG
-    # logos at runtime; that never worked there, so the art is pre-rendered into
-    # ~/.config/fastfetch/logos and the image's fastfetch only reads a text file.
+    # tmux and fastfetch: in Bluefin's image (build_files/base/04-packages.sh)
+    # and Bazzite's. fastfetch (and chafa) briefly came from brew so the MOTD
+    # could convert PNG logos at runtime; that never worked there, so the art is
+    # pre-rendered into ~/.config/fastfetch/logos and the image's fastfetch only
+    # reads a text file.
     { name = "tmux", brew = "" },
     { name = "fastfetch", brew = "" },
     # brew's `telnet` formula is macOS-only, so inetutils is the Linux provider.
@@ -64,7 +70,9 @@ packages = [
     # inetutils above.
     { name = "ftp", brew = "" },
     { name = "retry", brew = "retry" },
-    { name = "zsh", brew = "" },
+    # The login shell, so never brew's (00-linux/130-shell-setup). Bluefin's
+    # image has it; Bazzite's doesn't, and takes it layered.
+    { name = "zsh", layer = true },
     # brew has no xxd formula of its own; vim's ships it.
     { name = "xxd", brew = "vim" },
     { name = "binwalk", brew = "binwalk" },
@@ -194,10 +202,10 @@ packages = [
     # The virtual machine Claude Desktop's Cowork runs its tasks in, on the
     # hosts that get the app (.chezmoitemplates/claude-desktop-host); apt takes
     # its own from the package's recommends. Bluefin's -dx images carry all
-    # three.
-    { name = "qemu-system-x86", brew = "", gui = true, arch = ["amd64"], wsl = false },
-    { name = "edk2-ovmf", brew = "", gui = true, arch = ["amd64"], wsl = false },
-    { name = "virtiofsd", brew = "", gui = true, arch = ["amd64"], wsl = false },
+    # three; Bazzite's carry edk2-ovmf alone, and take the other two layered.
+    { name = "qemu-system-x86", layer = true, gui = true, arch = ["amd64"], wsl = false },
+    { name = "edk2-ovmf", layer = true, gui = true, arch = ["amd64"], wsl = false },
+    { name = "virtiofsd", layer = true, gui = true, arch = ["amd64"], wsl = false },
 
     # =+= SERIAL
     { name = "minicom", brew = "minicom" },
@@ -212,7 +220,7 @@ packages = [
     #
     # Layered on an atomic host: they run as root, where sudo's secure_path has
     # no brew prefix, and mount and fsck look for their helpers (mount.ntfs-3g,
-    # fsck.*) only in the system's own sbin. 02-bluefin/020-rpm-ostree-packages
+    # fsck.*) only in the system's own sbin. 02-atomic/020-rpm-ostree-packages
     # skips each one the image already has, so only the rest are layered.
     { name = "e2fsprogs", layer = true },  # ext2/3/4
     { name = "xfsprogs", layer = true },
@@ -238,8 +246,8 @@ packages = [
     # Docker; gawk is not bundled by default. No Bluefin list names jq, but its
     # image build runs it under set -e (build_files/base/20-tests.sh), so the
     # base has to carry it. git still arrives from brew transitively, via
-    # git-filter-repo; 030-brew-extras unlinks it on Bluefin so the image's
-    # /etc/gitconfig-aware copy wins.
+    # git-filter-repo; 030-brew-extras unlinks it on an atomic host whose image
+    # has git, so the image's /etc/gitconfig-aware copy wins.
     { name = "systemd", brew = "" },
     { name = "gawk", brew = "" },
     # Bluefin's 04-packages.sh has no direnv, so it really does have to come
@@ -278,8 +286,8 @@ packages = [
     # instance from putting it back.
     { name = "keychain", brew = "keychain", wsl = false },
     { name = "gh", brew = "gh" },  # GitHub
-    # In Bluefin's image.
-    { name = "restic", brew = "" },
+    # In Bluefin's image, not in Bazzite's.
+    { name = "restic", brew = "restic", unlessInImage = true },
     # RPM Fusion's ffmpeg is a *replacement* for Fedora's ffmpeg-free, not an
     # addition: it declares `Conflicts: ffmpeg-free`, and its ffmpeg-libs
     # likewise conflicts with each of the split libav*-free / libsw*-free
@@ -294,12 +302,12 @@ packages = [
     # `brew unlink ffmpeg` in 050-linux-casks preferring the system build "with
     # codecs".
     #
-    # On an atomic host there is no RPM Fusion swap to make: the image ships
-    # Fedora's codec-stripped ffmpeg-free, and RPM Fusion can't be layered onto
-    # a bootc host without rebuilding the image. brew's ffmpeg IS the one with
-    # codecs there, which is why 050-linux-casks skips its `brew unlink ffmpeg`
-    # when IS_ATOMIC.
-    { name = "ffmpeg", brew = "ffmpeg", allowErasing = true },
+    # On an atomic host there is no RPM Fusion swap to make, as RPM Fusion can't
+    # be layered onto a bootc host without rebuilding the image. Where the image
+    # ships Fedora's codec-stripped ffmpeg-free, brew's ffmpeg is the one with
+    # codecs, and 050-linux-casks leaves it linked. Bazzite's image ships a
+    # full `ffmpeg`, so it gets no brew one.
+    { name = "ffmpeg", brew = "ffmpeg", unlessInImage = true, allowErasing = true },
     { name = "syncthing", brew = "syncthing" },
     # pk12util/certutil, needed to import the client cert into the NSS DB.
     { name = "nss-tools", brew = "nss" },
@@ -378,7 +386,7 @@ packages = [
     # semanage, which 00-linux/093-state-link-labels labels the state links
     # with. In Bluefin's image. Only on a machine of its own: SELinux is off in
     # WSL and in a container.
-    { name = "policycoreutils-python-utils", brew = "", native = true },
+    { name = "policycoreutils-python-utils", brew = "", native = true },  # Bazzite's too
     # The access point daemon. Not GUI-gated: it runs an AP by hand as well as
     # under wihotspot below. It and wihotspot drive a Wi-Fi card, which only a
     # machine of its own has, as Parker decided: neither goes into a container.

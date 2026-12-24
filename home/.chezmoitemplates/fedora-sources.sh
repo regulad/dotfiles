@@ -1,6 +1,6 @@
 # .chezmoidata/fedora-packages.toml's repositories ([fedoraPackages.sources]),
-# for the system instance's 00-linux/020-dnf-packages and
-# 02-bluefin/020-rpm-ostree-packages, after .chezmoitemplates/
+# for the system instance's 00-linux/020-dnf-packages, 025-pam-sudo-rssh and
+# 02-atomic/020-rpm-ostree-packages, after .chezmoitemplates/
 # fedora-packages.sh and its lists: enable_fedora_sources writes the ones the
 # given packages come from, before the transaction that reads them. Runs as
 # root, so no user-side script includes it; the user's 022-brew-packages takes

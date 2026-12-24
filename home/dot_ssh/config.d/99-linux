@@ -2,9 +2,8 @@
 #
 # User and identity come from the defaults in ../config.
 
-# minilith runs Bazzite (GNOME, NVIDIA open), which this repository doesn't
-# apply to. It isn't on the tailnet, so it is reached over the LAN only. SELinux
-# there can refuse agent forwarding: docs/atomic-sshd-selinux.md.
+# minilith runs Bazzite (GNOME, NVIDIA open). It isn't on the tailnet, so it is
+# reached over the LAN only.
 Host minilith
     HostName minilith.regulad.internal
     # Checked against the keys in known_hosts.d/dotfiles, under this name.

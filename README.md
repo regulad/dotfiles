@@ -22,7 +22,7 @@ My Tailscale configuration is part of [`homelab`](https://github.com/regulad/hom
 Supported environments:
 
 - macOS 10.15 (Catalina) and newer, Apple Silicon and Intel (w/ `brew`; releases Homebrew no longer bottles for get an era-pinned brew that still installs bottles, see [docs/homebrew-older-macos.md](docs/homebrew-older-macos.md))
-- Bluefin (Universal Blue's atomic Fedora desktop)
+- Bluefin's `-dx` images and Bazzite's GNOME images (Universal Blue's atomic Fedora desktops)
 - Ubuntu GNU/Linux >= 25.10
 - Fedora GNU/Linux >= 44
 - Windows 11 `cmd`
@@ -36,11 +36,11 @@ Linux environments are preferred in the following order:
 1. Fedora
     - Why? DNF5 is fast, deterministic, and RHEL is the industry standard.
     - I trust Red Hat more to ship reliable and efficient software more than I trust Canonical.
-    - Bluefin counts here: it is atomic Fedora. `/usr` belongs to the bootc image and is read-only, and rpm-ostree layering is an explicit anti-pattern on those images, so CLI tooling comes from `brew` rather than `dnf`. That split is what `.chezmoiscripts/00-linux/run_after_022-brew-packages.sh.tmpl` exists for, and it tracks which packages the image already provides so they aren't shadowed by a second copy earlier on `PATH`.
+    - Bluefin and Bazzite count here: they are atomic Fedora. `/usr` belongs to the bootc image and is read-only, and rpm-ostree layering is an explicit anti-pattern on those images, so CLI tooling comes from `brew` rather than `dnf`. That split is what `.chezmoiscripts/00-linux/run_after_022-brew-packages.sh.tmpl` exists for, and it tracks which packages the image already provides so they aren't shadowed by a second copy earlier on `PATH`.
 2. Ubuntu
     - Why? Homebrew builds against Ubuntu, and not base Debian.
 
-The Ubuntu and Fedora environments are available in Docker pours (see the packages menu on the right). Using `latest` will get you the newest Ubuntu image since fedora-based Docker images are pretty rare. Bluefin is not built here — it is a host you apply onto, not an image this repo produces.
+The Ubuntu and Fedora environments are available in Docker pours (see the packages menu on the right). Using `latest` will get you the newest Ubuntu image since fedora-based Docker images are pretty rare. Bluefin and Bazzite are not built here — they are hosts you apply onto, not images this repo produces.
 
 > The Debian setup has been migrated to Ubuntu to follow software that tests against Ubuntu.
 

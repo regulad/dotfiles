@@ -96,8 +96,8 @@ var
 {{- end }}
 
 # Only one package manager's scripts per distribution, as in home/'s: dnf's on
-# package-mode Fedora (Bluefin's image says ID=bluefin, and its /usr is
-# read-only), apt's on Ubuntu and Debian.
+# package-mode Fedora (a Universal Blue image has an ID of its own, and its /usr
+# is read-only), apt's on Ubuntu and Debian.
 {{- if eq .chezmoi.os "linux" }}
 {{-   if ne .chezmoi.osRelease.id "fedora" }}
 .chezmoiscripts/00-linux/010-fedora.sh
@@ -164,24 +164,38 @@ private
 private/etc/paths.d/homebrew
 {{- end }}
 
-# Bluefin's: the 02-bluefin layer, and the systemd-networkd masks its
-# 014-networkd-off makes as entries, on Bluefin alone (Universal Blue's image
-# says ID=bluefin). Elsewhere, outside an image, all of etc/systemd goes, as
-# they are then its only entries: chezmoi keeps a directory whose entries are
-# all ignored, and would make an empty /etc/systemd/system where there is no
-# systemd, as in a container. macOS's /etc is /private/etc, a symlink chezmoi
-# must not manage.
-{{- if ne .chezmoi.os "linux" }}
-.chezmoiscripts/02-bluefin/*
+# An atomic Fedora's (.chezmoitemplates/atomic-fedora): the 02-atomic layer,
+# and the systemd-networkd masks its 014-networkd-off makes as entries.
+# Elsewhere, outside an image, all of etc/systemd goes, as they are then its
+# only entries: chezmoi keeps a directory whose entries are all ignored, and
+# would make an empty /etc/systemd/system where there is no systemd, as in a
+# container. macOS's /etc is /private/etc, a symlink chezmoi must not manage.
+{{- if not (includeTemplate "atomic-fedora" .) }}
+.chezmoiscripts/02-atomic/*
 {{-   if eq .chezmoi.os "darwin" }}
 etc
-{{-   end }}
-{{- else if ne .chezmoi.osRelease.id "bluefin" }}
-.chezmoiscripts/02-bluefin/*
-{{-   if .system.isImage }}
+{{-   else if eq .chezmoi.os "linux" }}
+{{-     if .system.isImage }}
 etc/systemd/system/systemd-networkd*
-{{-   else }}
+{{-     else }}
 etc/systemd
+{{-     end }}
+{{-   end }}
+{{- end }}
+
+# Universal Blue's (.chezmoidata/distros.toml): the 03-ublue layer. What is in
+# it today is the VeraCrypt autounlock, which is Bluefin's alone (home/'s
+# .chezmoiignore.tmpl says why).
+{{- if ne .chezmoi.os "linux" }}
+.chezmoiscripts/03-ublue/*
+{{- else }}
+{{-   if not (has .chezmoi.osRelease.id .distros.ublue) }}
+.chezmoiscripts/03-ublue/*
+{{-   end }}
+{{-   if ne .chezmoi.osRelease.id "bluefin" }}
+.chezmoiscripts/03-ublue/010-veracrypt-hc-udev.sh
+.chezmoiscripts/03-ublue/011-veracrypt-hc-bridge.sh
+.chezmoiscripts/03-ublue/013-veracrypt-hc-tcrypt-conf.sh
 {{-   end }}
 {{- end }}
 

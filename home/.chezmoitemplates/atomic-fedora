@@ -1,0 +1,10 @@
+{{- /* "true" on an atomic Fedora, whose /usr belongs to its image, and nothing
+       anywhere else: a Universal Blue image (.chezmoidata/distros.toml), or any
+       other host booted from an ostree deployment, as Fedora Silverblue and
+       what is built on it are. Silverblue itself isn't supported. The 02-atomic
+       layers, and what goes with them, go by this. */ -}}
+{{- if eq .chezmoi.os "linux" -}}
+{{-   if or (has .chezmoi.osRelease.id .distros.ublue) (stat "/run/ostree-booted") -}}
+true
+{{-   end -}}
+{{- end -}}

@@ -1,5 +1,5 @@
 {{- /* Upgrades brew's outdated formulae and casks, except a brew chezmoi.
-       Shared by 00-linux/030-brew-extras (outside Bluefin) and
+       Shared by 00-linux/030-brew-extras (outside Universal Blue's images) and
        brew-packages-macos.sh.
 
        chezmoi is never upgraded from inside an apply. The hookscripts that

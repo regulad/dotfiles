@@ -41,6 +41,9 @@ fi
 # the full splash instead -- distro logo, image-info line, uptime and the rest --
 # because the psuedoMOTD at the bottom of this file calls fastfetch on startup.
 #
+# Bazzite's /etc/profile.d/bazzite-neofetch.sh does the same, aliasing all three
+# to fastfetch with --color and -c /usr/share/ublue-os/bazzite/fastfetch.jsonc.
+#
 # Dropping the aliases is enough; the binary and its own config take over again.
 # ublue-fastfetch is still on PATH under its own name when it's wanted, and
 # nothing here touches the image, so a system update won't fight it.

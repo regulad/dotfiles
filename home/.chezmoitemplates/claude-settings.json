@@ -72,7 +72,7 @@
        a Pro, Max or Ultra login, have a switch of their own,
        DISABLE_ERROR_REPORTING. DISABLE_AUTOUPDATER stops
        the update check Claude Code makes at startup and while it runs: it is
-       installed by winget, brew casks and Bluefin's brew timers, which also
+       installed by winget, brew casks and Universal Blue's brew schedule, which also
        update it (100-winget, brew-packages-macos.sh's `brew upgrade`), and
        it never updates such an install itself. Both read only whether they
        are set, so "0" would opt out too. The umbrella,

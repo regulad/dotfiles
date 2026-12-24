@@ -2,7 +2,7 @@
 {{ template "fedora-packages.sh" . }}
 {{ template "fedora-sources.sh" . }}
 
-# Layers onto Bluefin with rpm-ostree every entry of
+# Layers onto an atomic Fedora with rpm-ostree every entry of
 # .chezmoidata/fedora-packages.toml that says `layer = true`
 # (FEDORA_LAYERED_PACKAGES): what has to be part of the OS, or has no brew
 # formula. The same entries give package-mode Fedora its dnf packages
@@ -11,7 +11,7 @@
 # The system instance's, as root.
 #
 # A layered package lands in a new deployment, so it takes effect at the next
-# boot. Image updates keep coming: uupd asks bootc, bootc reports a deployment
+# boot. Universal Blue's image updates keep coming: uupd asks bootc, bootc reports a deployment
 # with layered packages as incompatible, and uupd then updates it with
 # `rpm-ostree upgrade`, which carries the layered packages over -- from their
 # sources, which must answer then too. `rpm-ostree reset` takes every one of

@@ -361,7 +361,7 @@ Library/Application Support/obs-studio/global.ini
 # Linux
 {{- if ne .chezmoi.os "linux" }}
 .chezmoiscripts/00-linux/*
-.chezmoiscripts/02-bluefin/*
+.chezmoiscripts/03-ublue/*
 .config/systemd/
 .config/user-tmpfiles.d/
 # ~/.ssh/agent, a symlink to ssh-agent/ in the user's runtime directory, on
@@ -382,7 +382,7 @@ Library/Application Support/obs-studio/global.ini
 # Linux-only helpers in ~/.local/bin: the agent relays, wsl-color-scheme,
 # wsl-notify-bridge (with its toast host and D-Bus activation) and wslview run
 # inside a WSL distro, and veracrypt-hc-mount belongs to Bluefin's VeraCrypt
-# chain (02-bluefin). The linux branch below scopes each to its own hosts.
+# chain (03-ublue). The linux branch below scopes each to its own hosts.
 .local/bin/wsl-npiperelay
 .local/bin/wsl-ssh-agent-relay
 .local/bin/wsl-gpg-agent-relay
@@ -406,19 +406,31 @@ Library/Application Support/obs-studio/global.ini
 {{-     if not (or (eq .chezmoi.osRelease.id "ubuntu") (eq .chezmoi.osRelease.id "debian")) }}
 .chezmoiscripts/00-linux/021-rustup.sh
 {{-     end }}
-{{-     if ne .chezmoi.osRelease.id "bluefin" }}
-# Universal Blue rewrites ID=fedora to ID=bluefin in the image, which is what
+{{-     if not (includeTemplate "atomic-fedora" .) }}
+# A Universal Blue image says ID=bluefin or ID=bazzite, not fedora, which is what
 # already keeps the system instance's 020-dnf-packages.sh masked there -- there
 # is no dnf transaction to be had against a read-only /usr. 022 is the
-# brew-backed stand-in, and
-# 02-bluefin/020-rpm-ostree-packages layers what has to be part of the OS:
-# both take the same .chezmoidata/fedora-packages.toml entries 020 installs
-# with dnf.
+# brew-backed stand-in, and the system instance's
+# 02-atomic/020-rpm-ostree-packages layers what has to be part of the OS: both
+# take the same .chezmoidata/fedora-packages.toml entries 020 installs with dnf.
 .chezmoiscripts/00-linux/022-brew-packages.sh
-# The pre-rendered mascots are Bluefin branding and the MOTD only reaches for
-# them when this directory exists, so everywhere else keeps the builtin small
-# logo instead of shipping four files it will never read.
+{{-     end }}
+{{-     if not (has .chezmoi.osRelease.id .distros.ublue) }}
+.chezmoiscripts/03-ublue/*
+# The fastfetch logos rendered ahead of time (tools/render-ublue-logos.sh): the
+# MOTD only reaches for them when this directory exists, so everywhere else
+# keeps the builtin small logo instead of shipping files it will never read.
 .config/fastfetch/logos/
+{{-     end }}
+# Each image takes its own logos.
+{{-     if ne .chezmoi.osRelease.id "bazzite" }}
+.config/fastfetch/logos/bazzite
+{{-     end }}
+{{-     if ne .chezmoi.osRelease.id "bluefin" }}
+.config/fastfetch/logos/bluefin
+.config/fastfetch/logos/chicken
+.config/fastfetch/logos/dolly
+.config/fastfetch/logos/karl
 # The whole VeraCrypt-container autounlock system (udev rule + root bridge
 # unit + user template unit) leans on udisks2's allow_active=yes polkit
 # defaults for loop-setup/encrypted-unlock/filesystem-mount, which is a
@@ -426,8 +438,8 @@ Library/Application Support/obs-studio/global.ini
 # is narrower: it's where the AIRGAP-style USB drives actually get plugged in,
 # and keeping it scoped avoids standing up an unused udev rule + root service
 # on every other Linux box this repo targets. Its pieces in $HOME go with it:
-# the mount helper the user unit runs, and the user unit itself.
-.chezmoiscripts/02-bluefin/*
+# the user's script, the mount helper the user unit runs, and the unit itself.
+.chezmoiscripts/03-ublue/012-veracrypt-hc-user-unit.sh
 .local/bin/veracrypt-hc-mount
 .config/systemd/user/veracrypt-hc@.service
 {{-     end }}

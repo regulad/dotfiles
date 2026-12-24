@@ -1,5 +1,5 @@
 {{ template "posix-preamble-system.sh" . }}
-# The second half of 02-bluefin/014-networkd-off: the masks the file phase
+# The second half of 02-atomic/014-networkd-off: the masks the file phase
 # made (system/etc/systemd/system/symlink_<unit>) take effect once systemd
 # reloads, which `systemctl mask` would have done itself. run_after_, every
 # apply: one `systemctl show` per unit, and a reload only when one is masked

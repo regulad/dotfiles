@@ -60,7 +60,7 @@ if [ "$HAS_BREW" = "true" ]; then
 		fi
 	done
 
-{{- if and (includeTemplate "claude-desktop-host" .) (has .chezmoi.osRelease.id (list "fedora" "bluefin")) }}
+{{- if and (includeTemplate "claude-desktop-host" .) (ne .chezmoi.osRelease.id "ubuntu") }}
 
 	# Claude Desktop, which Anthropic ships no Fedora package of (the system
 	# instance's 021 installs its .deb on Ubuntu): ublue's cask of that .deb.
@@ -81,16 +81,30 @@ if [ "$HAS_BREW" = "true" ]; then
 		fi
 	fi
 {{- end }}
+{{- if and (not .useHeadless) (has .chezmoi.osRelease.id .distros.ublue) }}
+
+	# VS Code where the image has none, as Bazzite's: Bluefin's -dx images carry
+	# it. ublue's cask of Microsoft's own build. 160-install-vscode-ext, later in
+	# the apply, gives it its extensions.
+	if ! command -v code &>/dev/null; then
+		vscode_cask=ublue-os/tap/visual-studio-code-linux
+		brew_trust --cask "$vscode_cask"
+		brew install --cask -q "$vscode_cask"
+	fi
+{{- end }}
 
 	# final work for brew on linux: unlink ffmpeg so it uses the system version with codecs
 	#
-	# Atomic hosts are the exception. There the "system version with codecs"
-	# doesn't exist: the image ships Fedora's codec-stripped ffmpeg-free, and
-	# the RPM Fusion swap that 020-dnf-packages.sh does with --allowerasing
-	# can't be replayed against a read-only /usr without rebuilding the image.
-	# So 022-brew-packages.sh installs brew's ffmpeg *as* the one with codecs,
-	# and unlinking it here would leave no usable ffmpeg on the box at all.
+	# An atomic host whose image ships Fedora's codec-stripped ffmpeg-free is
+	# the exception: the RPM Fusion swap that 020-dnf-packages.sh does with
+	# --allowerasing can't be replayed against a read-only /usr without
+	# rebuilding the image. So 022-brew-packages.sh installs brew's ffmpeg *as*
+	# the one with codecs, and unlinking it here would leave no usable ffmpeg on
+	# the box at all. An image with a full `ffmpeg`, as Bazzite's, wins over a
+	# brew one that came in as some formula's dependency.
 	if [ "$IS_ATOMIC" -eq 0 ]; then
+		brew unlink ffmpeg
+	elif rpm -q --quiet ffmpeg && brew list --formula ffmpeg &>/dev/null; then
 		brew unlink ffmpeg
 	fi
 fi

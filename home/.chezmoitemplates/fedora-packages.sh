@@ -1,6 +1,6 @@
 # .chezmoidata/fedora-packages.toml as this host takes it: its package lists,
 # and nothing else. Shared by the system instance's 00-linux/020-dnf-packages
-# (dnf, package-mode Fedora) and 02-bluefin/020-rpm-ostree-packages
+# (dnf, package-mode Fedora) and 02-atomic/020-rpm-ostree-packages
 # (rpm-ostree, atomic Fedora), which also take the repositories from
 # fedora-sources.sh, root's alone, and the user's 00-linux/022-brew-packages
 # (brew, atomic Fedora). Entries with gui = true are left out on a headless
@@ -18,6 +18,7 @@
 {{- $layer := list }}
 {{- $layerNative := list }}
 {{- $brew := list }}
+{{- $brewUnlessInImage := list }}
 {{- range .fedoraPackages.packages }}
 {{-   $pkg := . }}
 {{-   if not (or (hasKey $pkg "layer") (hasKey $pkg "brew")) }}
@@ -53,6 +54,8 @@
 {{-       else }}
 {{-         $layer = append $layer $pkg.name }}
 {{-       end }}
+{{-     else if and (get $pkg "brew") (get $pkg "unlessInImage") }}
+{{-       $brewUnlessInImage = append $brewUnlessInImage (printf "%s:%s" $pkg.name (get $pkg "brew")) }}
 {{-     else if get $pkg "brew" }}
 {{-       if not (has (get $pkg "brew") $brew) }}
 {{-         $brew = append $brew (get $pkg "brew") }}
@@ -77,6 +80,12 @@ FEDORA_LAYERED_PACKAGES=(
 )
 FEDORA_BREW_FORMULAE=(
 {{- range $brew }}
+	{{ . }}
+{{- end }}
+)
+# <package>:<formula>, for an atomic host whose image lacks the package.
+FEDORA_BREW_UNLESS_IN_IMAGE=(
+{{- range $brewUnlessInImage }}
 	{{ . }}
 {{- end }}
 )

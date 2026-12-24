@@ -44,10 +44,15 @@ shown here.
 
 ## Linux feature parity
 
-- Ubuntu and Fedora, Bluefin included, get the same features, and so do hosts with Flatpak and without it (WSL, and containers not set up for it), as Parker decided: what a desktop with Flatpak gets from Flathub, one without gets from its distribution's packages or Homebrew. A tool or app goes in for all of them at once. Discord is the one possible exception: it comes only from Flathub, which a container has only when set up for it (`docs/containers.md`, "Flatpak in a desktop container"). A WSL instance leaving out what its Windows host runs, as Claude Desktop, Discord and Bitwarden, is not a gap.
+- Ubuntu and Fedora, Bluefin and Bazzite's GNOME images included, get the same features, and so do hosts with Flatpak and without it (WSL, and containers not set up for it), as Parker decided: what a desktop with Flatpak gets from Flathub, one without gets from its distribution's packages or Homebrew. A tool or app goes in for all of them at once. Discord is the one possible exception: it comes only from Flathub, which a container has only when set up for it (`docs/containers.md`, "Flatpak in a desktop container"). A WSL instance leaving out what its Windows host runs, as Claude Desktop, Discord and Bitwarden, is not a gap.
 - OBS plugins have rules of their own about gaps: see [OBS plugins](#obs-plugins).
 - Parity need not be one to one between distributions, or between architectures of one, where a proprietary program's policy is the cause, as Parker decided. Claude Desktop isn't built for Fedora, and ublue's cask of its `.deb`, which stays all the same, is x86_64 only. Flathub has no ARM64 build of Discord. And an ARM64 host without Flatpak goes without Bitwarden desktop, whose deb and RPM upstream builds for x86-64 alone, as Parker accepted.
 - A package that drives hardware a container doesn't have, as `hostapd` and `linux-wifi-hotspot` a Wi-Fi card and `ufiformat` a floppy drive, goes on a machine of its own only, as Parker decided: not into a container of any kind. WSL is one too, a special one, which runs in a constrained cgroup2 above the WSL kernel. In `fedora-packages.toml` that is `native = true`, and `021-apt-packages` gates the same way.
+
+## Atomic Fedora layers
+
+- `02-atomic` holds what any atomic Fedora takes, and `03-ublue` what relies on Universal Blue's images, as Parker decided, so that Silverblue and what is built on it can join the first later. Silverblue isn't supported. `.chezmoitemplates/atomic-fedora` says which hosts are atomic and `.chezmoidata/distros.toml` which IDs are Universal Blue's; gate on those, not on a distribution's ID alone. A script in `03-ublue` for one image, as VeraCrypt's for Bluefin, is masked by name.
+- Silverblue reports `ID=fedora`, so supporting it would take the `dnf` scripts' gates checking for ostree too.
 
 ## Writes at run time
 

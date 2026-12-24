@@ -1,18 +1,19 @@
 {{ template "posix-preamble.sh" . }}
 {{ template "fedora-packages.sh" . }}
-# An atomic Fedora's (Bluefin's) CLI tools, with brew: the formula each entry of
-# .chezmoidata/fedora-packages.toml names (FEDORA_BREW_FORMULAE). The same
+# An atomic Fedora's CLI tools, with brew: the formula each entry of
+# .chezmoidata/fedora-packages.toml names (FEDORA_BREW_FORMULAE, and
+# FEDORA_BREW_UNLESS_IN_IMAGE where the image lacks the package). The same
 # entries give package-mode Fedora its dnf packages (020-dnf-packages) and an
-# atomic host its layered ones (02-bluefin/020-rpm-ostree-packages), so the
+# atomic host its layered ones (02-atomic/020-rpm-ostree-packages), so the
 # kinds of Fedora can't drift apart: an entry the image already ships, or that
 # has no formula, says so there instead of in a list of omissions here.
 #
 # The dnf and apt runners cannot work here: /usr belongs to the bootc image and
 # is read-only. brew is the supported route for CLI tooling, per Bluefin's own
-# docs. Masked everywhere but Bluefin (.chezmoiignore.tmpl).
+# docs. Masked everywhere but atomic Fedora (.chezmoiignore.tmpl).
 
 if [ "$HAS_BREW" != "true" ]; then
-	# Bluefin does not bake brew into the image; brew-setup.service lays it down
+	# Universal Blue's images don't bake brew in; brew-setup.service lays it down
 	# in /var/home/linuxbrew on first boot. If that hasn't finished yet, the
 	# preamble's own fallback would race it by pointing Homebrew's installer at
 	# the same prefix, so refuse rather than fight the unit.
@@ -22,9 +23,18 @@ if [ "$HAS_BREW" != "true" ]; then
 	exit 1
 fi
 
-brew install -q --formula "${FEDORA_BREW_FORMULAE[@]}"
+formulae=("${FEDORA_BREW_FORMULAE[@]}")
+for entry in "${FEDORA_BREW_UNLESS_IN_IMAGE[@]}"; do
+	if rpm -q --quiet "${entry%%:*}"; then
+		echo "debug: the image has ${entry%%:*}, so no brew ${entry#*:}" >&2
+	else
+		formulae+=("${entry#*:}")
+	fi
+done
+brew install -q --formula "${formulae[@]}"
 
-# NOTE: no `brew upgrade` here, deliberately. Bluefin drives upgrades itself on
-# a schedule via brew-update.timer and brew-upgrade.timer; racing those from an
-# apply would just duplicate work and can leave a half-upgraded prefix behind.
-# Other Linux hosts have no such timers, and 030-brew-extras upgrades there.
+# NOTE: no `brew upgrade` here, deliberately. Universal Blue's images drive
+# upgrades themselves on a schedule (Bluefin's brew-update.timer and
+# brew-upgrade.timer, Bazzite's uupd); racing those from an apply would just
+# duplicate work and can leave a half-upgraded prefix behind. Other Linux hosts
+# have nothing of the kind, and 030-brew-extras upgrades there.

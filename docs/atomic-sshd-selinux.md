@@ -1,6 +1,6 @@
 # Agent forwarding fails on a Universal Blue host (SELinux)
 
-Found on 2026-12-14 on `minilith`, a Bazzite host. Bazzite isn't a platform this repository applies to (the preamble refuses any `ID` but `fedora`, `bluefin`, `ubuntu` and macOS), so nothing here is automated. It is written down because Bluefin is the same kind of host: atomic Fedora, `/home` a symlink to `/var/home`. It is not known whether Bluefin hits the same denial.
+Found on 2026-12-14 on `minilith`, a Bazzite host, before this repository applied to Bazzite. Bluefin is the same kind of host: atomic Fedora, `/home` a symlink to `/var/home`. It is not known whether Bluefin hits the same denial.
 
 It matters here because `sudo` over ssh authenticates through the forwarded agent (`00-linux/025-pam-sudo-rssh`, [Hookscripts](hookscripts.md)). Without forwarding, that falls back to the password.
 
@@ -57,7 +57,7 @@ The `audit2allow -M` route gives the same rule, but needs `policycoreutils-pytho
 <!-- LTeX: rules-=EN_A_VS_AN -->
 On every Linux host the repository applies to, an sshd of 10.6 or later puts forwarded agents' sockets in `/run/user/<uid>/ssh-agent`, as the system instance's `00-linux/092-sshd-agent` sets `AgentSocketPath` for it ([Containers](containers.md), "Agents' sockets"). It then has no reason to walk to `~/.ssh` for them, so this denial shouldn't arise there; that is read from OpenSSH's source and the policy's, not seen on a host. An sshd before 10.6 still walks to `~/.ssh` as above, so a host on Fedora 44's policy can still be denied, and the rule above is still its fix; `selinux-policy` 45.29 and later allows that walk. The symlink at `~/.ssh/agent` that such an sshd then follows needs no rule: `sshd_session_t` is `login_pgm`, which may read a symlink labeled `ssh_home_t` (`selinux-policy` 44.13 and 45.34).
 
-On a Bazzite host, which the repository doesn't apply to, the same line in a drop-in of its own is the fix in place of the module above, for an sshd of 10.6 or later:
+On a host the repository hasn't been applied to, the same line in a drop-in of its own is the fix in place of the module above, for an sshd of 10.6 or later:
 <!-- LTeX: rules#=EN_A_VS_AN -->
 
 ```bash

@@ -1,0 +1,8 @@
+# The Universal Blue images this repository supports, by os-release ID: Fedora
+# images that update as rpm-ostree deployments, lay Homebrew down themselves
+# and update it (Bluefin's timers, Bazzite's uupd). The 03-ublue layer, and
+# whatever else relies on those images, goes by this list. What holds for any
+# atomic Fedora, the 02-atomic layer above all, goes by
+# .chezmoitemplates/atomic-fedora instead.
+[distros]
+ublue = ["bluefin", "bazzite"]

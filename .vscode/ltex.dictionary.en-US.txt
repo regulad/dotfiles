@@ -1,4 +1,8 @@
+Bazzite
 minilith
 minintosh
+ostree
 Shaderfilter
+Silverblue
 srtrelay
+VeraCrypt

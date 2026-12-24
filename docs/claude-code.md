@@ -132,14 +132,15 @@ was exercised under Git Bash; native macOS/Linux execution was not tested here.
 
 Every desktop gets the app, from whichever source covers its system. On Linux,
 `.chezmoitemplates/claude-desktop-host` says which hosts those are: not headless
-ones, not WSL, whose Windows host has it, and not ARM64 Fedora or Bluefin.
+ones, not WSL, whose Windows host has it, and not ARM64 Fedora, Bluefin or
+Bazzite.
 
 | Host | From |
 |---|---|
 | Windows | winget's `Anthropic.Claude` (`00-nt/100-winget`) |
 | macOS | the `claude` cask (`00-macos/040-macos-casks`) |
 | Ubuntu | Anthropic's apt repository (the system instance's `00-linux/021-apt-packages`, `.chezmoidata/apt-sources.toml`) |
-| Fedora and Bluefin, x86_64 | ublue's `claude-desktop-linux` cask (`00-linux/050-linux-casks`) |
+| Fedora, Bluefin and Bazzite, x86_64 | ublue's `claude-desktop-linux` cask (`00-linux/050-linux-casks`) |
 
 Anthropic ships the Linux app as a beta, for
 [Debian and Ubuntu only](https://code.claude.com/docs/en/desktop-linux). The
@@ -147,7 +148,7 @@ cask is Anthropic's own `.deb`, unpacked by Homebrew, from
 `ublue-os/experimental-tap`, whose packages may change or go without notice, so
 a failed install only warns. Parker chose it over a community RPM and over a
 cask of our own. `apt` upgrades the package at each apply; brew upgrades the cask
-with its others, on Bluefin by Bluefin's timers.
+with its others, on Bluefin and Bazzite by the image's own schedule.
 
 - **State:** `~/.config/Claude` is a [state link](containers.md#the-state-links),
   and dotfiles merges `claude_desktop_config.json` in at its target. `~/Claude`,
@@ -165,7 +166,7 @@ with its others, on Bluefin by Bluefin's timers.
   `026-claude-cowork` loads `vhost_vsock` at boot, and on Ubuntu adds the user
   to `kvm`; Fedora opens `/dev/kvm` and `/dev/vhost-vsock` to
   everyone. `apt` installs QEMU as the package's recommends, Bluefin's `-dx`
-  images carry it, and package-mode Fedora's is in
+  images carry it, Bazzite takes it layered, and package-mode Fedora's is in
   `.chezmoidata/fedora-packages.toml`.
 - **It refuses to start** with a debugging or network-override switch on its
   command line, such as `--remote-debugging-port`.

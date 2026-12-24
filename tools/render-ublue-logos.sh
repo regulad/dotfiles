@@ -1,9 +1,16 @@
 #!/usr/bin/env sh
-# Regenerate home/dot_config/fastfetch/logos/ from ublue's mascot PNGs.
+# Regenerate home/dot_config/fastfetch/logos/ from Universal Blue's art:
+# Bluefin's mascot PNGs, and Bazzite's logo.svg, which ImageMagick rasterizes
+# first.
 #
-# Run this by hand on a Bluefin host and commit the result; it is not a
-# .chezmoiscript, because /usr/share/ublue-os/bluefin-logos only exists on
-# Bluefin and the output is checked in so every other host gets nothing.
+# Run this by hand and commit the result; it is not a .chezmoiscript. On a
+# Bluefin or Bazzite host it renders what that image ships, and BAZZITE_LOGO
+# names a copy of Bazzite's logo.svg anywhere else (the one rendered was
+# ublue-os/bazzite's system_files/desktop/shared/usr/share/ublue-os/bazzite/
+# logo.svg, Apache-2.0, read on 2026-12-24, with chafa 1.18.3).
+#
+# Bazzite also ships a text logo, logo.txt, but at 20 rows it is taller than the
+# splash (Sizing, below).
 #
 # Why pre-render at all, rather than let the MOTD convert PNGs on the fly:
 # fastfetch's own image path is gated behind FF_HAVE_IMAGEMAGICK{6,7} in
@@ -45,18 +52,22 @@
 set -eu
 
 SRC_DIR="${SRC_DIR:-/usr/share/ublue-os/bluefin-logos}"
+BAZZITE_LOGO="${BAZZITE_LOGO:-/usr/share/ublue-os/bazzite/logo.svg}"
 OUT_DIR="${OUT_DIR:-$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)/home/dot_config/fastfetch/logos}"
 HEIGHT="${HEIGHT:-11}"
 SYMBOLS="${SYMBOLS:-block+border+space}"
 
 command -v chafa >/dev/null 2>&1 || { echo "error: chafa is not installed" >&2; exit 1; }
-[ -d "$SRC_DIR" ] || { echo "error: $SRC_DIR not found (not a Bluefin host?)" >&2; exit 1; }
+[ -d "$SRC_DIR" ] || [ -f "$BAZZITE_LOGO" ] || {
+    echo "error: neither $SRC_DIR nor $BAZZITE_LOGO found (not a Bluefin or Bazzite host?)" >&2
+    exit 1
+}
 
 mkdir -p "$OUT_DIR"
 
-for png in "$SRC_DIR"/*.png; do
-    [ -e "$png" ] || { echo "error: no PNGs in $SRC_DIR" >&2; exit 1; }
-    name="$(basename "$png" .png)"
+# $1 a PNG, $2 the logo's name.
+render() {
+    png=$1 name=$2
 
     # --polite on suppresses the cursor hide/show (CSI ?25l / ?25h) that chafa
     # otherwise wraps its output in. Those are invisible when chafa writes to a
@@ -88,4 +99,20 @@ for png in "$SRC_DIR"/*.png; do
     printf '%-10s %sx%s\n' "$name" \
         "$(sed 's/\x1b\[[0-9;]*m//g' "$OUT_DIR/$name" | awk '{ print length }' | sort -rn | head -1)" \
         "$(wc -l < "$OUT_DIR/$name")"
-done
+}
+
+if [ -d "$SRC_DIR" ]; then
+    for png in "$SRC_DIR"/*.png; do
+        [ -e "$png" ] || { echo "error: no PNGs in $SRC_DIR" >&2; exit 1; }
+        render "$png" "$(basename "$png" .png)"
+    done
+fi
+
+if [ -f "$BAZZITE_LOGO" ]; then
+    command -v magick >/dev/null 2>&1 || { echo "error: ImageMagick is not installed" >&2; exit 1; }
+    tmp="$(mktemp -d)"
+    trap 'rm -rf "$tmp"' EXIT
+    # Trimmed, so that the art and not the SVG's margin fills the height.
+    magick -background none -density 96 "$BAZZITE_LOGO" -trim +repage "$tmp/bazzite.png"
+    render "$tmp/bazzite.png" bazzite
+fi

@@ -170,6 +170,26 @@ case "$OS" in
                 ;;
         esac
         ;;
+    bazzite)
+        # Universal Blue's, as bluefin: ID is rewritten and VERSION_ID is still
+        # the Fedora major, so the Fedora floor applies. No developer image is
+        # asked for: what Bluefin's -dx images carry and these don't is layered
+        # or installed with brew.
+        REQUIRED="$FEDORA_MINIMUM_VERSION"
+        if [ "$VERSION_ID" -lt "$REQUIRED" ]; then
+            echo "error: Bazzite built on Fedora $REQUIRED or higher required (found $VERSION_ID)" >&2
+            exit 1
+        fi
+        # GNOME images alone. VARIANT_ID names the image (bazzite-gnome,
+        # bazzite-gnome-nvidia-open, ...); IMAGE_ID carries the build's date too.
+        case "${VARIANT_ID:-}" in
+            bazzite-gnome | bazzite-gnome-*) ;;
+            *)
+                echo "error: a Bazzite GNOME image required (found VARIANT_ID=${VARIANT_ID:-unset})" >&2
+                exit 1
+                ;;
+        esac
+        ;;
     macos)
         REQUIRED="$MACOS_MINIMUM_VERSION"
         # Numeric major.minor compare in bash: 10.14 < 10.15 < 11 < 26.

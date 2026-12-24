@@ -109,7 +109,7 @@ Script names are under `.chezmoiscripts/`.
   - `005-homebrew`: the system pre-creates the prefix, owned by the user (`005-homebrew-prefix`), and installing Homebrew stays, with no `sudo`: Homebrew's installer, told `HOMEBREW_NO_SUDO=1`, tries each change without `sudo` first, and requires none in a prefix the user owns (read at Homebrew/install `1ab2a262`). Moved.
   - `01-fedora/020-flatpak-packages`: the system list moved, into `00-linux/027-flatpak-packages`; the user's flatpaks are `00-linux/090-flatpak-user-packages`. Moved.
 
-**Bluefin** (`02-bluefin`, besides the Linux scripts above that it runs)
+**Atomic Fedora** (`02-atomic`) and **Universal Blue** (`03-ublue`), besides the Linux scripts above that they run
 
 - **Moves whole:**
   - `014` `networkd` off, its masks as `symlink_` entries, with a `run_before_` script that disables the units first and a `run_after_` one that reloads systemd, and `015` the boot details. Moved.

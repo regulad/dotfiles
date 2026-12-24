@@ -127,7 +127,7 @@ if [ "$HAS_BREW" = "true" ]; then
 	fi
 
 	# Same shape of problem as libfuse above, discovered via
-	# veracrypt-hc-mount (02-bluefin): util-linux comes in transitively as a
+	# veracrypt-hc-mount (03-ublue): util-linux comes in transitively as a
 	# dependency of several formulae (systemd, podman, git, ...) and brew
 	# links its lsblk/losetup/blkid/etc. ahead of the system copies on PATH.
 	# Brew's build isn't wired into this host's live udev/blkid database the
@@ -157,7 +157,7 @@ if [ "$HAS_BREW" = "true" ]; then
 	# Same shape of problem, one level up the same dependency chain: on
 	# atomic hosts 022-brew-packages.sh installs podman-compose, whose formula
 	# depends on brew's podman, and brew links that ahead of the podman that
-	# Bluefin ships in its image (/usr/bin/podman). The two are not the same
+	# Universal Blue ships in its images (/usr/bin/podman). The two are not the same
 	# release line -- this host had brew's 6.x linked over the image's 5.8 --
 	# and brew's build knows nothing about the image's containers.conf,
 	# helper directories, or the podman.socket unit that 150-user-services
@@ -204,17 +204,18 @@ if [ "$HAS_BREW" = "true" ]; then
 	done
 	unset _shadow
 
-	# git is the one where the answer depends on the host. On Bluefin the
-	# image's /usr/bin/git is the wanted one: it reads /etc/gitconfig, where
+	# git is the one where the answer depends on the host. On an atomic Fedora
+	# the image's /usr/bin/git is the wanted one: it reads /etc/gitconfig, where
 	# the image registers the git-lfs filters, and it can see the libsecret
 	# credential helper in /usr/libexec/git-core. brew's git reads
 	# $HOMEBREW_PREFIX/etc/gitconfig instead and has neither -- and it only
 	# ever arrives transitively, via git-filter-repo, so nothing in this repo
-	# asked for it. Everywhere else brew's newer git is wanted on PATH, so
-	# ask for it by name rather than leaving that to a dependency edge that
-	# could vanish in a formula update. (git-filter-repo is a script that git
-	# finds on PATH, so it works under either git.)
-	if [ "$OS" = "bluefin" ]; then
+	# asked for it. Everywhere else, an image without a git among them, brew's
+	# newer git is wanted on PATH, so ask for it by name rather than leaving
+	# that to a dependency edge that could vanish in a formula update.
+	# (git-filter-repo is a script that git finds on PATH, so it works under
+	# either git.)
+	if [ "$IS_ATOMIC" -eq 1 ] && [ -x /usr/bin/git ]; then
 		if brew list --formula git &>/dev/null; then
 			brew unlink git
 		fi
@@ -245,7 +246,7 @@ if [ "$HAS_BREW" = "true" ]; then
 	# installs it by fully-qualified name, which brew allows through without
 	# trust because the name is right there in argv. Every later load of the
 	# installed formula -- `brew upgrade`, `brew outdated`, Bluefin's
-	# brew-upgrade.timer -- has no such argv and refuses an untrusted tap
+	# brew-upgrade.timer, Bazzite's uupd -- has no such argv and refuses an untrusted tap
 	# formula. `brew trust` is idempotent and is the replacement brew names
 	# for the now-deprecated HOMEBREW_NO_REQUIRE_TAP_TRUST=1 this repo used
 	# to export from the preamble and .commonprofile.
@@ -257,8 +258,8 @@ if [ "$HAS_BREW" = "true" ]; then
 	brew gem install neovim
 
 	# Upgrades, formulae and casks, after every tap above is trusted (`brew
-	# upgrade` refuses an untrusted tap's formula). Bluefin runs its own on a
-	# schedule (brew-update.timer and brew-upgrade.timer; 022-brew-packages);
+	# upgrade` refuses an untrusted tap's formula). Universal Blue's images run
+	# their own on a schedule (022-brew-packages);
 	# anywhere else nothing would, so the apply does, as brew-packages-macos.sh
 	# does on macOS. `install` here and in 050-linux-casks leaves what is already
 	# there at whatever version it first got: WSL's claude-code cask sat at
@@ -269,7 +270,7 @@ if [ "$HAS_BREW" = "true" ]; then
 	# nothing (DOTFILES_IMAGE_BUILD, docs/hookscripts.md).
 	if [ -n "${DOTFILES_IMAGE_BUILD:-}" ]; then
 		echo "debug: an image build upgrades no brew formula or cask" >&2
-	elif [ "$OS" != "bluefin" ]; then
+	elif [ "{{ has .chezmoi.osRelease.id .distros.ublue }}" != true ]; then
 		{{ includeTemplate "brew-upgrade.sh" . | trim | replace "\n" "\n\t\t" }}
 	fi
 

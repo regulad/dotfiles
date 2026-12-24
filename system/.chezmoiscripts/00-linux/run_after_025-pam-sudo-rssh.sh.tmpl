@@ -1,4 +1,8 @@
 {{ template "posix-preamble-system.sh" . }}
+{{- if includeTemplate "atomic-fedora" . }}
+{{ template "fedora-packages.sh" . }}
+{{ template "fedora-sources.sh" . }}
+{{- end }}
 # sudo over ssh on Linux, authenticated by the forwarded agent's key through
 # pam_rssh (https://github.com/z4yx/pam_rssh): the agent forwarded from the
 # client signs pam_rssh's challenge after asking there (Bitwarden's approval
@@ -11,7 +15,7 @@
 # upstream's release packages in Nexus: .chezmoidata/fedora-packages.toml has
 # dnf install it on package-mode Fedora (020-dnf-packages, earlier in this
 # apply) and rpm-ostree layer it on an atomic one
-# (02-bluefin/020-rpm-ostree-packages), and 021-apt-packages installs it on
+# (02-atomic/020-rpm-ostree-packages, later in the apply), and 021-apt-packages installs it on
 # Ubuntu, from .chezmoidata/apt-sources.toml. Not pam_ssh_agent_auth, which
 # Debian and Ubuntu do package: it verifies RSA signatures only as SHA-1
 # ssh-rsa, which Bitwarden's agent never makes, so it would refuse id_rsa3072
@@ -45,8 +49,8 @@
 # same apply (a run_before_), so that is 26.10 and later.
 #
 # NOPASSWD, where there is no pam_rssh to be had: a release upstream builds no
-# package for (Fedora 45 and Ubuntu 26.10, as of 2026-11-21), which
-# 020-dnf-packages, 02-bluefin/020-rpm-ostree-packages and 021-apt-packages
+# package for (Ubuntu 26.10, as of 2026-11-21), which
+# 020-dnf-packages, 02-atomic/020-rpm-ostree-packages and 021-apt-packages
 # then go without, or a distro this repo installs no pam-rssh on. There sudo
 # needs no password at all, from /etc/sudoers.d/90-<user>-nopasswd, as on a
 # Mac before Sonoma (00-macos/025-pam-sudo-touchid). Once the module is on
@@ -148,9 +152,21 @@ install_sudoers() {
 if [ -z "$PAM_RSSH_MODULE" ]; then
 	if [ "$IS_ATOMIC" -eq 1 ] &&
 		rpm-ostree status --json 2>/dev/null | jq -r '.deployments[0]["requested-packages"][]?' | grep -qxF pam-rssh; then
-		echo "notice: pam_rssh is not in this deployment yet (02-bluefin/020-rpm-ostree-packages layered it); sudo over ssh gets it at the first apply after the next boot" >&2
+		echo "notice: pam_rssh is not in this deployment yet (02-atomic/020-rpm-ostree-packages layered it); sudo over ssh gets it at the first apply after the next boot" >&2
 		exit 0
 	fi
+{{- if includeTemplate "atomic-fedora" . }}
+	# A first apply gets here before 02-atomic/020-rpm-ostree-packages has asked
+	# for the package. Where this release has one, that script layers it in this
+	# same apply, so sudo keeps asking for the password until the next boot.
+	if [ "$IS_ATOMIC" -eq 1 ]; then
+		enable_fedora_sources pam-rssh || exit 1
+		if fedora_package_published pam-rssh; then
+			echo "notice: 02-atomic/020-rpm-ostree-packages layers pam_rssh in this apply; sudo over ssh gets it at the first apply after the next boot" >&2
+			exit 0
+		fi
+	fi
+{{- end }}
 	if user_sudo_needs_no_password; then
 		echo "debug: there is no pam_rssh here, and sudo needs no password for $TARGET_USER already" >&2
 		exit 0

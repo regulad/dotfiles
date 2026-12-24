@@ -4,9 +4,9 @@
 # Package-mode Fedora's packages, with dnf: every entry of
 # .chezmoidata/fedora-packages.toml this host takes (FEDORA_DNF_PACKAGES), the
 # list an atomic Fedora takes the same entries from with brew
-# (022-brew-packages) and rpm-ostree (02-bluefin/020-rpm-ostree-packages).
-# Masked on Bluefin (system/.chezmoiignore.tmpl): there is no dnf transaction
-# to be had against a read-only /usr. The system instance's, so it runs as
+# (022-brew-packages) and rpm-ostree (02-atomic/020-rpm-ostree-packages).
+# Masked on a Universal Blue image (system/.chezmoiignore.tmpl): there is no
+# dnf transaction to be had against a read-only /usr. The system instance's, so it runs as
 # root, before the user apply and its brew.
 
 # Since WSL 3.0.2 (a pre-release; 3.0.3 is the first stable one), WSL

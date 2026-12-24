@@ -528,22 +528,41 @@ for installed in 33.0.3 33.0.10 34.0.0; do obs_version_ok || exit 1; done
                 for target in (".claude", ".codex", ".gnupg", ".config/Claude", ".config/Code", ".config/vlc"):
                     assert target not in ignored, (platform, target)
         # Claude Desktop goes to Linux desktops alone (claude-desktop-host):
-        # Ubuntu from apt, Fedora and Bluefin from a cask on x86_64, and every
-        # part of it keeps to the same hosts. An unsupported distribution, as
-        # Debian is, gets none.
-        for distro, arch, headless, wsl in itertools.product(("ubuntu", "debian", "fedora", "bluefin", "arch"), ("amd64", "arm64"), (False, True), (False, True)):
+        # Ubuntu from apt, Fedora, Bluefin and Bazzite from a cask on x86_64,
+        # and every part of it keeps to the same hosts. An unsupported
+        # distribution, as Debian is, gets none.
+        for distro, arch, headless, wsl in itertools.product(("ubuntu", "debian", "fedora", "bluefin", "bazzite", "arch"), ("amd64", "arm64"), (False, True), (False, True)):
             fixture(data, "linux", arch, "26", headless=headless, distro=distro)
             env = {k: v for k, v in os.environ.items() if k != "WSL_DISTRO_NAME"}
             if wsl:
                 env["WSL_DISTRO_NAME"] = "test"
             got = render(".chezmoitemplates/claude-desktop-host", data, env=env).strip()
             apt = distro == "ubuntu"
-            cask = distro in ("fedora", "bluefin") and arch == "amd64"
+            cask = distro in ("fedora", "bluefin", "bazzite") and arch == "amd64"
             assert got == ("true" if not headless and not wsl and (apt or cask) else ""), (distro, arch, headless, wsl, got)
             # The configuration an earlier apply left is removed exactly where
             # the app isn't.
             removed = render(".chezmoiremove", data, env=env).splitlines()
             assert (".config/Claude/claude_desktop_config.json" in removed) == (got != "true"), (distro, arch, headless, wsl)
+        # The atomic layer and brew's stand-in go to an atomic Fedora (a
+        # Universal Blue image, or anything booted from ostree), the ublue
+        # layer to Universal Blue's images, VeraCrypt to Bluefin alone, and
+        # each image gets its own fastfetch logos.
+        for distro in ("ubuntu", "fedora", "bluefin", "bazzite"):
+            fixture(data, "linux", "amd64", "26", distro=distro)
+            user = render(".chezmoiignore.tmpl", data).splitlines()
+            system = render(".chezmoiignore.tmpl", data, root=SYSTEM).splitlines()
+            ublue = distro in ("bluefin", "bazzite")
+            atomic = ublue or Path("/run/ostree-booted").exists()
+            assert (".chezmoiscripts/02-atomic/*" not in system) == atomic, distro
+            assert (".chezmoiscripts/00-linux/022-brew-packages.sh" not in user) == atomic, distro
+            assert (".chezmoiscripts/03-ublue/*" not in system) == ublue, distro
+            veracrypt = ublue and ".chezmoiscripts/03-ublue/010-veracrypt-hc-udev.sh" not in system
+            assert veracrypt == (distro == "bluefin"), distro
+            assert (".local/bin/veracrypt-hc-mount" not in user) == (distro == "bluefin"), distro
+            assert (".config/fastfetch/logos/" not in user) == ublue, distro
+            for logo, owner in (("bazzite", "bazzite"), ("chicken", "bluefin")):
+                assert (f".config/fastfetch/logos/{logo}" not in user) == (distro == owner), (distro, logo)
         # Each state link once, inside the two directories, and a desktop's
         # left out of a headless host.
         links = {}

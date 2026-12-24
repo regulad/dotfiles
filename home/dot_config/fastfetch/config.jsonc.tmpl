@@ -1,6 +1,8 @@
 {{- /*
      On Bluefin the logo comes from ublue's pre-rendered mascots rather than
-     fastfetch's builtin. Setting it *here* rather than on the MOTD's fastfetch
+     fastfetch's builtin, and on Bazzite from Bazzite's own logo, rendered the
+     same way (fastfetch has no builtin one, and the image's text logo is 20
+     rows tall). Setting it *here* rather than on the MOTD's fastfetch
      command line is what makes a bare `fastfetch`, typed at any prompt, pick up
      the mascot too -- the old arrangement passed --logo-type/--logo from
      ~/.commonrc, so only the login splash ever got one.
@@ -21,11 +23,12 @@
      happen once per shell rather than once per invocation. A fixed pick is
      honest about that and leaves no runtime state to go stale.
 
-     Swap the basename below to bluefin, dolly or karl to change it; all four
-     are rendered by tools/render-ublue-logos.sh and shipped in logos/.
+     Swap Bluefin's basename below to bluefin, dolly or karl to change it; all
+     four, and Bazzite's, are rendered by tools/render-ublue-logos.sh and
+     shipped in logos/.
 
-     If the file is missing -- a non-Bluefin host, or logos/ not yet applied --
-     fastfetch prints the builtin logo and exits 0, no error and no warning.
+     If the file is missing -- logos/ not yet applied -- fastfetch prints the
+     builtin logo and exits 0, no error and no warning.
 
      Padding is 0 top and bottom because the logo is sized to the 12-line module
      block; a row of padding there would push the splash to 13 lines.
@@ -36,6 +39,9 @@
 {{-   if eq .chezmoi.osRelease.id "bluefin" }}
 {{-     $logoType = "file" }}
 {{-     $logoSource = printf "%s/.config/fastfetch/logos/chicken" .chezmoi.homeDir }}
+{{-   else if eq .chezmoi.osRelease.id "bazzite" }}
+{{-     $logoType = "file" }}
+{{-     $logoSource = printf "%s/.config/fastfetch/logos/bazzite" .chezmoi.homeDir }}
 {{-   end }}
 {{- end -}}
 {

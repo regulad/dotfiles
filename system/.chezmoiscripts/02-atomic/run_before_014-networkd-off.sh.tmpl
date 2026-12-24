@@ -1,7 +1,7 @@
 {{ template "posix-preamble-system.sh" . }}
-# Masks systemd-networkd. NetworkManager owns every link on Bluefin
-# (`networkctl` lists them all as "unmanaged"), and the image's preset leaves
-# networkd disabled, but it has been found enabled anyway. Enabled, it does
+# Masks systemd-networkd. NetworkManager owns every link on an atomic Fedora
+# desktop (`networkctl` lists them all as "unmanaged"), and the image's preset
+# leaves networkd disabled, but it has been found enabled anyway, on Bluefin. Enabled, it does
 # nothing except hook systemd-networkd-wait-online into network-online.target,
 # which then waits for links networkd will never configure and holds boot for
 # its full two-minute timeout -- on every boot, online or not.
@@ -15,7 +15,7 @@
 #
 # The masks are the system instance's entries,
 # system/etc/systemd/system/symlink_<unit> pointing at /dev/null, which is all
-# `systemctl mask` makes; this script and 02-bluefin/014-networkd-off-reload
+# `systemctl mask` makes; this script and 02-atomic/014-networkd-off-reload
 # do the rest of it around them. Before the file phase, a unit not masked yet
 # is disabled and stopped (`systemctl disable` no longer reads a unit once it
 # is masked); after it, systemd reloads to see the masks.
