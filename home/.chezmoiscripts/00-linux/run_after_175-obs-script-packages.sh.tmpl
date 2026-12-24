@@ -1,0 +1,12 @@
+{{ template "posix-preamble-brew.sh" . }}
+{{ template "has-flatpak.sh" . }}
+{{- if eq .chezmoi.arch "amd64" }}
+
+# The Flatpak's OBS, on x86-64, runs the Python inside the Flatpak, which takes
+# no packages: the Archipelago timer's websockets goes beside the scripts, which
+# 174-obs-flatpak-scripts shares with it. Elsewhere OBS runs the system's Python,
+# and the system instance installs the distribution's package.
+if has_flatpak; then
+	uv pip install --quiet --target "$HOME/.local/share/obs-studio/scripts/lib" websockets=={{ .obs.websockets }}
+fi
+{{- end }}

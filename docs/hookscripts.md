@@ -129,6 +129,10 @@ Composite Blur, DistroAV, Shaderfilter and Logitech G HUB, which includes the
 Logitech OBS plugin.
 DistroAV skips WinGet dependency resolution because the same script already
 installs OBS and [the NDI runtime](#ndi-runtime) from their respective sources.
+LiveSplit One comes from the
+[regulad scoop bucket](https://github.com/regulad/scoop-regulad) instead
+(`00-nt/200-scoop-install`), as Parker decided: upstream ships a bare DLL, with
+no installer. Its manifest links it into `%ProgramData%\obs-studio\plugins`.
 The [regulad WinGet source](https://github.com/regulad/winget-regulad)
 provides `FiniteSingularity.CompositeBlur` and `exeldro.OBSShaderfilter`.
 Composite Blur's MSI registers with Windows Installer and uses the OBS 33
@@ -138,7 +142,8 @@ Close OBS before applying plugin changes.
 
 Windows on ARM runs x64 OBS and x64 plugins under emulation, as Parker decided:
 WinGet carries no ARM64 OBS. The script installs OBS and ChronoTV with
-`--architecture x64`.
+`--architecture x64`, and scoop's LiveSplit One is the x64 build everywhere,
+the baseline one, so that the emulation can run it.
 
 ### macOS OBS plugins
 
@@ -152,11 +157,16 @@ OBS loads `.plugin` bundles from the user's Library, not the system's, so a
 second user of the Mac gets the link only from their own apply. Ventura's pinned
 brew can't load the casks.
 
+LiveSplit One isn't installed on macOS yet: upstream's build is for Apple
+silicon alone, only ad hoc signed, in a tarball, so a cask could install it only
+by removing Gatekeeper's quarantine mark.
+
 ### Linux OBS plugins
 
 On headful x86_64 Linux hosts with Flatpak, `00-linux/027-flatpak-packages`
-installs Audio Monitor, Background Removal, Composite Blur, DistroAV and
-Shaderfilter beside OBS, each as Flathub's add-on to it, and ChronoTV's add-on from
+installs Audio Monitor, Background Removal, Composite Blur, DistroAV, LiveSplit
+One and Shaderfilter beside OBS, each as Flathub's add-on to it, and ChronoTV's
+add-on from
 [`regulad/flatpak-regulad`](https://github.com/regulad/flatpak-regulad), as
 Flathub has none. `174-obs-flatpak-scripts` lets OBS reach the host's Avahi,
 which DistroAV finds NDI devices through.
@@ -183,8 +193,13 @@ load. It goes into `~/.config/obs-studio/plugins`, where both read the layout
 upstream ships; `~/.local/share/obs-studio/plugins` is OBS 33's alone, and
 expects another.
 
-Fedora gets none of the other five without Flatpak, and ARM64 none of the six:
-Composite Blur has no build for them, ChronoTV needs OBS 33, and upstream builds
+LiveSplit One goes wherever OBS is the system's, on x86-64 and ARM64:
+`00-linux/050-linux-casks` installs upstream's Linux build from `regulad/tap`
+into `~/.config/obs-studio/plugins`.
+
+Fedora gets none of Audio Monitor, Background Removal, ChronoTV, Composite Blur
+and DistroAV without Flatpak, and ARM64 none of those or Shaderfilter: Composite
+Blur has no build for them, ChronoTV needs OBS 33, and upstream builds
 Shaderfilter for Linux on x86-64 alone.
 
 No Linux host gets Logitech's plugin: G HUB has no Linux build.

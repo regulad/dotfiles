@@ -3,3 +3,9 @@
 # checksums in sync.
 [obs]
 minimum = "33.0.3"
+# websockets, for the Archipelago timer (dot_config/obs-studio/scripts), where
+# OBS's Python takes no distribution package. Not SemVer by its own
+# backwards-compatibility policy, which changes public APIs as improvements
+# need: pinned exactly, at what Ubuntu 26.04 and Fedora 45 ship (checked
+# 2026-12-24).
+websockets = "15.0.1"

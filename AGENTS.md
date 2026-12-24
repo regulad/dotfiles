@@ -89,7 +89,7 @@ What adding an OBS plugin takes, as Parker decided. [Packaging](#packaging), [He
 - A plugin MAY be missing on some platforms or architectures, as when macOS or Linux without Flatpak lacks one that Linux with Flatpak has. This is an exception to [Linux feature parity](#linux-feature-parity).
 - An agent SHOULD close a gap where a package definition or a mirror job is enough: a cask, a WinGet or Flatpak manifest, or a `regulad/jobs` job. It MUST NOT force in an upstream package that doesn't fit the platform's OBS, such as one that would remove it.
 - Each gap, and why it's there, MUST be recorded in `docs/hookscripts.md` with that platform's plugins.
-- On Linux without Flatpak, ChronoTV and Composite Blur go on x86-64 Ubuntu with the OBS project's OBS, and Shaderfilter on x86-64 Ubuntu and Fedora. Audio Monitor, Background Removal and DistroAV MUST NOT be installed there.
+- On Linux without Flatpak, ChronoTV and Composite Blur go on x86-64 Ubuntu with the OBS project's OBS, and Shaderfilter on x86-64 Ubuntu and Fedora. Audio Monitor, Background Removal and DistroAV MUST NOT be installed there. LiveSplit One goes wherever OBS is the system's, ARM64 included.
 
 ### Sources
 

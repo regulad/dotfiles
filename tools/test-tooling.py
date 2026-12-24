@@ -387,7 +387,7 @@ for installed in 33.0.3 33.0.10 34.0.0; do obs_version_ok || exit 1; done
             assert 'flatpak remote-add --system' in flatpak
             for ref in ('flathub:com.obsproject.Studio\n', 'flathub:com.obsproject.Studio.Plugin.OBSVkCapture\n', 'org.freedesktop.Platform.VulkanLayer.OBSVkCapture/x86_64/${runtime##*/}'):
                 assert ref in flatpak, ref
-            for plugin in ("AudioMonitor", "BackgroundRemoval", "CompositeBlur", "DistroAV", "Shaderfilter"):
+            for plugin in ("AudioMonitor", "BackgroundRemoval", "CompositeBlur", "DistroAV", "OBSLivesplitOne", "Shaderfilter"):
                 assert f"flathub:com.obsproject.Studio.Plugin.{plugin}\n" in flatpak, plugin
             assert 'flatpak remote-add --system --if-not-exists regulad https://regulad.github.io/flatpak-regulad/flatpak-regulad.flatpakrepo\n' in flatpak
             assert 'regulad:com.obsproject.Studio.Plugin.ChronoTV\n' in flatpak
@@ -399,6 +399,12 @@ for installed in 33.0.3 33.0.10 34.0.0; do obs_version_ok || exit 1; done
             for script in ("027-flatpak-packages.sh", "028-retired-packages.sh"):
                 assert (f".chezmoiscripts/00-linux/{script}" in system_ignored) == headless, script
             assert ('\tglx-utils\n' in dnf) != headless and '\tvainfo  #' in apt and '\tlibva-utils\n' in dnf
+            # The Archipelago timer's websockets: the distribution's beside a
+            # system OBS, and a folder beside the scripts for the Flatpak's.
+            assert ('\tAPT_PACKAGES+=(python3-websockets)\n' in apt) != headless
+            timer = render(".chezmoiscripts/00-linux/run_after_175-obs-script-packages.sh.tmpl", data)
+            assert f'websockets=={studio["websockets"]}' in timer
+            assert (".chezmoiscripts/00-linux/175-obs-script-packages.sh" in render(".chezmoiignore.tmpl", data).splitlines()) == headless
             # NVIDIA's CUDA libraries go where RPM Fusion's driver is and OBS
             # is Fedora's package, a legacy series' own among them.
             cuda = dnf[dnf.index('case " ${FEDORA_DNF_PACKAGES[*]} " in'):]
@@ -421,7 +427,7 @@ for installed in 33.0.3 33.0.10 34.0.0; do obs_version_ok || exit 1; done
                 script = setup + packages + 'printf "%s\\n" "${FEDORA_DNF_PACKAGES[@]}"'
                 taken = subprocess.run([args.bash, "-c", script], capture_output=True, text=True, check=True).stdout.split()
                 no_flatpak = bool(wsl or (contained and sandbox))
-                for name in ("mpv", "obs-studio", "obs-studio-plugin-vlc-video", "obs-studio-plugin-webkitgtk", "obs-studio-plugin-vkcapture", "obs-studio-plugin-x264", "mesa-va-drivers-freeworld"):
+                for name in ("mpv", "obs-studio", "obs-studio-plugin-vlc-video", "obs-studio-plugin-webkitgtk", "obs-studio-plugin-vkcapture", "obs-studio-plugin-x264", "mesa-va-drivers-freeworld", "python3-websockets"):
                     assert (name in taken) == (not headless and no_flatpak), (name, wsl, contained, sandbox)
                 assert ("bitwarden" in taken) == (not headless and no_flatpak and not wsl), (wsl, contained, sandbox)
                 # The capture tools on every desktop, and the virtual camera's
@@ -429,7 +435,7 @@ for installed in 33.0.3 33.0.10 34.0.0; do obs_version_ok || exit 1; done
                 assert ("obs-studio-plugin-vkcapture-hook-libs" in taken) != headless, (wsl, contained, sandbox)
                 assert ("kmod-v4l2loopback" in taken) == (not headless and not wsl and not contained), (wsl, contained)
             scoop = render(".chezmoiscripts/00-nt/run_once_after_200-scoop-install.cmd.tmpl", data)
-            for gui in ('tinyxnb ^', 'mongodb-compass ^', 'mpv ^', 'ffdec ^', 'autohotkey ^', 'icaros-np', 'portable_config'):
+            for gui in ('tinyxnb ^', 'mongodb-compass ^', 'mpv ^', 'ffdec ^', 'autohotkey ^', 'obs-livesplit-one ^', 'icaros-np', 'portable_config'):
                 assert (gui in scoop) != headless, gui
             assert 'shasum ^\ndeno ^' in scoop and 'regulad_patched/ltex-ls-plus ^\nregulad_patched/codebook-lsp ^\nlanguagetool-java ^\nnssm\n' in scoop
             fixture(data, "linux", "amd64", "26", headless=headless, populate=True)
@@ -445,6 +451,11 @@ for installed in 33.0.3 33.0.10 34.0.0; do obs_version_ok || exit 1; done
                 fedora_casks = render(".chezmoiscripts/00-linux/run_after_050-linux-casks.sh.tmpl", data)
                 assert "obs-chronotv" not in fedora_casks
                 assert (shader_cask in fedora_casks) == (arch == "amd64" and not headless)
+                # LiveSplit One wherever OBS is the system's: on ARM64, Flatpak or not.
+                livesplit = 'BREW_CASKS_LINUX+=("regulad/tap/obs-livesplit-one")'
+                guarded = f"if ! runs_flatpak; then\n\t{livesplit}\nfi\n"
+                assert (livesplit in fedora_casks) != headless
+                assert (guarded in fedora_casks) == (arch == "amd64" and not headless)
                 fixture(data, "linux", arch, "26", headless=headless)
                 casks = render(".chezmoiscripts/00-linux/run_after_050-linux-casks.sh.tmpl", data)
                 obs_casks = 'if ! runs_flatpak; then\n\tBREW_CASKS_LINUX+=("regulad/tap/obs-chronotv")\nfi\n'
@@ -473,6 +484,8 @@ for installed in 33.0.3 33.0.10 34.0.0; do obs_version_ok || exit 1; done
                 assert ("OBSProject.OBSStudio" in winget) != headless
                 scoop = render(".chezmoiscripts/00-nt/run_once_after_200-scoop-install.cmd.tmpl", data)
                 assert "obs-composite-blur" not in scoop
+                python = render(".chezmoiscripts/00-nt/run_after_501-python.cmd.tmpl", data)
+                assert (f'websockets=={studio["websockets"]}' in python) != headless
                 plugins = ("DistroAV.DistroAV", "exeldro.OBSAudioMonitor", "exeldro.OBSShaderfilter",
                            "FiniteSingularity.CompositeBlur", "Logitech.GHUB", "Regulad.ChronoTV",
                            "RoyShilkrot.obs-backgroundremoval")

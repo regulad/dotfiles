@@ -6,6 +6,9 @@ setlocal enabledelayedexpansion
 {{- if not .useHeadless }}
 REM OBS embeds the DLL in uv's minor-version directory (obs-studio/modify_user.ini).
 uv python install --no-bin --no-registry {{ includeTemplate "obs-python-windows" . }} || exit /b 1
+REM The Archipelago timer's websockets, beside OBS's scripts, as uv's Python takes
+REM no packages of its own.
+uv pip install --quiet --python {{ includeTemplate "obs-python-windows" . }} --target "%USERPROFILE%\.config\obs-studio\scripts\lib" websockets=={{ .obs.websockets }} || exit /b 1
 {{- end }}
 
 echo debug: upgrading python tooling

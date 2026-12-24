@@ -194,3 +194,31 @@ collection JSON, and change the script filename from
 `chronotv-relay-tiles.lua` to `chronotv-relay-tiles.py` under `modules` ->
 `scripts-tool`. This keeps the settings and existing receivers. Keep
 collection files and backups local because they can contain the play password.
+
+## The Archipelago timer
+
+`archipelago-timer.py` times an Archipelago multiworld on a LiveSplit One
+source, from a start time until every slot has reached its goal. LiveSplit One
+is the [obs-livesplit-one](https://github.com/LiveSplit/obs-livesplit-one)
+plugin ([hookscripts.md](hookscripts.md#windows-obs-plugins)).
+
+Add a LiveSplit One source, load
+`~/.config/obs-studio/scripts/archipelago-timer.py`, and set:
+
+- **LiveSplit One source:** the source to drive.
+- **Epoch:** when the run started, or will, as ISO 8601, such as
+  `2026-12-24T18:00:00Z`. A time with no zone is UTC.
+- **Server hostname, port, slot name and password:** the Archipelago server.
+  The script joins as a tracker, which sends no checks.
+
+The timer shows the time since the epoch, however late OBS started, and counts
+down to an epoch still ahead. It starts once the server has said how far along
+the slots are, and stops when the last one reaches its goal. If every slot had
+done so already, it shows 0 as a finished run.
+
+The script gives the source a splits file of its own, a temporary one with a
+single segment, and turns the source's auto-save off, so nothing is saved. The
+source's layout stays as it is set. Resetting the timer sets it up again.
+
+It needs the `websockets` package, which dotfiles installs
+(`home/.chezmoidata/obs.toml`).

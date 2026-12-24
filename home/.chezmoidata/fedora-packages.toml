@@ -151,13 +151,17 @@ packages = [
     # and Mesa's codecs for AMD's H.264 and H.265 encoders. 020-dnf-packages
     # adds NVIDIA's where RPM Fusion's driver is. An atomic host goes without
     # RPM Fusion's two, as RPM Fusion can't be layered onto one.
+    # python3-websockets beside OBS is the Archipelago timer's, for the system's
+    # Python, which this OBS runs.
     { name = "obs-studio", gui = true, arch = ["arm64"], layer = true },
+    { name = "python3-websockets", gui = true, arch = ["arm64"], layer = true },
     { name = "obs-studio-plugin-vlc-video", gui = true, arch = ["arm64"], layer = true },
     { name = "obs-studio-plugin-webkitgtk", gui = true, arch = ["arm64"], layer = true },
     { name = "obs-studio-plugin-vkcapture", gui = true, arch = ["arm64"], layer = true },
     { name = "obs-studio-plugin-x264", gui = true, arch = ["arm64"], brew = "" },
     { name = "mesa-va-drivers-freeworld", gui = true, arch = ["arm64"], brew = "" },
     { name = "obs-studio", gui = true, arch = ["amd64"], noFlatpak = true, brew = "" },
+    { name = "python3-websockets", gui = true, arch = ["amd64"], noFlatpak = true, brew = "" },
     { name = "obs-studio-plugin-vlc-video", gui = true, arch = ["amd64"], noFlatpak = true, brew = "" },
     { name = "obs-studio-plugin-webkitgtk", gui = true, arch = ["amd64"], noFlatpak = true, brew = "" },
     { name = "obs-studio-plugin-vkcapture", gui = true, arch = ["amd64"], noFlatpak = true, brew = "" },

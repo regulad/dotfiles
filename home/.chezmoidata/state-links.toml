@@ -223,6 +223,7 @@ path = ".config/obs-studio"
 target = ".local/state/obs-studio"
 gui = true
 [stateLinks.links]
+"scripts/archipelago-timer.py" = ".local/share/obs-studio/scripts/archipelago-timer.py"
 "scripts/chronotv-relay-tiles.py" = ".local/share/obs-studio/scripts/chronotv-relay-tiles.py"
 
 [[stateLinks]]

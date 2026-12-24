@@ -240,6 +240,8 @@ if runs_flatpak; then
 {{- if ne .chezmoi.arch "amd64" }}
 	# Flathub has no ARM64 build of OBS.
 	APT_PACKAGES+=(obs-studio)
+	# The Archipelago timer's, for the system's Python, which this OBS runs.
+	APT_PACKAGES+=(python3-websockets)
 {{- end }}
 	# Flatpak support for the software store of each desktop installed: GNOME
 	# Software, which the GTK desktops use, and Plasma's Discover, which LXQt
@@ -266,6 +268,8 @@ else
 	# vlcrc in dot_config/vlc points VLC at projectM regardless -- inert until
 	# then.
 	APT_PACKAGES+=(mpv vlc vlc-plugin-visualization obs-studio)
+	# The Archipelago timer's, for the system's Python, which this OBS runs.
+	APT_PACKAGES+=(python3-websockets)
 {{- if eq .chezmoi.arch "amd64" }}
 	# OBS from the OBS project's PPA (.chezmoidata/apt-sources.toml), which is
 	# newer than Ubuntu's archive.

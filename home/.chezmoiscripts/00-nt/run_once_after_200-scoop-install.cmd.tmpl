@@ -155,6 +155,9 @@ REM directory (104-rustup says why that can't be). rust-analyzer stays: a
 REM package of its own, whose shim comes before rustup's proxy of the same
 REM name on PATH.
 REM
+REM obs-livesplit-one is the regulad bucket's: LiveSplit One as an OBS source,
+REM whose upstream ships a bare DLL, with no installer for winget to run.
+REM
 REM Order matters where shims collide: the package installed last owns the
 REM shim. gow ships old GNU builds of many tools (make 3.81 among them), so
 REM make comes after it, as grep and coreutils already did. It used to sit
@@ -269,6 +272,7 @@ less ^
 imagemagick ^
 {{- if not .useHeadless }}
 autohotkey ^
+obs-livesplit-one ^
 {{- end }}
 regulad_patched/ltex-ls-plus ^
 regulad_patched/codebook-lsp ^
