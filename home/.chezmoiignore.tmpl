@@ -182,6 +182,8 @@ Library/Application Support/Vencord
 .chezmoiscripts/00-nt/228-uptime-warning.ps1
 # GNOME's idle settings, with no GNOME to read them.
 .chezmoiscripts/00-linux/155-desktop-idle.sh
+# PipeWire's virtual devices, for a desktop's programs.
+.config/pipewire/
 {{- end }}
 
 # A desktop does not sleep while on mains, and a host
@@ -374,6 +376,7 @@ Library/Application Support/obs-studio/global.ini
 {{- if ne .chezmoi.os "linux" }}
 .chezmoiscripts/00-linux/*
 .chezmoiscripts/03-ublue/*
+.config/pipewire/
 .config/systemd/
 .config/user-tmpfiles.d/
 # ~/.ssh/agent, a symlink to ssh-agent/ in the user's runtime directory, on
