@@ -109,7 +109,8 @@ link in it.
 - On Windows,
   [`uv run tools/test-srtrelay-tiler.py`](../tools/test-srtrelay-tiler.py)
   checks the srtrelay tiler in the installed OBS, with Media Sources and a
-  stand-in relay, on a desktop that nothing shows. Your own setup stays
+  stand-in relay, on a desktop that nothing shows. Where ChronoTV is installed,
+  it checks hardware decoding on its receivers too. Your own setup stays
   untouched: OBS runs from a temporary folder of junctions to its
   installation, with `--portable`, which keeps the configuration there. Try
   another script the same way.
@@ -163,6 +164,12 @@ successful poll, so filters and volume set on a tile are lost. That includes a
 collection with receivers, opened where the plugin isn't loaded. OBS 33.0.3 can
 [write a Media Source's URL](https://github.com/obsproject/obs-studio/blob/33.0.3/shared/media-playback/media-playback/media.c#L700),
 play password included, to its log when a stream fails to open.
+
+**Set hardware acceleration to on for new sources**, on by default, turns on
+the `hw_decode` setting of each new tile, which OBS shows as **Use hardware
+decoding when available**, on a Media Source and a ChronoTV Receiver alike. Off
+leaves the source's own default, which is off for a Media Source and on for a
+receiver. Tiles already there keep their setting.
 
 **Default volume (multiplier)** is the volume a new tile starts at, from 0 to
 20: 1, the default, is -0.0 dB. Tiles already there keep their volume.

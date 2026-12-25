@@ -103,7 +103,7 @@ def tile_stream(source):
             return obs.obs_data_get_string(settings, MARK)
 
 
-def add_tile(scene, stream, url, mute, volume, kind):
+def add_tile(scene, stream, url, mute, volume, kind, hw_decode):
     url_key, suffix = KINDS[kind]
     name = stream + suffix
     source = obs.obs_get_source_by_name(name)
@@ -115,6 +115,8 @@ def add_tile(scene, stream, url, mute, volume, kind):
         else:
             with data(obs.obs_data_create()) as settings:
                 obs.obs_data_set_string(settings, url_key, url)
+                if hw_decode:  # the Media Source and the receiver share the setting's name
+                    obs.obs_data_set_bool(settings, "hw_decode", True)
                 if kind == MEDIA:
                     obs.obs_data_set_bool(settings, "is_local_file", False)
                     # Stay connected off air, as a receiver does.
@@ -384,6 +386,7 @@ class Relay:
         self.interval = max(1, obs.obs_data_get_int(settings, "interval"))
         self.mute = obs.obs_data_get_bool(settings, "mute")
         self.volume = obs.obs_data_get_double(settings, "volume")
+        self.hw_decode = obs.obs_data_get_bool(settings, "hw_decode")
         self.cycle = obs.obs_data_get_bool(settings, "cycle")
         self.cycle_length = max(1, obs.obs_data_get_int(settings, "cycle_length"))
         self.border_color = obs.obs_data_get_int(settings, "border_color")
@@ -453,7 +456,9 @@ class Relay:
                     url = self.url(stream)
                     if stream not in tiles:
                         mute = self.mute or self.cycle
-                        item = add_tile(scene, stream, url, mute, self.volume, self.kind)
+                        item = add_tile(
+                            scene, stream, url, mute, self.volume, self.kind, self.hw_decode
+                        )
                         if not item:
                             continue
                         tiles[stream] = item
@@ -593,6 +598,14 @@ def script_properties():
         "Off: tile OBS's Media Source instead, without that alignment.",
     )
     obs.obs_property_set_visible(chronotv, chronotv_loaded())
+    hw_decode = obs.obs_properties_add_bool(
+        props, "hw_decode", "Set hardware acceleration to on for new sources"
+    )
+    obs.obs_property_set_long_description(
+        hw_decode,
+        'Turn on "Use hardware decoding when available" on new tiles, Media Sources and ChronoTV '
+        "Receivers alike. Off leaves each source's own default.",
+    )
     add_spacer(props, "spacer_layout")
     labels = (
         "Tile area X (px)",
@@ -649,6 +662,7 @@ def script_defaults(settings):
     obs.obs_data_set_default_int(settings, "cycle_length", DEFAULT_CYCLE)
     obs.obs_data_set_default_int(settings, "border_color", DEFAULT_BORDER)
     obs.obs_data_set_default_bool(settings, "use_chronotv", True)
+    obs.obs_data_set_default_bool(settings, "hw_decode", True)
 
 
 def script_update(settings):

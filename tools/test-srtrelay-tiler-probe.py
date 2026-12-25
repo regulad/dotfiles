@@ -6,6 +6,7 @@ loads its own copy of the tiler, for the functions that tell its items apart.
 
 import importlib.util
 import json
+import traceback
 from pathlib import Path
 from time import monotonic
 from types import ModuleType
@@ -126,7 +127,51 @@ def strip(stream):
     with_scene(deactivate)
 
 
-COMMANDS = {"toggle": toggle, "background": background, "cycle-off": cycle_off, "strip": strip}
+def hardware():
+    """The `hw_decode` that the tiler gives a new tile, or None where it leaves it alone.
+
+    For each kind of tile, with the toggle left at its default, on and off, in a scene of its
+    own. Receivers are left out where ChronoTV isn't loaded.
+    """
+    other = load_tiler()
+    # A scene of the collection: making one here, from a timer, hangs OBS 33.0.3.
+    holder = obs.obs_get_source_by_name(options["hardware_scene"])
+    scene = obs.obs_scene_from_source(holder)
+    found = {}
+    kinds = [other.MEDIA] + ([other.RECEIVER] if other.chronotv_loaded() else [])
+    for kind in kinds:
+        for choice in (None, True, False):
+            settings = obs.obs_data_create_from_json(options["settings"])
+            other.script_defaults(settings)
+            obs.obs_data_set_string(settings, "scene", options["hardware_scene"])
+            obs.obs_data_set_bool(settings, "cycle", False)
+            obs.obs_data_set_bool(settings, "use_chronotv", kind == other.RECEIVER)
+            if choice is not None:
+                obs.obs_data_set_bool(settings, "hw_decode", choice)
+            other.script_update(settings)
+            other.relay.reconcile({f"hw-{choice}"})  # a new source each time
+            items = obs.obs_scene_enum_items(scene)
+            (item,) = items
+            source = obs.obs_sceneitem_get_source(item)
+            assert obs.obs_source_get_unversioned_id(source) == kind
+            with tiler.data(obs.obs_source_get_settings(source)) as made:
+                chosen = obs.obs_data_has_user_value(made, "hw_decode")
+                value = obs.obs_data_get_bool(made, "hw_decode") if chosen else None
+            found[f"{kind} {choice}"] = value
+            obs.obs_sceneitem_remove(item)
+            obs.sceneitem_list_release(items)
+            obs.obs_data_release(settings)
+    obs.obs_source_release(holder)
+    return found
+
+
+COMMANDS = {
+    "toggle": toggle,
+    "background": background,
+    "cycle-off": cycle_off,
+    "strip": strip,
+    "hardware": hardware,
+}
 
 
 def record():
@@ -146,12 +191,16 @@ def run_commands():
         line = lines[done]
         done += 1
         name, *arguments = line.split()
-        write({"done": line, "result": COMMANDS[name](*arguments)})
+        try:
+            write({"done": line, "result": COMMANDS[name](*arguments)})
+        except Exception:  # noqa: BLE001 -- whatever it is, the test reports it
+            # OBS keeps a script's traceback out of its log file.
+            write({"done": line, "error": traceback.format_exc()})
 
 
 def script_load(settings):
     global tiler
-    for key in ("tiler", "records", "commands", "scene", "settings"):
+    for key in ("tiler", "records", "commands", "scene", "hardware_scene", "settings"):
         options[key] = obs.obs_data_get_string(settings, key)
     tiler = load_tiler()
     write({"border_color": tiler.DEFAULT_BORDER})

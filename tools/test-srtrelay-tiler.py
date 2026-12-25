@@ -9,7 +9,8 @@ Windows: uv run tools/test-srtrelay-tiler.py
 
 The installed OBS runs from a temporary folder of junctions to it, with a configuration of its
 own, on a Win32 desktop of its own, so the screen and the OBS in use are left alone. A stand-in
-relay lists three streams that never send, and the tiles are OBS's Media Sources.
+relay lists three streams that never send, and the tiles are OBS's Media Sources. Where that
+OBS loads the ChronoTV plugin, its receivers are checked for hardware decoding too.
 tools/test-srtrelay-tiler-probe.py, loaded into that OBS beside the tiler, records the tiler's
 scene and makes the changes this script asks for.
 """
@@ -44,6 +45,7 @@ PROBE = REPO / "tools/test-srtrelay-tiler-probe.py"
 # taking the configuration below for a first run.
 LAST_VERSION = 33 << 24 | 3
 SCENE = "Tiles"
+HARDWARE_SCENE = "Hardware"  # where the probe checks hardware decoding
 STREAMS = ("cam-1", "cam-2", "cam-3")
 CYCLE, MARGIN = 3, 10  # the tiler's settings here: seconds and pixels
 
@@ -81,10 +83,16 @@ def fake_relay(streams):
 def portable_obs(install):
     """A folder that runs the installed OBS with a configuration of its own."""
     root = Path(tempfile.mkdtemp(prefix="srtrelay-tiler-test-"))
-    links = [root / name for name in ("bin", "core", "data", "obs-plugins")]
+    links = {root / name: install / name for name in ("bin", "core", "data", "obs-plugins")}
+    # ChronoTV installs itself into %ProgramData%, which portable mode skips, and portable mode
+    # loads the plugins in its own folder.
+    chronotv = Path(os.environ["ProgramData"]) / "obs-studio/plugins/chronotv"
+    if chronotv.is_dir():
+        links[root / "plugins/chronotv"] = chronotv
     try:
-        for link in links:
-            command = ["cmd", "/c", "mklink", "/J", str(link), str(install / link.name)]
+        (root / "plugins").mkdir()
+        for link, target in links.items():
+            command = ["cmd", "/c", "mklink", "/J", str(link), str(target)]
             subprocess.run(command, check=True, stdout=subprocess.DEVNULL)
         yield root
     finally:
@@ -140,15 +148,20 @@ def configure(root, api):
         "records": (root / "records.jsonl").as_posix(),
         "commands": (root / "commands.txt").as_posix(),
         "scene": SCENE,
+        "hardware_scene": HARDWARE_SCENE,
         "settings": json.dumps(settings),
     }
-    scene = {"id": "scene", "versioned_id": "scene", "name": SCENE}
+    names = (SCENE, HARDWARE_SCENE)
     collection = {
         "name": "test",
         "current_scene": SCENE,
         "current_program_scene": SCENE,
-        "scene_order": [{"name": SCENE}],
-        "sources": [scene | {"settings": {"items": [], "id_counter": 0}}],
+        "scene_order": [{"name": name} for name in names],
+        "sources": [
+            {"id": "scene", "versioned_id": "scene", "name": name}
+            | {"settings": {"items": [], "id_counter": 0}}
+            for name in names
+        ],
         "modules": {
             "scripts-tool": [
                 {"path": tiler.as_posix(), "settings": settings},
@@ -300,10 +313,12 @@ class Probe:
         """Have the probe run a command, and return its record."""
         with self.commands.open("a") as commands:
             commands.write(command + "\n")
-        return self.wait(
+        record = self.wait(
             f'the probe to run "{command}"',
             lambda: next((r for r in self.read() if r.get("done") == command), None),
         )
+        expect("error" not in record, f'the probe\'s "{command}" raised: {record.get("error")}')
+        return record
 
 
 def check_frame(state, color):
@@ -382,6 +397,17 @@ def scenario(probe, streams):
     state = probe.state("silence", since=since)
     expect(not playing(state) and not border(state), f"with no strip left: {state}")
     print("ok: with no strip left, nothing plays and there's no border")
+
+    found = probe.run("hardware")["result"]
+    wanted = {"None": True, "True": True, "False": None}  # the toggle's state: hw_decode
+    kinds = sorted({key.split()[0] for key in found})
+    expect(
+        found == {f"{kind} {choice}": value for kind in kinds for choice, value in wanted.items()},
+        f"hardware decoding on new tiles: {found}",
+    )
+    print(f"ok: hardware decoding is on for new tiles unless turned off: {', '.join(kinds)}")
+    if "chronotv_receiver" not in kinds:
+        print("skipped: ChronoTV Receivers, as this OBS doesn't load the plugin")
 
 
 def log_lines(root):
