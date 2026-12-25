@@ -33,7 +33,7 @@ Host *
     # The known_hosts.d files are managed and only read: homelab's host keys,
     # under each host's inventory name, which 98-homelab sets as its
     # HostKeyAlias; github.com's; and dotfiles', those of hosts defined here,
-    # under the HostKeyAlias each block sets. Listed by name:
+    # under each block's HostKeyAlias, or else its HostName. Listed by name:
     # UserKnownHostsFile takes no globs. ssh-keygen -R reads none of this: it
     # takes -f ~/.local/state/ssh/known_hosts.
     UserKnownHostsFile ~/.local/state/ssh/known_hosts ~/.ssh/known_hosts ~/.ssh/known_hosts.d/homelab ~/.ssh/known_hosts.d/github ~/.ssh/known_hosts.d/dotfiles
