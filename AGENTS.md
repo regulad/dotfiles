@@ -62,9 +62,9 @@ Config and state are split on every platform, as Parker decided: a tool's config
 | --- | --- | --- |
 | Linux | `~/.config` | `~/.local/state` |
 | Windows | `%APPDATA%` | `%LOCALAPPDATA%` |
-| macOS | `~/Library/Preferences` | `~/Library/Application Support` |
+| macOS | `~/.config` | `~/Library/Application Support` |
 
-- `platformdirs` calls the config folder `user_config_dir` with `roaming=True` on Windows and `user_preference_dir` on macOS, and the state folder `user_state_dir`.
+- `platformdirs` calls the state folder `user_state_dir`, and the config folder `user_config_dir`, with `roaming=True` on Windows. On macOS its `user_config_dir` is the state folder here, unless `XDG_CONFIG_HOME` is set, which it honors. Config doesn't go in `~/Library/Preferences` either: Apple's File System Programming Guide says never to create files there yourself.
 - Linux has this layout, and so does Windows' state folder: `XDG_STATE_HOME` is `%LOCALAPPDATA%` (`registry-user.reg`), and `~/.local/state` is a symlink to it (`00-nt/002-state-home`), so what hard-codes that path writes to the same place. Config on Windows, and both on macOS, are at each tool's own paths.
 - chezmoi ignores `.local/state` on Windows: managing a file under it would turn the link back into a directory.
 
