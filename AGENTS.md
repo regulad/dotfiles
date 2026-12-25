@@ -54,10 +54,24 @@ shown here.
 - `02-atomic` holds what any atomic Fedora takes, and `03-ublue` what relies on Universal Blue's images, as Parker decided, so that Silverblue and what is built on it can join the first later. Silverblue isn't supported. `.chezmoitemplates/atomic-fedora` says which hosts are atomic and `.chezmoidata/distros.toml` which IDs are Universal Blue's; gate on those, not on a distribution's ID alone. A script in `03-ublue` for one image, as VeraCrypt's for Bluefin, is masked by name.
 - Silverblue reports `ID=fedora`, so supporting it would take the `dnf` scripts' gates checking for ostree too.
 
+## Config and state
+
+Config and state are split on every platform, as Parker decided: a tool's config goes in the platform's config folder and its state in its state folder, following the conventions of [`platformdirs`](https://platformdirs.readthedocs.io/en/latest/explanation.html) where possible.
+
+| Platform | Config (`XDG_CONFIG_HOME`) | State (`XDG_STATE_HOME`) |
+| --- | --- | --- |
+| Linux | `~/.config` | `~/.local/state` |
+| Windows | `%APPDATA%` | `%LOCALAPPDATA%` |
+| macOS | `~/Library/Preferences` | `~/Library/Application Support` |
+
+- `platformdirs` calls the config folder `user_config_dir` with `roaming=True` on Windows and `user_preference_dir` on macOS, and the state folder `user_state_dir`.
+- Linux has this layout, and so does Windows' state folder: `XDG_STATE_HOME` is `%LOCALAPPDATA%` (`registry-user.reg`), and `~/.local/state` is a symlink to it (`00-nt/002-state-home`), so what hard-codes that path writes to the same place. Config on Windows, and both on macOS, are at each tool's own paths.
+- chezmoi ignores `.local/state` on Windows: managing a file under it would turn the link back into a directory.
+
 ## Writes at run time
 
 - A container made from a dotfiles image writes only to a few directories, each on a volume or a tmpfs (`docs/containers.md`, "Writes at run time"). They are `~/.local/state`, `~/.cache`, `/var/lib`, `/var/cache`, `/var/log`, `/tmp`, `/var/tmp`, `/run`, `/dev/shm`, and the copies of those under the Homebrew prefix. Everything else is read-only. Anything the image carries, a tool, a service or a dotfile, needs to write nowhere else as it runs.
-- The state/config split is Linux's alone, in preparation for containers, as Parker decided: every Linux host gets it, not only the image, and macOS and Windows keep each tool's own paths, with one exception on Windows, as Parker decided: `XDG_STATE_HOME` is `%LOCALAPPDATA%` (`registry-user.reg`), and `~/.local/state` is a symlink to it (`00-nt/002-state-home`), so what hard-codes that path writes to the same place. chezmoi ignores `.local/state` on Windows: managing a file under it would turn the link back into a directory. Where a tool writes elsewhere by default, move that write with the tool's own setting, on every Linux host, as `known_hosts` is (`dot_ssh/config.tmpl`): history and other state into `$XDG_STATE_HOME`, caches into `$XDG_CACHE_HOME`, sockets and scratch files into `$XDG_RUNTIME_DIR` or `/tmp`. Never make another directory writable for it instead.
+- Every Linux host follows [Config and state](#config-and-state), not only the image. Where a tool writes elsewhere by default, move that write with the tool's own setting, as `known_hosts` is (`dot_ssh/config.tmpl`): history and other state into `$XDG_STATE_HOME`, caches into `$XDG_CACHE_HOME`, sockets and scratch files into `$XDG_RUNTIME_DIR` or `/tmp`. Never make another directory writable for it instead.
 - A special case is a path a tool writes outside those directories, where no setting of the tool's own can move it: it becomes a symlink into one of them, on every Linux host, not only in containers. Each is an entry of `.chezmoidata/state-links.toml`, which `005-state-links` and `user-tmpfiles.d/state-links.conf` make from it, and which says why each is there (`docs/containers.md`, "Special cases"). Add a tool there rather than a symlink of its own. Agents' sockets are the one that isn't a table entry: on every Linux host `~/.ssh/agent` is a symlink to `/run/user/<uid>/ssh-agent`, a runtime directory, which `user-tmpfiles.d/ssh-agent.conf` makes and the system instance's `092-sshd-agent` names to sshd as `AgentSocketPath` where sshd is 10.6 or later.
 - Each of those directories but `/var/lib` can be empty when a container starts. So what a tool writes into one is made again by the tool itself, a `user-tmpfiles.d` entry or a unit's `StateDirectory=`, and nothing the image needs at run time lives only there.
 - `tools/boot-test.sh` holds every image build to it: its writable container's `podman diff` must show nothing outside them after a session's worth of use, and its read-only one mounts them empty. A tool that writes somewhere new goes into its `exercise`.

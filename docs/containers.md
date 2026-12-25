@@ -159,7 +159,7 @@ Each of those directories but `/var/lib` can be empty when the container starts:
 
 #### Special cases
 
-A special case is a path outside the rule's directories that a tool writes as it runs, where no setting of the tool's own can move it: the path becomes a symlink into `~/.local/state` or `~/.cache`, on every Linux host and not only in containers, as Parker decided. The design is one for every Linux deployment, which a read-only container is the strictest of. The state/config split is Linux's alone, in preparation for containers: macOS and Windows keep each tool's own paths. Each is listed here and in AGENTS.md.
+A special case is a path outside the rule's directories that a tool writes as it runs, where no setting of the tool's own can move it: the path becomes a symlink into `~/.local/state` or `~/.cache`, on every Linux host and not only in containers, as Parker decided. The design is one for every Linux deployment, which a read-only container is the strictest of. The config and state layout is every platform's (AGENTS.md, "Config and state"), but these links are Linux's alone, in preparation for containers. Each is listed here and in AGENTS.md.
 
 ##### The state links
 
