@@ -25,7 +25,9 @@
        `chezmoi init` renders the config, so a fresh machine has none yet and
        init failed there (GitHub's runners ship pwsh, which hid it).
        Get-CimInstance and ConvertTo-Json give the same output in both. */ -}}
-{{-   $chassisType = (output "powershell.exe" "-NoProfile" "-NonInteractive" "-Command" "if ((Get-CimInstance -Class Win32_Battery | Measure-Object).Count -gt 0) { Write-Output 'laptop' } else { Write-Output 'desktop' }") | trim }}
+{{- /* The firmware's own answer: 2 is mobile, and PCSystemTypeEx's 8 a
+       slate. A battery doesn't tell, as a desktop's UPS reports one. */ -}}
+{{-   $chassisType = (output "powershell.exe" "-NoProfile" "-NonInteractive" "-Command" "if ((Get-CimInstance -Class Win32_ComputerSystem).PCSystemTypeEx -in 2, 8) { Write-Output 'laptop' } else { Write-Output 'desktop' }") | trim }}
 {{- end }}
 
 {{- /* https://www.chezmoi.io/user-guide/machines/general/#determine-whether-the-current-machine-is-a-laptop-or-desktop:~:text=Table%20of%20contents-,Determine%20whether%20the%20current%20machine%20is%20a%20laptop%20or%20desktop,-Determine%20how%20many */ -}}
