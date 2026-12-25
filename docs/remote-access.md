@@ -13,9 +13,7 @@ is locked, and Sunshine's KMS capture reads the display underneath GNOME.
   Ubuntu 26.04. `150-user-services` enables its unit, which starts with the
   graphical session. Its settings and pairings live in
   `~/.local/state/sunshine` (`.chezmoidata/state-links.toml`).
-  It captures through KMS only and listens on IPv4 and IPv6. Its web page
-  answers private addresses alone, so a global IPv6 address is refused there:
-  use the IPv4 or unique local address, or `localhost`.
+  It captures through KMS only and listens on IPv4 and IPv6.
 - **Moonlight**, on every headful host.
 - **No suspend on mains**, for a desktop (`.chassis.type`), so that it stays
   reachable: `032-desktop-power` for GNOME's login screen and for macOS,
@@ -48,8 +46,12 @@ Windows and macOS hosts don't serve Sunshine, as the operator decided.
    display's kernel arguments at the next boot.
 2. Apply again, which enables Sunshine's unit, and log out and back in, or
    reboot.
-3. Open `https://<host>:47990`, set a username and password, and enter the PIN
-   that Moonlight shows when it first connects.
+3. Set a username and password on Sunshine's web page, and enter there the PIN
+   that Moonlight shows when it first connects. Open the page as
+   `https://localhost:47990`, on the host or through
+   `ssh -L 47990:localhost:47990 <host>`: from any other address it refuses to
+   save, as the operator is content to leave it. Over plain `http://` it sends
+   an empty reply.
 
 Fedora Workstation's firewall zone already allows Sunshine's ports.
 
