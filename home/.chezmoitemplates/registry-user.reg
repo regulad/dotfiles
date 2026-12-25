@@ -76,6 +76,12 @@ Windows Registry Editor Version 5.00
 [HKEY_CURRENT_USER\Environment]
 "CLASSPATH_PREFIX"="{{ joinPath .chezmoi.homeDir ".config" "ltex-plus" "rules" | replace "/" "\\" | replace "\\" "\\\\" }}"
 
+; XDG_STATE_HOME, for which the XDG specification names no Windows default, is
+; %LOCALAPPDATA%, as Parker decided: Neovim's state is there already.
+; ~/.local/state links to it (00-nt/002-state-home), for what hard-codes that.
+[HKEY_CURRENT_USER\Environment]
+"XDG_STATE_HOME"="{{ env "LOCALAPPDATA" | replace "\\" "\\\\" }}"
+
 ; rclone's config, and the Git Bash Claude Code runs its Bash tool with, for
 ; every program: cmd, PowerShell and the rest. autorun.cmd used to set them for
 ; cmd sessions alone, so a PowerShell pane never had them.

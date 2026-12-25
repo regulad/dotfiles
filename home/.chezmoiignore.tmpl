@@ -298,6 +298,9 @@ repositories
 # The shell vencord-discord; Windows gets vencord-discord.ps1.
 .local/bin/vencord-discord
 .local/bin/claude-code-wrapper
+# A symlink to %LOCALAPPDATA% here (00-nt/002-state-home), which managing
+# anything under it would turn back into a directory.
+.local/state
 # Cargo's and Gradle's homes exist only on the D: Dev Drive on Windows, named by
 # CARGO_HOME and GRADLE_USER_HOME (registry-system.reg); ~/.cargo and ~/.gradle
 # are not used there at all. 00-nt/065-tool-homes writes the managed files into
