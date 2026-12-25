@@ -211,8 +211,8 @@ etc/firmware
 .chezmoiscripts/00-linux/031-gdm-autologin.sh
 {{- end }}
 
-# A desktop with a screen does not suspend while on mains; macOS's script is
-# already off elsewhere, above.
+# A desktop with a screen stays reachable: no suspend on mains, and
+# Wake-on-LAN. macOS's script is already off elsewhere, above.
 {{- if or (ne .chassis.type "desktop") .useHeadless }}
 .chezmoiscripts/00-linux/032-desktop-power.sh
 .chezmoiscripts/00-macos/032-desktop-power.sh

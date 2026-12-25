@@ -18,6 +18,12 @@ is locked, and Sunshine's KMS capture reads the display underneath GNOME.
   reachable: `032-desktop-power` for GNOME's login screen and for macOS,
   `155-desktop-idle` for a GNOME session, `232-desktop-power` for Windows. On
   a UPS's battery, and on a laptop, nothing changes.
+- **Wake-on-LAN**, for a desktop, on its wired interfaces: the two
+  `desktop-power` scripts turn it on. The firmware has to allow it too. On
+  `minilith`'s ASRock board that is under ACPI Configuration: `PCIE Devices
+  Power On` and `I219 LAN Power On`.
+
+Windows and macOS hosts don't serve Sunshine, as the operator decided.
 
 ## What a single host gets
 

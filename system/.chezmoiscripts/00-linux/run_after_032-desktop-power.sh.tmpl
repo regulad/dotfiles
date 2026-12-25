@@ -1,12 +1,28 @@
 {{ template "posix-preamble-system.sh" . }}
-# A desktop's login screen does not suspend it while on mains, so that it stays
-# reachable with nobody logged in (docs/remote-access.md). On battery, a UPS
-# included, it does as before. The session's half is the user's
-# 00-linux/155-desktop-idle.
+# A desktop stays reachable (docs/remote-access.md): its wired interfaces wake
+# it on a magic packet, and its login screen does not suspend it while on mains,
+# with nobody logged in. On battery, a UPS included, it does as before. The
+# session's half is the user's 00-linux/155-desktop-idle.
 
 if [ "$IS_WSL" -eq 1 ] || [ "$CONTAINERIZED" -eq 1 ]; then
-	echo "debug: not a machine of its own, so it has no login screen to keep awake" >&2
+	echo "debug: not a machine of its own, so there is nothing to keep reachable" >&2
 	exit 0
+fi
+
+# NetworkManager's default for every wired connection that sets nothing itself:
+# 64 is NM_SETTING_WIRED_WAKE_ON_LAN_MAGIC. The firmware has to allow it too.
+if [ -d /etc/NetworkManager/conf.d ]; then
+	nm=/etc/NetworkManager/conf.d/90-dotfiles-wake-on-lan.conf
+	want="[connection-dotfiles-wake-on-lan]
+match-device=type:ethernet
+ethernet.wake-on-lan=64"
+	if [ "$(cat "$nm" 2>/dev/null)" = "$want" ]; then
+		echo "debug: NetworkManager turns on Wake-on-LAN already" >&2
+	else
+		printf '%s\n' "$want" >"$nm"
+		chmod 644 "$nm"
+		echo "notice: wired interfaces wake this desktop on a magic packet from the next boot, where the firmware allows it" >&2
+	fi
 fi
 
 # GDM reads the database gdm where its dconf profile names it.

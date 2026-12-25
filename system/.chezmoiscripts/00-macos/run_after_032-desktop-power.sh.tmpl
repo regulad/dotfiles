@@ -1,11 +1,20 @@
 {{ template "posix-preamble-system.sh" . }}
-# A desktop Mac does not sleep while on mains, so that it stays reachable
-# (docs/remote-access.md); on a UPS's battery, and a laptop at any time, its
-# settings are left alone. The display still sleeps.
-now="$(pmset -g custom | awk '/^AC Power:/ { ac = 1; next } /^[A-Za-z]/ { ac = 0 } ac && $1 == "sleep" { print $2 }')"
-if [ "$now" = 0 ]; then
-	echo "debug: this Mac does not sleep on mains already" >&2
-	exit 0
-fi
-pmset -c sleep 0
-echo "notice: this Mac no longer sleeps while on mains" >&2
+# A desktop Mac stays reachable (docs/remote-access.md): while on mains it does
+# not sleep, and it wakes on a magic packet. On a UPS's battery, and a laptop at
+# any time, its settings are left alone. The display still sleeps.
+
+# set_on_mains <pmset key> <value>
+set_on_mains() {
+	local now
+	now="$(pmset -g custom | awk -v key="$1" '/^AC Power:/ { ac = 1; next } /^[A-Za-z]/ { ac = 0 } ac && $1 == key { print $2 }')"
+	if [ "$now" = "$2" ]; then
+		echo "debug: this Mac has $1 $2 on mains already" >&2
+	elif pmset -c "$1" "$2"; then
+		echo "notice: set $1 to $2 while on mains" >&2
+	else
+		echo "warning: pmset could not set $1 to $2" >&2
+	fi
+}
+
+set_on_mains sleep 0
+set_on_mains womp 1 # wake on a magic packet, pmset's "wake on ethernet"

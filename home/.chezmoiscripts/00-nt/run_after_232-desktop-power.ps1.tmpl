@@ -1,6 +1,7 @@
-# A desktop does not sleep or hibernate by itself while on mains, so that it
-# stays reachable (docs/remote-access.md); on a UPS's battery, and a laptop at
-# any time, its settings are left alone. The display still turns off.
+# A desktop stays reachable (docs/remote-access.md): it does not sleep or
+# hibernate by itself while on mains, and its wired adapters wake it on a magic
+# packet. On a UPS's battery, and a laptop at any time, its settings are left
+# alone. The display still turns off.
 foreach ($Setting in 'standby-timeout-ac', 'hibernate-timeout-ac') {
     powercfg.exe /change $Setting 0
     if ($LASTEXITCODE) {
@@ -8,3 +9,29 @@ foreach ($Setting in 'standby-timeout-ac', 'hibernate-timeout-ac') {
     }
 }
 Write-Host 'debug: this desktop does not sleep by itself on mains'
+
+# Wake-on-LAN, which the firmware has to allow too. An adapter whose driver
+# reports no such setting, as a virtual machine's, is passed over.
+$Off = @(foreach ($Adapter in @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object MediaType -EQ '802.3')) {
+        try {
+            $Magic = (Get-NetAdapterPowerManagement -Name $Adapter.Name -ErrorAction Stop).WakeOnMagicPacket
+        }
+        catch {
+            Write-Host "debug: $($Adapter.Name) reports no Wake-on-LAN setting"
+            continue
+        }
+        if ($Magic -eq 'Disabled') { $Adapter.Name }
+    })
+if ($Off.Count -eq 0) {
+    Write-Host 'debug: no wired adapter has Wake-on-LAN left to turn on'
+    return
+}
+# Elevated, in one process for all of them.
+$Command = ($Off | ForEach-Object { "Set-NetAdapterPowerManagement -Name '$($_.Replace("'", "''"))' -WakeOnMagicPacket Enabled" }) -join '; '
+& sudo powershell -NoProfile -NonInteractive -Command $Command
+if ($LASTEXITCODE) {
+    Write-Host "warning: turning Wake-on-LAN on for $($Off -join ', ') exited $LASTEXITCODE"
+}
+else {
+    Write-Host "notice: $($Off -join ', ') wakes this desktop on a magic packet, where the firmware allows it"
+}
