@@ -13,6 +13,9 @@ is locked, and Sunshine's KMS capture reads the display underneath GNOME.
   Ubuntu 26.04. `150-user-services` enables its unit, which starts with the
   graphical session. Its settings and pairings live in
   `~/.local/state/sunshine` (`.chezmoidata/state-links.toml`).
+  It captures through KMS only and listens on IPv4 and IPv6. Its web page
+  answers private addresses alone, so a global IPv6 address is refused there:
+  use the IPv4 or unique local address, or `localhost`.
 - **Moonlight**, on every headful host.
 - **No suspend on mains**, for a desktop (`.chassis.type`), so that it stays
   reachable: `032-desktop-power` for GNOME's login screen and for macOS,

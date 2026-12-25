@@ -20,7 +20,33 @@ systemctl --user enable $now podman.socket
 # only from the next boot. Never started here: its unit belongs to the graphical
 # session, and starts with one.
 if [ -f /usr/lib/systemd/user/app-dev.lizardbyte.app.Sunshine.service ]; then
+	# Two settings it must have, each kept as one line, since its web UI rewrites
+	# the file. capture = kms: left to choose, it also tries GNOME's screen
+	# sharing portal as it starts, which waits for someone to answer a dialog and
+	# serves nothing until then. address_family = both: it listens on IPv4 alone
+	# unless told otherwise.
+	sunshine_conf=~/.config/sunshine/sunshine.conf
+	sunshine_changed=
+	for setting in 'capture = kms' 'address_family = both'; do
+		if grep -qx "$setting" "$sunshine_conf" 2>/dev/null; then
+			continue
+		fi
+		mkdir -p ~/.config/sunshine
+		sunshine_next=$(mktemp)
+		{
+			grep -v "^[[:space:]]*${setting%% *}[[:space:]]*=" "$sunshine_conf" 2>/dev/null || true
+			echo "$setting"
+		} >"$sunshine_next"
+		cat "$sunshine_next" >"$sunshine_conf"
+		rm -f "$sunshine_next"
+		sunshine_changed=1
+		echo "notice: set Sunshine's $setting" >&2
+	done
 	systemctl --user enable app-dev.lizardbyte.app.Sunshine.service
+	# One that is running reads its settings again; nothing is started here.
+	if [ -n "$sunshine_changed" ] && [ -n "$now" ]; then
+		systemctl --user try-restart app-dev.lizardbyte.app.Sunshine.service
+	fi
 fi
 # The manager's own systemd-tmpfiles-setup.service, which applies
 # ~/.config/user-tmpfiles.d (ssh.conf, containers.conf, and in containers and
