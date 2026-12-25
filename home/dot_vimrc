@@ -130,6 +130,121 @@ let g:coc_filetype_map = {'rst': 'restructuredtext'}
 " rust.vim
 let g:rustfmt_autosave = 1
 
+" Local history, as VS Code has: every save is kept, with the undo history, in
+" one folder per edited file, named by the SHA-256 of its path:
+"   history/ab/cdef.../  holds path (the file's path), undo and the versions
+" :LocalHistory [file] lists a file's versions, after it is deleted too; Enter
+" opens one, and :w! <file> puts it back. In place of 'undofile', which names
+" the file itself. Not in VS Code, which owns the buffers there.
+if !exists('g:vscode') && has('persistent_undo') && exists('*sha256') && exists('*readdir')
+    if has('nvim')
+        let s:history = stdpath('state') . '/history'
+    elseif has('mac')
+        let s:history = expand('~/.vim/history')
+    else
+        " On Windows too, where XDG_STATE_HOME is %LOCALAPPDATA%
+        " (registry-user.reg) and ~/.local/state links there.
+        let s:history = (empty($XDG_STATE_HOME) ? expand('~/.local/state') : $XDG_STATE_HOME)
+                    \ . '/vim/history'
+    endif
+    set noundofile undolevels=10000
+    set autoread            " a reload from disk is one more undo step
+
+    function! s:Dir(file) abort
+        let l:file = resolve(fnamemodify(a:file, ':p'))
+        let l:hash = sha256(&fileignorecase ? tolower(l:file) : l:file)
+        return s:history . '/' . l:hash[0:1] . '/' . l:hash[2:]
+    endfunction
+
+    function! s:Slashed(file) abort
+        return substitute(resolve(fnamemodify(a:file, ':p')), '\\', '/', 'g')
+    endfunction
+
+    " Temp files, which tools decrypt secrets into for editing, and the
+    " history's own files.
+    function! s:Skipped(file) abort
+        if stridx(s:Slashed(a:file), s:Slashed(s:history)) == 0 | return 1 | endif
+        for l:pattern in split(&backupskip, ',') + ['/dev/shm/*']
+            if a:file =~ glob2regpat(l:pattern) | return 1 | endif
+        endfor
+        return 0
+    endfunction
+
+    function! s:Versions(dir) abort  " oldest first
+        if !isdirectory(a:dir) | return [] | endif
+        return sort(filter(readdir(a:dir), 'v:val =~# "^[0-9]"'))
+    endfunction
+
+    " Keeps the file's text on disk, unless it is already the newest version.
+    function! s:Snapshot(file) abort
+        if !filereadable(a:file) || s:Skipped(a:file) | return | endif
+        let l:dir = s:Dir(a:file)
+        call mkdir(l:dir, 'p', 0700)
+        call writefile([a:file], l:dir . '/path')
+        let l:text = readfile(a:file, 'b')
+        let l:old = s:Versions(l:dir)
+        if !empty(l:old) && readfile(l:dir . '/' . l:old[-1], 'b') ==# l:text
+            return
+        endif
+        let l:name = l:dir . '/' . strftime('%Y%m%dT%H%M%S')
+        while filereadable(l:name) | let l:name .= '+' | endwhile
+        call writefile(l:text, l:name, 'b')
+    endfunction
+
+    function! s:SaveUndo(file) abort
+        if &buftype !=# '' || s:Skipped(a:file) || a:file !=# expand('%:p') | return | endif
+        silent! execute 'wundo! ' . fnameescape(s:Dir(a:file) . '/undo')
+    endfunction
+
+    " Restores the undo history. If the file changed while closed (git, a
+    " formatter, an agent), reads the history against the newest version and
+    " puts the text from disk on top of it, as one more change.
+    function! s:LoadUndo(file) abort
+        if &buftype !=# '' || !&modifiable || undotree().seq_last > 0 | return | endif
+        let l:dir = s:Dir(a:file)
+        if !filereadable(l:dir . '/undo') | return | endif
+        let l:rundo = 'rundo ' . fnameescape(l:dir . '/undo')
+        silent! execute l:rundo
+        let l:versions = s:Versions(l:dir)
+        if undotree().seq_last > 0 || &readonly || empty(l:versions) | return | endif
+        let l:disk = getline(1, '$')
+        let l:old = readfile(l:dir . '/' . l:versions[-1])
+        if l:disk ==# l:old | return | endif
+        let l:levels = &l:undolevels
+        setlocal undolevels=-1  " load the old text without recording it
+        silent %delete _
+        call setline(1, l:old)
+        let &l:undolevels = l:levels
+        silent! execute l:rundo
+        silent %delete _
+        call setline(1, l:disk)
+        setlocal nomodified
+    endfunction
+
+    function! s:List(file) abort
+        let l:dir = s:Dir(a:file)
+        let l:versions = reverse(s:Versions(l:dir))
+        if empty(l:versions)
+            echo 'no local history of ' . a:file
+            return
+        endif
+        call setqflist(map(l:versions,
+                    \ '{"filename": l:dir . "/" . v:val, "lnum": 1, "text": v:val}'))
+        copen
+    endfunction
+
+    augroup LocalHistory
+        autocmd!
+        autocmd BufWritePre  * call s:Snapshot(expand('<afile>:p'))
+        autocmd BufWritePost * call s:Snapshot(expand('<afile>:p'))
+                    \ | call s:SaveUndo(expand('<afile>:p'))
+        autocmd BufReadPost  * call s:LoadUndo(expand('<afile>:p'))
+    augroup END
+
+    command! -nargs=? -complete=file LocalHistory
+                \ call s:List(empty(<q-args>) ? expand('%:p') : <q-args>)
+endif
+
 " vim-lua-format
 autocmd FileType lua nnoremap <buffer> <c-k> :call LuaFormat()<cr>
 autocmd BufWrite *.lua call LuaFormat()
