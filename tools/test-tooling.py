@@ -641,6 +641,7 @@ for installed in 33.0.3 33.0.10 34.0.0; do obs_version_ok || exit 1; done
             mock_install(args.bash, work, script, kind, failure="uv" if kind == "python" else "pnpm")
             if kind == "js":
                 mock_install(args.bash, work, script, kind, version="8.15.0")
+        subprocess.run([sys.executable, "-I", str(Path(__file__).with_name("make-virtual-edid.py")), "--check"], check=True)
         print(f"PASS {rendered_count} rendered scripts, shared tool data on every platform, Rosetta/headless gates (macOS, Linux packages, scoop, registry), and 9 mocked migrations")
 
 

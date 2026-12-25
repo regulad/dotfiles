@@ -1,0 +1,33 @@
+{{ template "posix-preamble-system.sh" . }}
+# Logs the user in automatically at boot, on a host
+# .chezmoidata/remote-access.toml marks unattended, so that what starts with a
+# graphical session, Sunshine above all, is there after a reboot
+# (docs/remote-access.md). GDM does so once per boot: after a logout it shows
+# its login screen.
+
+conf=/etc/gdm/custom.conf
+if [ -d /etc/gdm3 ]; then
+	conf=/etc/gdm3/custom.conf # Ubuntu's and Debian's
+fi
+if ! [ -f "$conf" ]; then
+	echo "warning: there is no $conf, so GDM is not set to log $TARGET_USER in automatically" >&2
+	exit 0
+fi
+if grep -qx "AutomaticLoginEnable=True" "$conf" && grep -qx "AutomaticLogin=$TARGET_USER" "$conf"; then
+	echo "debug: GDM logs $TARGET_USER in automatically already" >&2
+	exit 0
+fi
+
+# The two keys at the top of [daemon], replacing any there were.
+next=$(mktemp)
+trap 'rm -f "$next"' EXIT
+awk -v user="$TARGET_USER" '
+	function keys() { print "AutomaticLoginEnable=True"; print "AutomaticLogin=" user; done = 1 }
+	/^[[:space:]]*AutomaticLogin(Enable)?[[:space:]]*=/ { next }
+	{ print }
+	/^\[daemon\]/ { keys() }
+	END { if (!done) { print "[daemon]"; keys() } }
+' "$conf" >"$next"
+# Written in place, which keeps the file's owner, mode and SELinux label.
+cat "$next" >"$conf"
+echo "notice: GDM logs $TARGET_USER in automatically from the next boot" >&2

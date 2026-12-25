@@ -1,0 +1,38 @@
+{{ template "posix-preamble-system.sh" . }}
+# The virtual display of .chezmoidata/remote-access.toml: a connector with
+# nothing plugged into it, forced on with the EDID in /etc/firmware/edid
+# (tools/make-virtual-edid.py writes it), through the kernel's arguments. The
+# file goes into the initramfs too, where the graphics driver may load first.
+# Both take effect at the next boot (docs/remote-access.md).
+
+if [ "$IS_ATOMIC" -ne 1 ]; then
+	echo "notice: not booted from an ostree deployment (no /run/ostree-booted), so the virtual display is not set up" >&2
+	exit 0
+fi
+
+connector={{ dig .chezmoi.hostname "virtualDisplay" "" .remoteAccess.hosts | quote }}
+edid=virtual-2560x1440.bin
+
+# `rpm-ostree kargs` and the first deployment in `status` are both the next
+# boot's, so a pending change counts and nothing is made twice.
+present=" $(rpm-ostree kargs) "
+change=()
+for karg in "drm.edid_firmware=$connector:edid/$edid" "video=$connector:e" "firmware_class.path=/etc/firmware"; do
+	case "$present" in
+	*" $karg "*) ;;
+	*) change+=(--append-if-missing="$karg") ;;
+	esac
+done
+if [ "${#change[@]}" -gt 0 ]; then
+	echo "debug: adding kernel arguments for the virtual display on $connector" >&2
+	rpm-ostree kargs "${change[@]}"
+	echo "notice: the virtual display on $connector appears at the next boot" >&2
+fi
+
+if rpm-ostree status --json | jq -e --arg f "/etc/firmware/edid/$edid" '.deployments[0]["initramfs-etc"] // [] | index($f)' >/dev/null; then
+	echo "debug: $edid is in the initramfs already" >&2
+else
+	echo "debug: adding $edid to the initramfs" >&2
+	rpm-ostree initramfs-etc --track="/etc/firmware/edid/$edid"
+	echo "notice: the initramfs carries the virtual display's EDID from the next boot" >&2
+fi

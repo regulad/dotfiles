@@ -288,6 +288,13 @@ target = ".local/state/dconf"
 gui = true
 
 [[stateLinks]]
+# Sunshine keeps its settings, its pairings and its log in ~/.config/sunshine,
+# and its web UI writes them as it runs (docs/remote-access.md).
+path = ".config/sunshine"
+target = ".local/state/sunshine"
+gui = true
+
+[[stateLinks]]
 # GNOME's directories and its services', which each writes in as a session
 # starts or as it is used, under $XDG_CONFIG_HOME and $XDG_DATA_HOME, with no
 # settings of their own: the portals' autostart entries, Evolution Data

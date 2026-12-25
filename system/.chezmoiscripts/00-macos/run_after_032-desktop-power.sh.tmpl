@@ -1,0 +1,11 @@
+{{ template "posix-preamble-system.sh" . }}
+# A desktop Mac does not sleep while on mains, so that it stays reachable
+# (docs/remote-access.md); on a UPS's battery, and a laptop at any time, its
+# settings are left alone. The display still sleeps.
+now="$(pmset -g custom | awk '/^AC Power:/ { ac = 1; next } /^[A-Za-z]/ { ac = 0 } ac && $1 == "sleep" { print $2 }')"
+if [ "$now" = 0 ]; then
+	echo "debug: this Mac does not sleep on mains already" >&2
+	exit 0
+fi
+pmset -c sleep 0
+echo "notice: this Mac no longer sleeps while on mains" >&2

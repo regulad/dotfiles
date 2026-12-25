@@ -20,6 +20,8 @@ FLATPAK_PACKAGES=(
 	# 00-linux/091-flatpak-media-config.
 	io.mpv.Mpv
 	org.videolan.VLC
+	# Moonlight, the client of the Sunshine desktops serve (docs/remote-access.md).
+	flathub:com.moonlight_stream.Moonlight
 {{- if eq .chezmoi.arch "amd64" }}
 	# OBS publishes its Flatpak on x86. ARM64 takes the distribution's package.
 	flathub:com.obsproject.Studio

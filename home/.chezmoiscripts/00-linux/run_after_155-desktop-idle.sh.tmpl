@@ -1,0 +1,40 @@
+{{ template "posix-preamble.sh" . }}
+# What GNOME does when this session is idle (docs/remote-access.md). A desktop
+# does not suspend while on mains, so that it stays reachable; a laptop keeps
+# its settings, and so does anything on battery, a UPS included. A host
+# .chezmoidata/remote-access.toml marks unattended never blanks or locks on its
+# own; locking it by hand still works. The login screen's half is the system
+# instance's 00-linux/032-desktop-power.
+
+if [ "$IS_WSL" -eq 1 ] || [ "$CONTAINERIZED" -eq 1 ]; then
+	echo "debug: not a machine of its own, so there is no idle behavior to set" >&2
+	exit 0
+fi
+if ! command -v gsettings >/dev/null 2>&1; then
+	echo "debug: there is no gsettings, so there is no idle behavior to set" >&2
+	exit 0
+fi
+
+# set_key <schema> <key> <value> <the value as gsettings prints it>
+set_key() {
+	local schema="$1" key="$2" value="$3" shown="$4" now
+	if ! now="$(gsettings get "$schema" "$key" 2>/dev/null)"; then
+		echo "notice: there is no $schema here, so $key is left alone" >&2
+		return 0
+	fi
+	if [ "$now" = "$shown" ]; then
+		echo "debug: $schema $key is $shown already" >&2
+	elif gsettings set "$schema" "$key" "$value" && [ "$(gsettings get "$schema" "$key")" = "$shown" ]; then
+		echo "notice: set $schema $key to $shown" >&2
+	else
+		echo "warning: $schema $key did not stay at $shown (no dconf, or no session bus?); the next apply tries again" >&2
+	fi
+}
+{{- if eq .chassis.type "desktop" }}
+
+set_key org.gnome.settings-daemon.plugins.power sleep-inactive-ac-type nothing "'nothing'"
+{{- end }}
+{{- if dig .chezmoi.hostname "unattended" false .remoteAccess.hosts }}
+
+set_key org.gnome.desktop.session idle-delay 0 "uint32 0"
+{{- end }}

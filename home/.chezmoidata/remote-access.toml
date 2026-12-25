@@ -1,0 +1,15 @@
+# What a host is set up with for remote access beyond what every desktop gets,
+# keyed by its host name (.chezmoi.hostname); docs/remote-access.md says what
+# each does. Read by both instances.
+#
+#   virtualDisplay  the DRM connector, with nothing plugged into it, that is
+#                   forced on with a 2560x1440 EDID, so that the desktop has a
+#                   screen when no real one is connected. Atomic Fedora only
+#                   (system/.chezmoiscripts/02-atomic/030-virtual-display).
+#   unattended      true: the user is logged in automatically at boot, and
+#                   their session never blanks or locks on its own.
+
+[remoteAccess.hosts.minilith]
+# Its monitors are all behind a KVM, on DP-1 and HDMI-A-1.
+virtualDisplay = "DP-3"
+unattended = true

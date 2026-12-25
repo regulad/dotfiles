@@ -199,6 +199,25 @@ etc/systemd
 {{-   end }}
 {{- end }}
 
+# What .chezmoidata/remote-access.toml gives single hosts: the virtual display,
+# its EDID and script, on an atomic Fedora that names a connector, and GDM's
+# automatic login on a Linux host marked unattended.
+{{- $remoteAccess := default (dict) (get .remoteAccess.hosts .chezmoi.hostname) }}
+{{- if not (and (get $remoteAccess "virtualDisplay") (includeTemplate "atomic-fedora" .)) }}
+.chezmoiscripts/02-atomic/030-virtual-display.sh
+etc/firmware
+{{- end }}
+{{- if not (and (eq .chezmoi.os "linux") (get $remoteAccess "unattended")) }}
+.chezmoiscripts/00-linux/031-gdm-autologin.sh
+{{- end }}
+
+# A desktop with a screen does not suspend while on mains; macOS's script is
+# already off elsewhere, above.
+{{- if or (ne .chassis.type "desktop") .useHeadless }}
+.chezmoiscripts/00-linux/032-desktop-power.sh
+.chezmoiscripts/00-macos/032-desktop-power.sh
+{{- end }}
+
 # Xcode's MCP server serves the Xcode a person uses; a headless host, the CI
 # runners among them, has no one to approve its agents.
 {{- if .useHeadless }}

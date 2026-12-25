@@ -154,6 +154,7 @@ BREW_CASKS_MACOS=(
        the app would run a second Syncthing on the same configuration. */}}
 {{- if not $pre2025 }}
 	"discord"  # proprietary freeware # needs macOS 13.0, as the cask declares; 080-vencord injects Vencord into it
+	"moonlight"  # the client of the Sunshine that Linux desktops serve (docs/remote-access.md) # needs macOS 13
 {{- end }}
 	"regulad/tap/epson-et8500" # super proprietary 😈 # Epson lists the package for 10.7 through 27
 {{- if not $pre2024 }}

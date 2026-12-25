@@ -204,6 +204,20 @@ if [ "$IS_WSL" -ne 1 ] && [ "$CONTAINERIZED" -ne 1 ]; then
 	esac
 fi
 
+{{- if not .useHeadless }}
+
+# Sunshine, from LizardByte's repository (.chezmoidata/apt-sources.toml), which
+# streams the desktop to Moonlight (docs/remote-access.md). Only on a machine of
+# its own, as fedora-packages.toml's native = true.
+if [ "$IS_WSL" -ne 1 ] && [ "$CONTAINERIZED" -ne 1 ]; then
+	enable_apt_source sunshine
+	case "$APT_UNPUBLISHED_SOURCES" in
+	*" sunshine "*) ;;
+	*) APT_PACKAGES+=(sunshine) ;;
+	esac
+fi
+{{- end }}
+
 # Tools that drive hardware, which only a machine of its own has (AGENTS.md):
 # fedora-packages.toml's native = true. hostapd is the access point daemon, and
 # ufiformat formats floppies in USB (UFI) drives.

@@ -67,6 +67,17 @@ channels = [
     { suite = "stonking", uri = "https://ppa.launchpadcontent.net/lakinduakash/lwh/ubuntu", key = "linux-wifi-hotspot.asc" },
 ]
 
+# Sunshine, from LizardByte's Cloudsmith repository, which its documentation
+# names (.chezmoidata/fedora-packages.toml has the RPM side). Its key's
+# fingerprint is 10BA2B876CFDEE01245A2F2B04C871E8D308324E (checked 2026-12-24).
+# 26.04 is the only release here: as of 2026-12-24, 26.10's suite is empty.
+[aptSources.sunshine]
+components = ["main"]
+optional = true
+channels = [
+    { suite = "resolute", uri = "https://dl.cloudsmith.io/public/lizardbyte/stable/deb/ubuntu", key = "lizardbyte-cloudsmith.asc" },
+]
+
 # Anthropic's repository for Claude Desktop
 # (https://code.claude.com/docs/en/desktop-linux): one suite, `stable`, for every
 # release, amd64 and arm64. claude-desktop.asc is

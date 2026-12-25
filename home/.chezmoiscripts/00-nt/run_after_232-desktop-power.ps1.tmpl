@@ -1,0 +1,10 @@
+# A desktop does not sleep or hibernate by itself while on mains, so that it
+# stays reachable (docs/remote-access.md); on a UPS's battery, and a laptop at
+# any time, its settings are left alone. The display still turns off.
+foreach ($Setting in 'standby-timeout-ac', 'hibernate-timeout-ac') {
+    powercfg.exe /change $Setting 0
+    if ($LASTEXITCODE) {
+        Write-Host "warning: powercfg /change $Setting 0 exited $LASTEXITCODE, so this desktop may still sleep"
+    }
+}
+Write-Host 'debug: this desktop does not sleep by itself on mains'

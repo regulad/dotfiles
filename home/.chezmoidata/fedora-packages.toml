@@ -406,6 +406,11 @@ packages = [
     # goes without (the source is optional), and 025 gives its sudo no
     # password instead.
     { name = "pam-rssh", layer = true, source = "pam-rssh", native = true },
+    # Sunshine, which streams the desktop to Moonlight (docs/remote-access.md).
+    # Its RPM gives the binary the capabilities KMS capture needs and carries
+    # udev rules, so it is part of the OS: nothing user-writable holds them, as
+    # a Homebrew install would.
+    { name = "Sunshine", layer = true, source = "sunshine", gui = true, native = true },
 ]
 
 # The sources that entries' `source` names, beyond Fedora's own repos, each
@@ -458,6 +463,19 @@ replaces = ["_copr:copr.fedorainfracloud.org:zinix01:linux-wifi-hotspot.repo"]
 # out (as of 2026-11-21, `testing` has fc42 to fc44 and nothing for 45), and a
 # host on a release it has not built for gets passwordless sudo from
 # 00-linux/025-pam-sudo-rssh until it has.
+[fedoraPackages.sources.sunshine]
+# LizardByte's COPR, lizardbyte/stable: the repository Sunshine's documentation
+# names. COPR signs each RPM; the key is the project's pubkey.gpg, fingerprint
+# 1827C306E9944D99DF4CACF143B84301E4F68234 (checked 2026-12-24). Optional: a new
+# Fedora release may be built for later.
+description = "Copr repo for stable owned by lizardbyte"
+key = "copr-lizardbyte-stable.asc"
+signed = "packages"
+optional = true
+channels = [
+    { id = "sunshine", url = "https://download.copr.fedorainfracloud.org/results/lizardbyte/stable/fedora-$releasever-$basearch/" },
+]
+
 [fedoraPackages.sources.pam-rssh]
 description = "pam_rssh"
 key = "pam-rssh-rpm.asc"

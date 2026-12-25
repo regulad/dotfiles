@@ -178,6 +178,8 @@ packages = [
     { id = "Parsec.Parsec", gui = true },
     # Parsec's virtual display, for streaming a desktop no monitor shows.
     { id = "Parsec.ParsecVDD", gui = true },
+    # The client of the Sunshine that Linux desktops serve (docs/remote-access.md).
+    { id = "MoonlightGameStreamingProject.Moonlight", gui = true },
     # One keyboard and mouse across machines (Barrier's successor). Its
     # manifest depends on Apple.Bonjour, for finding the other machines.
     { id = "input-leap.input-leap", gui = true },

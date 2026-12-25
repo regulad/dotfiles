@@ -1,4 +1,8 @@
 Bazzite
+Cloudsmith
+COPR
+EDID
+LizardByte
 minilith
 minintosh
 ostree

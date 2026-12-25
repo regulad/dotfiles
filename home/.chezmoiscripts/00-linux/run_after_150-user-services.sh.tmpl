@@ -16,6 +16,12 @@ fi
 
 systemctl --user enable $now tmux@default.socket
 systemctl --user enable $now podman.socket
+# Sunshine (docs/remote-access.md), where its package is there: a layered one is
+# only from the next boot. Never started here: its unit belongs to the graphical
+# session, and starts with one.
+if [ -f /usr/lib/systemd/user/app-dev.lizardbyte.app.Sunshine.service ]; then
+	systemctl --user enable app-dev.lizardbyte.app.Sunshine.service
+fi
 # The manager's own systemd-tmpfiles-setup.service, which applies
 # ~/.config/user-tmpfiles.d (ssh.conf, containers.conf, and in containers and
 # WSL ssh-agent.conf) each time the manager starts. Fedora enables it by

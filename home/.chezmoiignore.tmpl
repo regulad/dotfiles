@@ -180,6 +180,18 @@ Library/Application Support/Vencord
 .chezmoiscripts/00-nt/226-thunderbird-gpgme.ps1
 # The uptime warning is a desktop notification, with no one to see it.
 .chezmoiscripts/00-nt/228-uptime-warning.ps1
+# GNOME's idle settings, with no GNOME to read them.
+.chezmoiscripts/00-linux/155-desktop-idle.sh
+{{- end }}
+
+# A desktop does not sleep while on mains, and a host
+# .chezmoidata/remote-access.toml marks unattended never blanks or locks on its
+# own.
+{{- if ne .chassis.type "desktop" }}
+.chezmoiscripts/00-nt/232-desktop-power.ps1
+{{-   if not (dig .chezmoi.hostname "unattended" false .remoteAccess.hosts) }}
+.chezmoiscripts/00-linux/155-desktop-idle.sh
+{{-   end }}
 {{- end }}
 
 # Tailnet
