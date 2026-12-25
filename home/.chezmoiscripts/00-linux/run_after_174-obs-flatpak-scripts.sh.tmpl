@@ -23,8 +23,11 @@ data="$HOME/.var/app/$app/data/obs-studio"
 mkdir -p "$scripts" "$plugins" "$config" "$data"
 # Avahi: DistroAV (027's add-on) finds NDI devices, and announces its own,
 # through the host's, which OBS's Flatpak isn't granted (the add-on's README).
+# xdg-run/rclone: the rclone@ unit's mounts (dot_config/systemd/user), for media
+# a scene collection keeps on a remote; the Flatpak's `host` leaves out /run.
 flatpak override --user --filesystem="$scripts:ro" --filesystem="$plugins:ro" \
 	--filesystem="$HOME/.config/obs-studio/scripts:ro" \
+	--filesystem=xdg-run/rclone:ro \
 	--system-talk-name=org.freedesktop.Avahi "$app"
 
 # A host whose OBS came from a package before the Flatpak has its profiles,
