@@ -30,6 +30,13 @@ flatpak override --user --filesystem="$scripts:ro" --filesystem="$plugins:ro" \
 	--filesystem=xdg-run/rclone:ro \
 	--system-talk-name=org.freedesktop.Avahi "$app"
 
+# egl-wayland2 1.0.2, in NVIDIA's GL extension, never reads the event queue of
+# an explicit sync swapchain, so OBS grows with every frame it shows. With
+# explicit sync off, it does. Other drivers ignore the variable. This is a
+# workaround for https://github.com/NVIDIA/egl-wayland2/pull/56, which v1.0.3
+# has.
+flatpak override --user --env=__NV_DISABLE_EXPLICIT_SYNC=1 "$app"
+
 # A host whose OBS came from a package before the Flatpak has its profiles,
 # scene collections and settings in ~/.config/obs-studio: they are copied into
 # the Flatpak's once, while it has none of its own.

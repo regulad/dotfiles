@@ -104,7 +104,9 @@ check the platform selections.
 * On Linux, OBS comes as `mpv` and VLC do. x86-64 desktops that run Flatpak
   ([Flatpak apps](#flatpak-apps)) get Flathub's, with its Vulkan capture
   plugin, and `00-linux/174-obs-flatpak-scripts` shares [the
-  scripts](obs-scripts.md) with it, read-only.
+  scripts](obs-scripts.md) with it, read-only. It also turns NVIDIA's explicit
+  sync off for that Flatpak, without which OBS leaks memory with every frame it
+  shows.
 * WSL, containers that can't run Flatpak and ARM64 take a package. On x86-64
   Ubuntu it is the OBS project's PPA's ([Ubuntu apt
   sources](#ubuntu-apt-sources)), and on ARM64 Ubuntu the archive's. Fedora,
