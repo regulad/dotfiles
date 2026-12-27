@@ -104,6 +104,11 @@ In an encrypted room, messages sent before the sign-in stay unreadable until
 their keys are exported from another client and imported with
 `e2ee import-keys`.
 
+`~/.config/matrix-mcp-patch/sitecustomize.py`, which the server's `env` and the
+sign-in hookscripts put on `PYTHONPATH`, changes one request. As shipped,
+`matrix-mcp`'s catch-up before encrypted work asks `/sync` for full state, which
+takes about 20 s on this account and over 30 s cold, past its own limit.
+
 The sign-in, keys, and room refs are state: `%LOCALAPPDATA%\matrix-mcp` on
 Windows, `~/Library/Application Support/matrix-mcp` on macOS, and on Linux
 `~/.config/matrix-mcp`, a [state link](containers.md#special-cases).

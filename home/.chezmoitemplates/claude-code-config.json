@@ -189,8 +189,10 @@
        147-matrix-mcp-sign-in hookscripts (241 on Windows) sign in with it.
        Until then the server starts and its tools fail. claude-settings.json
        asks before each write tool and denies matrix_get_unread
-       (docs/mcp-servers.md). It is in this block so that images and CI, which
-       nothing signs in, don't get it. */}}
+       (docs/mcp-servers.md). PYTHONPATH puts ~/.config/matrix-mcp-patch's
+       sitecustomize.py on its path, which keeps encrypted rooms from timing
+       out. It is in this block so that images and CI, which nothing signs in,
+       don't get it. */}}
     "matrix": {
       "type": "stdio",
       "command": "uvx",
@@ -200,7 +202,9 @@
         {{ printf "matrix-mcp@%s" .matrix.version | toJson }},
         "serve"
       ],
-      "env": {}
+      "env": {
+        "PYTHONPATH": {{ joinPath .chezmoi.homeDir ".config" "matrix-mcp-patch" | toJson }}
+      }
     },
 {{- /* Nextcloud's calendars and tasks, local through pnpx. The definition,
        with its credentials, is in caldav-mcp.json, which Claude Desktop's

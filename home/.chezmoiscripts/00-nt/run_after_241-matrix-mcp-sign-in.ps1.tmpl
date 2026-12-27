@@ -30,6 +30,9 @@ if (-not (Get-Command uvx -ErrorAction SilentlyContinue)) {
 $OutputEncoding = New-Object System.Text.UTF8Encoding $false
 $Verified = Join-Path $env:LOCALAPPDATA 'matrix-mcp\verified'
 $Python = '--with', 'mindroom-nio=={{ .matrix.nioVersion }}', '--from', 'matrix-mcp=={{ .matrix.version }}', 'python', '-c'
+# ~/.config/matrix-mcp-patch/sitecustomize.py, without which verification times
+# out on a large account. This script's own process alone sees it.
+$env:PYTHONPATH = Join-Path $env:USERPROFILE '.config\matrix-mcp-patch'
 
 function ConvertFrom-Base64([string]$Text) {
     [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($Text))

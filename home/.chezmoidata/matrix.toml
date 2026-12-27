@@ -10,8 +10,8 @@
     # key.
     bitwardenItem = "matrix.regulad.xyz"
     # 0.x, beta and holds a token for the whole account, so pinned exactly
-    # (checked 2026-12-27). claude-settings.json lists its write tools: recheck
-    # them when bumping.
+    # (checked 2026-12-27). claude-settings.json lists its write tools, and
+    # dot_config/matrix-mcp-patch patches an internal: recheck both when bumping.
     version = "0.13.1"
     # mindroom-nio, matrix-mcp's Matrix library, at the release matrix-mcp's own
     # uv.lock has. matrix-mcp bounds it only from below, and 1.5.1's key store

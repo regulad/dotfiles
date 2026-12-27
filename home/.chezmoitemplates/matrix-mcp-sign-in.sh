@@ -29,8 +29,11 @@ echo "debug: matrix-mcp is already signed in and verified" >&2
 # arguments.
 VERIFIED='{{ joinPath $dir "verified" | replace "'" "'\\''" }}'
 
+# PYTHONPATH brings in ~/.config/matrix-mcp-patch/sitecustomize.py, without
+# which verification times out on a large account.
 matrix_python() {
-	uvx --with 'mindroom-nio=={{ .matrix.nioVersion }}' --from 'matrix-mcp=={{ .matrix.version }}' python -c "$@"
+	PYTHONPATH='{{ joinPath .chezmoi.homeDir ".config" "matrix-mcp-patch" | replace "'" "'\\''" }}' \
+		uvx --with 'mindroom-nio=={{ .matrix.nioVersion }}' --from 'matrix-mcp=={{ .matrix.version }}' python -c "$@"
 }
 
 if ! command -v uvx >/dev/null 2>&1; then
