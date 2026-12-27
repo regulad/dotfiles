@@ -1,0 +1,1 @@
+import re, sys, typer; from matrix_mcp.cli import app; key = re.search(r'\bEs(?:\s*[1-9A-HJ-NP-Za-km-z]){46}\b', sys.stdin.buffer.read().decode('utf-8-sig')) or sys.exit('No recovery key (48 characters, starting Es) in the Bitwarden notes'); typer.prompt = lambda *_, **__: key.group(); app(['e2ee', 'verify', *sys.argv[1:]])  # ty: ignore[import-not-found]

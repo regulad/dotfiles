@@ -6,7 +6,8 @@
 [matrix]
     homeserver = "https://matrix.regulad.xyz"
     user = "@regulad:regulad.xyz"
-    # .login.password is the account's password.
+    # .login.password is the account's password, and .notes holds its recovery
+    # key.
     bitwardenItem = "matrix.regulad.xyz"
     # 0.x, beta and holds a token for the whole account, so pinned exactly
     # (checked 2026-12-27). claude-settings.json lists its write tools: recheck

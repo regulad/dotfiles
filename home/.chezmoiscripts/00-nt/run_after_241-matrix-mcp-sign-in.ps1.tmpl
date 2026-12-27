@@ -1,38 +1,59 @@
-{{- /* The password is rendered only for a machine with no sign-in, as in
-       .chezmoitemplates/matrix-mcp-sign-in.sh, the POSIX twin. */ -}}
-{{- $config := joinPath (env "LOCALAPPDATA") "matrix-mcp" "config.json" -}}
-# Signs matrix-mcp, Claude Code's Matrix server (docs/mcp-servers.md), in with
-# the account's password from Bitwarden (.chezmoidata/matrix.toml), as a Matrix
-# device of this machine's own. The POSIX twin is
-# .chezmoitemplates/matrix-mcp-sign-in.sh. Masked without populateCredentials
-# in .chezmoiignore.
+{{- /* The password and the recovery key are rendered only on a machine that
+       still needs them, as in .chezmoitemplates/matrix-mcp-sign-in.sh, the
+       POSIX twin. */ -}}
+{{- $dir := joinPath (env "LOCALAPPDATA") "matrix-mcp" -}}
+{{- $signedIn := stat (joinPath $dir "config.json") -}}
+# Signs matrix-mcp, Claude Code's Matrix server (docs/mcp-servers.md), in as a
+# Matrix device of this machine's own, and verifies that device, with the
+# account's password and recovery key from Bitwarden (.chezmoidata/matrix.toml).
+# The POSIX twin is .chezmoitemplates/matrix-mcp-sign-in.sh. Masked without
+# populateCredentials in .chezmoiignore.
 #
 # After scoop (200/210), which is where uv comes from.
 #
-# run_after_, every apply, so a sign-in that failed, or was removed with
-# `matrix-mcp auth logout`, is made by the next one. A failure is a warning:
-# an unreachable homeserver mustn't stop an apply.
-{{- if stat $config }}
-Write-Host 'debug: matrix-mcp is already signed in'
+# run_after_, every apply, so a sign-in or verification that failed is made by
+# the next one, as is a sign-in removed with `matrix-mcp auth logout`. A failure
+# is a warning: an unreachable homeserver mustn't stop an apply.
+{{- if and $signedIn (stat (joinPath $dir "verified")) }}
+Write-Host 'debug: matrix-mcp is already signed in and verified'
 {{- else }}
-{{- $password := (bitwarden "item" .matrix.bitwardenItem).login.password }}
+{{- $item := bitwarden "item" .matrix.bitwardenItem }}
 if (-not (Get-Command uvx -ErrorAction SilentlyContinue)) {
     Write-Host "warning: uvx is not on PATH in this apply (scoop's shims only reach shells started after it), so the Matrix sign-in waits for the next apply"
     exit 0
 }
 
-# The password passes through chezmoi's temporary copy of this script, base64
-# so that no character in it can close the string literal, and reaches Python
-# on stdin, never as an argument. stdin is UTF-8 explicitly: Windows
+# The secrets rendered here pass through chezmoi's temporary copy of this
+# script, base64 so that no character in them can close a string literal, and
+# reach Python on stdin, never as arguments. stdin is UTF-8 explicitly: Windows
 # PowerShell 5.1 otherwise writes ASCII to a native command.
 $OutputEncoding = New-Object System.Text.UTF8Encoding $false
-$Password = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String('{{ $password | b64enc }}'))
-$SignIn = '{{ includeTemplate "matrix-mcp-sign-in.py" . | trim | replace "'" "''" }}'
+$Verified = Join-Path $env:LOCALAPPDATA 'matrix-mcp\verified'
+$Python = '--with', 'mindroom-nio=={{ .matrix.nioVersion }}', '--from', 'matrix-mcp=={{ .matrix.version }}', 'python', '-c'
 
-$Password | uvx --with 'mindroom-nio=={{ .matrix.nioVersion }}' --from 'matrix-mcp=={{ .matrix.version }}' python -c $SignIn '{{ .matrix.homeserver }}' '{{ .matrix.user }}' --device-name 'matrix-mcp on {{ .chezmoi.hostname }}'
+function ConvertFrom-Base64([string]$Text) {
+    [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($Text))
+}
+{{- if not $signedIn }}
+
+$Password = ConvertFrom-Base64 '{{ $item.login.password | b64enc }}'
+$SignIn = '{{ includeTemplate "matrix-mcp-sign-in.py" . | trim | replace "'" "''" }}'
+Remove-Item -LiteralPath $Verified -ErrorAction Ignore
+$Password | uvx @Python $SignIn '{{ .matrix.homeserver }}' '{{ .matrix.user }}' --device-name 'matrix-mcp on {{ .chezmoi.hostname }}'
 if ($LASTEXITCODE -ne 0) {
     Write-Host 'warning: the Matrix sign-in failed; the next apply tries again'
     exit 0
 }
-Write-Host 'notice: signed matrix-mcp in to {{ .matrix.homeserver }}. To read encrypted rooms, verify the device with your recovery key: uvx --with mindroom-nio=={{ .matrix.nioVersion }} matrix-mcp@{{ .matrix.version }} e2ee verify'
+Write-Host 'notice: signed matrix-mcp in to {{ .matrix.homeserver }}'
+{{- end }}
+
+$Notes = ConvertFrom-Base64 '{{ $item.notes | default "" | b64enc }}'
+$Verify = '{{ includeTemplate "matrix-mcp-verify.py" . | trim | replace "'" "''" }}'
+$Notes | uvx @Python $Verify
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "warning: verifying this machine's Matrix device failed; the next apply tries again"
+    exit 0
+}
+[System.IO.File]::WriteAllText($Verified, '')
+Write-Host "notice: this machine's Matrix device is verified"
 {{- end }}

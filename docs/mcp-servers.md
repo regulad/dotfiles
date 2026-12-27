@@ -92,18 +92,13 @@ messages from every room at once, and asks before each tool that writes.
 
 `.chezmoidata/matrix.toml` names the account, its Bitwarden item and the
 releases, `mindroom-nio`'s among them: without that pin, end-to-end encryption
-fails on Windows. Each machine signs in once, as a device of its own: the
-`147-matrix-mcp-sign-in` hookscripts (`241` on Windows) feed the password from
-Bitwarden to `matrix-mcp auth password` on stdin, when there is no sign-in.
-To sign a machine in again, run `matrix-mcp auth logout` there, remove its old
-device in another client, and apply.
-
-Encrypted rooms also need the new device verified with the account's recovery
-key, which is done by hand, with the two versions from the data file:
-
-```shell
-uvx --with mindroom-nio==<nioVersion> matrix-mcp@<version> e2ee verify
-```
+fails on Windows. Each machine signs in once, as a device of its own, and
+verifies that device, which encrypted rooms need. The `147-matrix-mcp-sign-in`
+hookscripts (`241` on Windows) feed `matrix-mcp auth password` the item's
+password and `e2ee verify` the recovery key in its notes, both on stdin. A
+`verified` file beside the sign-in records that both are done. To sign a machine
+in again, run `matrix-mcp auth logout` there, remove its old device in another
+client, and apply.
 
 In an encrypted room, messages sent before the sign-in stay unreadable until
 their keys are exported from another client and imported with
