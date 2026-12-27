@@ -1,11 +1,12 @@
 {{- /* The managed slice of ~/.claude/settings.json. permissions.allow is
        deliberately absent: it is the per-machine accumulation of approved
        commands (state), and the permissions map deep-merges so the live
-       allow list survives every apply. deny IS managed: only on Windows, Bash,
-       and the Discord server's write tools and setup, whose page would
-       rewrite its managed settings and turn those tools on. The empty list
-       elsewhere is deliberate -- arrays replace wholesale on merge, so it
-       scrubs a previously-applied Bash deny from non-Windows machines. */ -}}
+       allow list survives every apply. deny IS managed: everywhere, the
+       Matrix server's matrix_get_unread, which returns DMs with everything
+       else, and only on Windows, Bash, and the Discord server's write tools
+       and setup, whose page would rewrite its managed settings and turn those
+       tools on. Arrays replace wholesale on merge, so this also scrubs a
+       previously-applied Bash deny from non-Windows machines. */ -}}
 {{- /* ask is managed too, wholesale like deny: the actions that leave the
        machine or touch another service's state, which open a permission
        dialog even in auto mode, instead of the classifier refusing them and
@@ -33,11 +34,25 @@
       "gh api *POST*" "gh api *PATCH*" "gh api *PUT*" "gh api *DELETE*" "gh api graphql *mutation*"
       "wrangler secret *" "vercel env add *" "vercel env rm *" -}}
 {{-   $ask = append $ask (printf "%s(%s)" $shell .) -}}
+{{- end -}}
+{{- /* Every tool of the Matrix server that writes (those without
+       readOnlyHint in matrix-mcp 0.13.1): each sends, changes or removes
+       something as the operator, on bridged networks too. Recheck the list
+       when bumping the version (claude-code-config.json). */ -}}
+{{- range list
+      "send_message" "reply" "react" "edit_message" "redact_event"
+      "pin_message" "unpin_message" "mark_read" "upload_media" "send_media"
+      "join_room" "leave_room" "create_room" "create_dm" "invite_user"
+      "kick_user" "ban_user" "unban_user" "set_power_level"
+      "set_room_name" "set_room_topic" "set_room_avatar"
+      "set_display_name" "set_avatar" -}}
+{{-   $ask = append $ask (printf "mcp__matrix__matrix_%s" .) -}}
 {{- end }}
 {
   "permissions": {
     "deny": [
-{{- if eq .chezmoi.os "windows" }}
+      "mcp__matrix__matrix_get_unread"
+{{- if eq .chezmoi.os "windows" }},
       "Bash",
       "mcp__discord__select_text_channel",
       "mcp__discord__select_voice_channel",

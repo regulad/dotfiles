@@ -347,6 +347,14 @@ path = ".local/share/systemd/timers"
 target = ".local/state/systemd/timers"
 
 [[stateLinks]]
+# matrix-mcp's directory (docs/mcp-servers.md): its sign-in, config.json, and
+# beside it the end-to-end encryption keys and room refs, which it writes as it
+# runs. --config moves the sign-in alone. XDG_CONFIG_HOME would move them all,
+# but every sign-in would need it, and uvx would lose its configuration.
+path = ".config/matrix-mcp"
+target = ".local/state/matrix-mcp"
+
+[[stateLinks]]
 # gh's configuration, config.yml and hosts.yml, which gh writes as it runs
 # (`gh auth login`, `gh auth refresh`, `gh config set`) and dotfiles doesn't
 # manage. GH_CONFIG_DIR (.commonprofile) moves it into gh's own state
