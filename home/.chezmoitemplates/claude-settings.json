@@ -1,10 +1,11 @@
 {{- /* The managed slice of ~/.claude/settings.json. permissions.allow is
        deliberately absent: it is the per-machine accumulation of approved
        commands (state), and the permissions map deep-merges so the live
-       allow list survives every apply. deny IS managed: Bash only on
-       Windows, and the empty list elsewhere is deliberate -- arrays replace
-       wholesale on merge, so it scrubs a previously-applied Bash deny from
-       non-Windows machines. */ -}}
+       allow list survives every apply. deny IS managed: only on Windows, Bash,
+       and the Discord server's write tools and setup, whose page would
+       rewrite its managed settings and turn those tools on. The empty list
+       elsewhere is deliberate -- arrays replace wholesale on merge, so it
+       scrubs a previously-applied Bash deny from non-Windows machines. */ -}}
 {{- /* ask is managed too, wholesale like deny: the actions that leave the
        machine or touch another service's state, which open a permission
        dialog even in auto mode, instead of the classifier refusing them and
@@ -37,7 +38,18 @@
   "permissions": {
     "deny": [
 {{- if eq .chezmoi.os "windows" }}
-      "Bash"
+      "Bash",
+      "mcp__discord__select_text_channel",
+      "mcp__discord__select_voice_channel",
+      "mcp__discord__set_user_voice_settings",
+      "mcp__discord__set_voice_settings",
+      "mcp__discord__toggle_video",
+      "mcp__discord__toggle_screenshare",
+      "mcp__discord__set_certified_devices",
+      "mcp__discord__set_activity",
+      "mcp__discord__send_activity_join_invite",
+      "mcp__discord__close_activity_request",
+      "mcp__discord__setup"
 {{- end }}
     ],
     "ask": {{ $ask | toJson }},

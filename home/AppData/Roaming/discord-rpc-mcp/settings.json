@@ -1,0 +1,1 @@
+{"clientId":"1586788599615987724","redirectUri":"http://127.0.0.1:8765/callback","allowControl":false,"scopes":["rpc","messages.read"],"storage":"keyring"}

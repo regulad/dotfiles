@@ -197,5 +197,27 @@
       "url": "http://127.0.0.1:{{ .pyghidraMcp.port }}/mcp"
     }
 {{- end }}
+{{- if and (eq .chezmoi.os "windows") (not .useHeadless) }},
+{{- /* Discord, read-only, through the desktop client's local RPC:
+       ver-1000000/discord-rpc-mcp v1.1.1, pinned by commit, since it isn't on
+       npm. It is plain JavaScript whose only scripts are its own tests, so
+       pnpm runs none, and --reporter=silent keeps pnpm off the server's
+       stdout. Its settings are AppData/Roaming/discord-rpc-mcp's, in the
+       config folder rather than its default in %LOCALAPPDATA%, and
+       claude-settings.json denies its write tools. Each machine signs in
+       once: docs/mcp-servers.md. */}}
+    "discord": {
+      "type": "stdio",
+      "command": {{ joinPath (env "USERPROFILE") "scoop" "shims" "pnpx.EXE" | toJson }},
+      "args": [
+        "--config.ignore-scripts=true",
+        "--reporter=silent",
+        "github:ver-1000000/discord-rpc-mcp#3f933475b21b6d2c62ca2a4beb8a9aaca69941b1"
+      ],
+      "env": {
+        "DISCORD_CONFIG_DIR": {{ joinPath .chezmoi.homeDir "AppData" "Roaming" "discord-rpc-mcp" | toJson }}
+      }
+    }
+{{- end }}
   }
 }
