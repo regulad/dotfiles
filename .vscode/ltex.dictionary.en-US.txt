@@ -2,6 +2,7 @@ ASRock
 Bazzite
 Cloudsmith
 COPR
+docstring
 EDID
 LizardByte
 minilith

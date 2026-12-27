@@ -105,9 +105,10 @@ their keys are exported from another client and imported with
 `e2ee import-keys`.
 
 `~/.config/matrix-mcp-patch/sitecustomize.py`, which the server's `env` and the
-sign-in hookscripts put on `PYTHONPATH`, changes one request. As shipped,
-`matrix-mcp`'s catch-up before encrypted work asks `/sync` for full state, which
-takes about 20 s on this account and over 30 s cold, past its own limit.
+sign-in hookscripts put on `PYTHONPATH`, keeps `matrix-mcp`'s 30 s limit from
+failing on an account in this many rooms. It takes full state out of the catch-up
+before encrypted work, and, for sorting rooms by activity, lazy-loads members and
+allows 120 s for an answer. Its docstring has the timings.
 
 The sign-in, keys, and room refs are state: `%LOCALAPPDATA%\matrix-mcp` on
 Windows, `~/Library/Application Support/matrix-mcp` on macOS, and on Linux
