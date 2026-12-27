@@ -235,8 +235,11 @@ packages = [
     # =+= regulad/winget-regulad
     # Parker's own packages, every one left off headless hosts, as Parker
     # decided: each serves a desktop (a Wi-Fi adapter, a microphone, OBS,
-    # vMix). Each comes after what it depends on here, so that the community's
-    # copy is the one installed, and the source's satisfies the dependency.
+    # vMix, a silent speaker). Each comes after what it depends on here, so
+    # that the community's copy is the one installed, and the source's
+    # satisfies the dependency.
+    # usbip-win2's driver, which beamdump's speaker attaches through.
+    { id = "vadimgrn.usbip-win2", gui = true },
     # Warlock and Koala install drivers, whose packages are x64 only and can't
     # run translated; srtrelay-sync-frontend's and 30rock's installers refuse
     # an Arm PC.
@@ -247,6 +250,9 @@ packages = [
     { id = "Regulad.ChronoTV", gui = true, architecture = "x64", source = "regulad" },
     { id = "Regulad.srtrelay-sync-frontend", gui = true, arch = ["amd64"], nativeArch = true, source = "regulad" },
     { id = "Regulad.30rock", gui = true, arch = ["amd64"], nativeArch = true, source = "regulad" },
+    # The speaker that plays nowhere, which agents send test sound to. A
+    # pre-release until pid.codes grants its USB IDs.
+    { id = "Regulad.beamdump", gui = true, source = "regulad" },
 ]
 
 # winget sources for `source`, by name: what `winget source add` takes.
