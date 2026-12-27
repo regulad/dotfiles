@@ -43,7 +43,7 @@ OneSignal's, Figma's and Linktree's are.
 | DuckDuckGo search | configured directly | none | nothing |
 | Ghidra (x64 Windows) | configured directly, local | none | nothing |
 | Discord (local, `pnpx`, headed Windows) | configured directly, read-only ([below](#discord)) | none | an application of the operator's own, approved once per machine in the Discord client |
-| Matrix (local, `uvx`) | configured directly, read and write ([below](#matrix)) | none | the account's password, once per machine, which makes each a Matrix device of its own |
+| Matrix (local, `uvx`) | configured directly, read and write ([below](#matrix)) | none | the account's password from Bitwarden, fed by a hookscript once per machine, which makes each a Matrix device of its own |
 
 ## Discord
 
@@ -90,13 +90,19 @@ ones included. The server can't enforce that, as its results don't say which
 rooms are DMs. `claude-settings.json` denies `matrix_get_unread`, which returns
 messages from every room at once, and asks before each tool that writes.
 
-Each machine signs in once. The first command asks for the account's password.
-The second, which encrypted rooms need, verifies the new device with the
-account's recovery key:
+`.chezmoidata/matrix.toml` names the account, its Bitwarden item and the
+releases, `mindroom-nio`'s among them: without that pin, end-to-end encryption
+fails on Windows. Each machine signs in once, as a device of its own: the
+`147-matrix-mcp-sign-in` hookscripts (`241` on Windows) feed the password from
+Bitwarden to `matrix-mcp auth password` on stdin, when there is no sign-in.
+To sign a machine in again, run `matrix-mcp auth logout` there, remove its old
+device in another client, and apply.
+
+Encrypted rooms also need the new device verified with the account's recovery
+key, which is done by hand, with the two versions from the data file:
 
 ```shell
-uvx matrix-mcp@0.13.1 auth password https://matrix.regulad.xyz regulad
-uvx matrix-mcp@0.13.1 e2ee verify
+uvx --with mindroom-nio==<nioVersion> matrix-mcp@<version> e2ee verify
 ```
 
 In an encrypted room, messages sent before the sign-in stay unreadable until

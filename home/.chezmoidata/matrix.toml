@@ -1,0 +1,20 @@
+# Matrix for agents (docs/mcp-servers.md): the account matrix-mcp signs in as,
+# the Bitwarden login that holds its password, and the release. Read by
+# claude-code-config.json and the sign-in hookscripts
+# (.chezmoitemplates/matrix-mcp-sign-in.sh, 00-nt/241-matrix-mcp-sign-in.ps1).
+
+[matrix]
+    homeserver = "https://matrix.regulad.xyz"
+    user = "@regulad:regulad.xyz"
+    # .login.password is the account's password.
+    bitwardenItem = "matrix.regulad.xyz"
+    # 0.x, beta and holds a token for the whole account, so pinned exactly
+    # (checked 2026-12-27). claude-settings.json lists its write tools: recheck
+    # them when bumping.
+    version = "0.13.1"
+    # mindroom-nio, matrix-mcp's Matrix library, at the release matrix-mcp's own
+    # uv.lock has. matrix-mcp bounds it only from below, and 1.5.1's key store
+    # needs fcntl, which Windows lacks: end-to-end encryption failed there
+    # (checked 2026-12-27, when 0.25.3 sent encrypted). Move it only with
+    # version, after an encrypted send on Windows.
+    nioVersion = "0.25.3"

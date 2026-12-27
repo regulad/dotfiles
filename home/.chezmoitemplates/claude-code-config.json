@@ -181,19 +181,25 @@
         "Authorization": {{ printf "Bearer %s" $memory.token.value | toJson }}
       }
     },
-{{- /* Matrix, read and write, as the operator's own account on
-       matrix.regulad.xyz: mindroom-ai/matrix-mcp, local over stdio. It is
-       0.x, beta and holds a token for the whole account, so it is pinned
-       exactly (checked 2026-12-27). Each machine signs in once, as a Matrix
-       device of its own, which end-to-end encryption needs, so no token comes
-       from Bitwarden; until then the server starts and its tools fail.
-       claude-settings.json asks before each write tool and denies
-       matrix_get_unread (docs/mcp-servers.md). It is in this block so that
-       images and CI, which nothing signs in, don't get it. */}}
+{{- /* Matrix, read and write, as the operator's own account
+       (.chezmoidata/matrix.toml, which pins the releases):
+       mindroom-ai/matrix-mcp, local over stdio. Each machine signs in once,
+       as a Matrix device of its own, which end-to-end encryption needs, so
+       Bitwarden carries the password and no token: the
+       147-matrix-mcp-sign-in hookscripts (241 on Windows) sign in with it.
+       Until then the server starts and its tools fail. claude-settings.json
+       asks before each write tool and denies matrix_get_unread
+       (docs/mcp-servers.md). It is in this block so that images and CI, which
+       nothing signs in, don't get it. */}}
     "matrix": {
       "type": "stdio",
       "command": "uvx",
-      "args": ["matrix-mcp@0.13.1", "serve"],
+      "args": [
+        "--with",
+        {{ printf "mindroom-nio==%s" .matrix.nioVersion | toJson }},
+        {{ printf "matrix-mcp@%s" .matrix.version | toJson }},
+        "serve"
+      ],
       "env": {}
     },
 {{- /* Nextcloud's calendars and tasks, local through pnpx. The definition,

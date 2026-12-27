@@ -1,0 +1,38 @@
+{{- /* The password is rendered only for a machine with no sign-in, as in
+       .chezmoitemplates/matrix-mcp-sign-in.sh, the POSIX twin. */ -}}
+{{- $config := joinPath (env "LOCALAPPDATA") "matrix-mcp" "config.json" -}}
+# Signs matrix-mcp, Claude Code's Matrix server (docs/mcp-servers.md), in with
+# the account's password from Bitwarden (.chezmoidata/matrix.toml), as a Matrix
+# device of this machine's own. The POSIX twin is
+# .chezmoitemplates/matrix-mcp-sign-in.sh. Masked without populateCredentials
+# in .chezmoiignore.
+#
+# After scoop (200/210), which is where uv comes from.
+#
+# run_after_, every apply, so a sign-in that failed, or was removed with
+# `matrix-mcp auth logout`, is made by the next one. A failure is a warning:
+# an unreachable homeserver mustn't stop an apply.
+{{- if stat $config }}
+Write-Host 'debug: matrix-mcp is already signed in'
+{{- else }}
+{{- $password := (bitwarden "item" .matrix.bitwardenItem).login.password }}
+if (-not (Get-Command uvx -ErrorAction SilentlyContinue)) {
+    Write-Host "warning: uvx is not on PATH in this apply (scoop's shims only reach shells started after it), so the Matrix sign-in waits for the next apply"
+    exit 0
+}
+
+# The password passes through chezmoi's temporary copy of this script, base64
+# so that no character in it can close the string literal, and reaches Python
+# on stdin, never as an argument. stdin is UTF-8 explicitly: Windows
+# PowerShell 5.1 otherwise writes ASCII to a native command.
+$OutputEncoding = New-Object System.Text.UTF8Encoding $false
+$Password = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String('{{ $password | b64enc }}'))
+$SignIn = '{{ includeTemplate "matrix-mcp-sign-in.py" . | trim | replace "'" "''" }}'
+
+$Password | uvx --with 'mindroom-nio=={{ .matrix.nioVersion }}' --from 'matrix-mcp=={{ .matrix.version }}' python -c $SignIn '{{ .matrix.homeserver }}' '{{ .matrix.user }}' --device-name 'matrix-mcp on {{ .chezmoi.hostname }}'
+if ($LASTEXITCODE -ne 0) {
+    Write-Host 'warning: the Matrix sign-in failed; the next apply tries again'
+    exit 0
+}
+Write-Host 'notice: signed matrix-mcp in to {{ .matrix.homeserver }}. To read encrypted rooms, verify the device with your recovery key: uvx --with mindroom-nio=={{ .matrix.nioVersion }} matrix-mcp@{{ .matrix.version }} e2ee verify'
+{{- end }}
