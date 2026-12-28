@@ -4,7 +4,9 @@ Cloudsmith
 COPR
 docstring
 EDID
+homeserver
 LizardByte
+MacAdmins
 minilith
 minintosh
 ostree

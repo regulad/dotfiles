@@ -119,6 +119,16 @@ The sign-in, keys, and room refs are state: `%LOCALAPPDATA%\matrix-mcp` on
 Windows, `~/Library/Application Support/matrix-mcp` on macOS, and on Linux
 `~/.config/matrix-mcp`, a [state link](containers.md#special-cases).
 
+### The MacAdmins Slack
+
+The homeserver's Slack bridge signs in to the MacAdmins Slack with a browser
+session of the operator's. When that session ends, `/log-into-macadmins`, a
+skill of this repository's, runs [`tools/macadmins-login.py`](../tools/macadmins-login.py)
+to make a new one: the operator signs in to Slack in Firefox, on a throwaway
+profile, and the script sends the session to the bridge bot through this MCP
+server, without printing it. It takes Firefox, as Slack binds Chrome's and
+Edge's sessions to the machine that made them.
+
 ## Not set up: ngrok
 
 Decided on 2026-11-15, for now.
