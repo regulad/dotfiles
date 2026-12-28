@@ -112,7 +112,8 @@ allows 120 s for an answer. Its docstring has the timings.
 
 It also has the running server catch up on encryption keys at startup and
 periodically, which `matrix-mcp` otherwise does only when a tool call needs it,
-so that a long gap doesn't end in one slow call.
+so that a long gap doesn't end in one slow call. And on Windows it lets the
+server send to encrypted rooms, where saving a device-trust file otherwise fails.
 
 The sign-in, keys, and room refs are state: `%LOCALAPPDATA%\matrix-mcp` on
 Windows, `~/Library/Application Support/matrix-mcp` on macOS, and on Linux

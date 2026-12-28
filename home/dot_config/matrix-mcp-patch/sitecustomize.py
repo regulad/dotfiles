@@ -17,6 +17,11 @@ pile up until the next encrypted read, which then fetches them all. So a running
 `serve` does what `matrix-mcp e2ee setup` does, at startup and periodically. Each
 round holds the encryption store's lock, which a tool call waits up to 60 s for.
 
+On Windows, sending to an encrypted room with an unverified device fails. nio
+names its device-trust files after the user ID, whose ':' makes each an NTFS
+alternate data stream, and saves them by renaming a file over that name. So
+there they are written in place.
+
 This file is not on the default path. The matrix server's `env`
 (claude-code-config.json) and the sign-in hookscripts put this directory on
 PYTHONPATH for matrix-mcp alone, and CPython imports `sitecustomize` from it at
@@ -26,6 +31,7 @@ Anything printed goes to stderr, as stdout is the MCP server's protocol.
 """
 
 import asyncio
+import os
 import sys
 
 # Seconds between the background syncs, as the operator decided.
@@ -35,6 +41,18 @@ _SYNC_SECONDS = 600
 def _unpatched(what, exc):
     print(f"warning: matrix-mcp's {what} is unpatched ({type(exc).__name__})", file=sys.stderr)
 
+
+try:
+    from nio.store import file_trustdb  # ty: ignore[import-not-found]
+
+    def _save_in_place(self):
+        with open(self._filename, "w") as store:
+            store.writelines(entry.to_line() for entry in self._entries)
+
+    if os.name == "nt":
+        file_trustdb.KeyStore._save = _save_in_place
+except Exception as exc:  # noqa: BLE001 - a renamed internal must not stop matrix-mcp
+    _unpatched("trust file save", exc)
 
 # This is a workaround for https://github.com/mindroom-ai/matrix-mcp/issues/34
 try:
