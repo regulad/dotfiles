@@ -110,6 +110,10 @@ failing on an account in this many rooms. It takes full state out of the catch-u
 before encrypted work, and, for sorting rooms by activity, lazy-loads members and
 allows 120 s for an answer. Its docstring has the timings.
 
+It also has the running server catch up on encryption keys at startup and
+periodically, which `matrix-mcp` otherwise does only when a tool call needs it,
+so that a long gap doesn't end in one slow call.
+
 The sign-in, keys, and room refs are state: `%LOCALAPPDATA%\matrix-mcp` on
 Windows, `~/Library/Application Support/matrix-mcp` on macOS, and on Linux
 `~/.config/matrix-mcp`, a [state link](containers.md#special-cases).

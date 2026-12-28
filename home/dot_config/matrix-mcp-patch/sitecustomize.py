@@ -1,4 +1,4 @@
-"""Keep matrix-mcp from timing out on a large account.
+"""Keep matrix-mcp working on a large account, and synced.
 
 matrix-mcp 0.13.1 gives a request 30 s, with no setting, and two kinds of /sync
 take longer on matrix.regulad.xyz, whose account is in over 800 rooms:
@@ -12,6 +12,11 @@ take longer on matrix.regulad.xyz, whose account is in over 800 rooms:
   shipped, and about 22 s with members lazy-loaded. So those are lazy-loaded,
   and every request of matrix-mcp's own HTTP client gets 120 s to be answered.
 
+It also syncs only when a tool call needs it, so the keys queued for this device
+pile up until the next encrypted read, which then fetches them all. So a running
+`serve` does what `matrix-mcp e2ee setup` does, at startup and periodically. Each
+round holds the encryption store's lock, which a tool call waits up to 60 s for.
+
 This file is not on the default path. The matrix server's `env`
 (claude-code-config.json) and the sign-in hookscripts put this directory on
 PYTHONPATH for matrix-mcp alone, and CPython imports `sitecustomize` from it at
@@ -20,7 +25,11 @@ startup. Recheck it when bumping the version in .chezmoidata/matrix.toml.
 Anything printed goes to stderr, as stdout is the MCP server's protocol.
 """
 
+import asyncio
 import sys
+
+# Seconds between the background syncs, as the operator decided.
+_SYNC_SECONDS = 600
 
 
 def _unpatched(what, exc):
@@ -65,3 +74,33 @@ try:
     MatrixRooms._filtered_sync = _lazy_filtered_sync
 except Exception as exc:  # noqa: BLE001 - as above
     _unpatched("room sync", exc)
+
+try:
+    from fastmcp import FastMCP  # ty: ignore[import-not-found]
+    from matrix_mcp.config import MatrixMCPConfig  # ty: ignore[import-not-found]
+    from matrix_mcp.e2ee import MatrixE2EE  # ty: ignore[import-not-found]
+
+    # Only `serve` runs this, so the sign-in's commands start no background sync.
+    _run_stdio = FastMCP.run_stdio_async
+
+    async def _keep_synced():
+        while True:
+            try:
+                await MatrixE2EE(MatrixMCPConfig.load()).setup()
+            except Exception as exc:  # noqa: BLE001 - the next round tries again
+                print(
+                    f"warning: matrix-mcp's background sync failed ({type(exc).__name__})",
+                    file=sys.stderr,
+                )
+            await asyncio.sleep(_SYNC_SECONDS)
+
+    async def _run_stdio_synced(self, *args, **kwargs):
+        task = asyncio.create_task(_keep_synced())
+        try:
+            return await _run_stdio(self, *args, **kwargs)
+        finally:
+            task.cancel()
+
+    FastMCP.run_stdio_async = _run_stdio_synced
+except Exception as exc:  # noqa: BLE001 - as above
+    _unpatched("background sync", exc)
