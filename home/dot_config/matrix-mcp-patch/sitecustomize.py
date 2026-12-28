@@ -8,9 +8,9 @@ take longer on matrix.regulad.xyz, whose account is in over 800 rooms:
   timeout=0 from a request and full_state makes Synapse answer at once. With a
   `since` token, Synapse then works through every room: about 20 s, and over 30 s
   with cold caches. A 1 ms poll without full_state takes 0.3 s.
-- Sorting rooms by activity, and listing invitations, sync every room: 40 s as
-  shipped, and about 22 s with members lazy-loaded. So those are lazy-loaded,
-  and every request of matrix-mcp's own HTTP client gets 120 s to be answered.
+- Sorting rooms by activity syncs every room: 40 s as shipped, and about 22 s
+  with members lazy-loaded. So members are lazy-loaded, and every request of
+  matrix-mcp's own HTTP client gets 120 s to be answered.
 
 It also syncs only when a tool call needs it, so the keys queued for this device
 pile up until the next encrypted read, which then fetches them all. So a running
@@ -36,6 +36,7 @@ def _unpatched(what, exc):
     print(f"warning: matrix-mcp's {what} is unpatched ({type(exc).__name__})", file=sys.stderr)
 
 
+# This is a workaround for https://github.com/mindroom-ai/matrix-mcp/issues/34
 try:
     from matrix_mcp import e2ee  # ty: ignore[import-not-found]
 
@@ -52,6 +53,7 @@ try:
 except Exception as exc:  # noqa: BLE001 - a renamed internal must not stop matrix-mcp
     _unpatched("encryption catch-up", exc)
 
+# This is a workaround for https://github.com/mindroom-ai/matrix-mcp/issues/35
 try:
     import httpx  # ty: ignore[import-not-found]
     from matrix_mcp.matrix_http import MatrixHTTP  # ty: ignore[import-not-found]
