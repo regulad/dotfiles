@@ -106,7 +106,9 @@ check the platform selections.
   plugin, and `00-linux/174-obs-flatpak-scripts` shares [the
   scripts](obs-scripts.md) with it, read-only. It also turns NVIDIA's explicit
   sync off for that Flatpak, without which OBS leaks memory with every frame it
-  shows, and sets an NVIDIA driver variable that stops the driver's own leak.
+  shows ([the fix it works around](https://github.com/NVIDIA/egl-wayland2/pull/56)),
+  and sets `__GL_4718a5=0`, which stops a leak in the driver itself ([the report
+  that names it](https://forums.developer.nvidia.com/t/host-memory-leak-in-wayland-explicit-sync-present-path-eglgears-wayland-repro-rtx-5080-610-43-02/371770/2)).
 * WSL, containers that can't run Flatpak and ARM64 take a package. On x86-64
   Ubuntu it is the OBS project's PPA's ([Ubuntu apt
   sources](#ubuntu-apt-sources)), and on ARM64 Ubuntu the archive's. Fedora,
