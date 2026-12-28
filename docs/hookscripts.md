@@ -106,7 +106,7 @@ check the platform selections.
   plugin, and `00-linux/174-obs-flatpak-scripts` shares [the
   scripts](obs-scripts.md) with it, read-only. It also turns NVIDIA's explicit
   sync off for that Flatpak, without which OBS leaks memory with every frame it
-  shows.
+  shows, and sets an NVIDIA driver variable that stops the driver's own leak.
 * WSL, containers that can't run Flatpak and ARM64 take a package. On x86-64
   Ubuntu it is the OBS project's PPA's ([Ubuntu apt
   sources](#ubuntu-apt-sources)), and on ARM64 Ubuntu the archive's. Fedora,
