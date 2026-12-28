@@ -42,6 +42,7 @@ def _unpatched(what, exc):
     print(f"warning: matrix-mcp's {what} is unpatched ({type(exc).__name__})", file=sys.stderr)
 
 
+# This is a workaround for https://github.com/mindroom-ai/matrix-mcp/issues/38
 try:
     from nio.store import file_trustdb  # ty: ignore[import-not-found]
 
