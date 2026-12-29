@@ -189,7 +189,7 @@ def mock_install(bash, work, script, kind, *, clean=False, failure="", version="
         assert any("bgutil-ytdlp-pot-provider" in c for c in installs)
     else:
         install = next(c for c in calls if c[:3] == ["pnpm", "i", "-g"])
-        assert set(install[3:]) == {pnpm_spec(pnpm_entry(n)) for n in ("go-ios", "cf", "sentry", "@playwright/cli")}, install[3:]
+        assert set(install[3:]) == {pnpm_spec(pnpm_entry(n)) for n in ("claude-linkedin-connector", "go-ios", "cf", "sentry", "@playwright/cli")}, install[3:]
         # pnpm 10 reads only npm_config_*, later ones only pnpm_config_*.
         old = "true" if int(version.split('.')[0]) < 11 else ""
         assert next(c for c in calls if c[0] == "env") == ["env", "true", old, "[]"]

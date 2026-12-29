@@ -221,6 +221,43 @@
        with its credentials, is in caldav-mcp.json, which Claude Desktop's
        and Codex's configs include too. */}}
     "nextcloud-caldav": {{ includeTemplate "caldav-mcp.json" . | mustFromJson | merge (dict "type" "stdio") | toJson }}
+{{- /* LinkedIn, as the operator's own account: adamw7/claude-linkedin-connector
+       (MIT), which pnpm installs at the release audited for it
+       (pnpm-tools.toml), local over stdio. It posts through LinkedIn's
+       official API with the developer app linkedin.toml names, and asks, in a
+       dialog of its own, before anything it publishes, edits or deletes;
+       claude-settings.json asks too. The environment pins its settings
+       (docs/mcp-servers.md). It signs in with a browser, so headless hosts go
+       without, and so do Macs too old for its Node.js. */}}
+{{-   $linkedin := not .useHeadless }}
+{{-   if and $linkedin (eq .chezmoi.os "darwin") }}{{ $linkedin = ge (int .macos.major) 14 }}{{ end }}
+{{-   if $linkedin }},
+{{-     $linkedinState := joinPath .chezmoi.homeDir ".local" "state" "claude-linkedin-connector" }}
+{{-     if eq .chezmoi.os "windows" }}{{ $linkedinState = joinPath (env "LOCALAPPDATA") "claude-linkedin-connector" }}{{ end }}
+{{-     if eq .chezmoi.os "darwin" }}{{ $linkedinState = joinPath .chezmoi.homeDir "Library" "Application Support" "claude-linkedin-connector" }}{{ end }}
+    "linkedin": {
+      "type": "stdio",
+{{-     if eq .chezmoi.os "windows" }}
+{{- /* pnpm's shim by its full path: cmd would look in the project's folder
+       first. */}}
+      "command": "cmd",
+      "args": ["/d", "/c", {{ joinPath (env "USERPROFILE") "scoop" "apps" "pnpm" "current" "bin" "claude-linkedin-connector.CMD" | toJson }}, "stdio"],
+{{-     else }}
+      "command": "claude-linkedin-connector",
+      "args": ["stdio"],
+{{-     end }}
+      "env": {
+        "LINKEDIN_CLIENT_ID": {{ (bitwarden "item" .linkedin.bitwardenItem).login.username | toJson }},
+        "LINKEDIN_CLIENT_SECRET_FILE": {{ joinPath .chezmoi.homeDir ".secrets" "linkedin-client-secret" | toJson }},
+        "LINKEDIN_TOKEN_FILE": {{ joinPath $linkedinState "token.json" | toJson }},
+        "LINKEDIN_ASK_APPROVAL": "true",
+        "LINKEDIN_FILE_DIRS": {{ joinPath .chezmoi.homeDir "Pictures" "LinkedIn" | toJson }},
+        "LINKEDIN_API_BASE_URL": "https://api.linkedin.com",
+        "LINKEDIN_OAUTH_BASE_URL": "https://www.linkedin.com",
+        "NoDefaultCurrentDirectoryInExePath": "1"
+      }
+    }
+{{-   end }}
 {{- end }}
 {{- if and (eq .chezmoi.os "windows") (eq .chezmoi.arch "amd64") }},
 {{- /* Claude's own headless Ghidra: the pyghidra-mcp server that

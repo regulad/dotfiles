@@ -47,11 +47,26 @@
       "set_room_name" "set_room_topic" "set_room_avatar"
       "set_display_name" "set_avatar" -}}
 {{-   $ask = append $ask (printf "mcp__matrix__matrix_%s" .) -}}
-{{- end }}
+{{- end -}}
+{{- /* Every tool of the LinkedIn server that publishes, edits or deletes, in
+       claude-linkedin-connector 0.7.0, though it asks in a dialog of its own
+       too; and two of its read-only tools. Its token and client secret are
+       denied to Read. */ -}}
+{{- range list
+      "create_post" "edit_post" "delete_post" "comment_on_post" "react_to_post"
+      "edit_comment" "delete_comment" "remove_reaction"
+      "preview_post" "read_connections" -}}
+{{-   $ask = append $ask (printf "mcp__linkedin__linkedin_%s" .) -}}
+{{- end -}}
+{{- $linkedinState := "~/.local/state/claude-linkedin-connector" -}}
+{{- if eq .chezmoi.os "windows" }}{{ $linkedinState = "~/AppData/Local/claude-linkedin-connector" }}{{ end -}}
+{{- if eq .chezmoi.os "darwin" }}{{ $linkedinState = "~/Library/Application Support/claude-linkedin-connector" }}{{ end }}
 {
   "permissions": {
     "deny": [
-      "mcp__matrix__matrix_get_unread"
+      "mcp__matrix__matrix_get_unread",
+      "Read(~/.secrets/linkedin-client-secret)",
+      {{ printf "Read(%s/**)" $linkedinState | toJson }}
 {{- if eq .chezmoi.os "windows" }},
       "Bash",
       "mcp__discord__select_text_channel",

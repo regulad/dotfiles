@@ -34,6 +34,17 @@ brew = "bitwarden-cli"
 os = ["darwin", "linux"]
 
 [[pnpmTools.packages]]
+# The LinkedIn MCP server (docs/mcp-servers.md), installed rather than run by
+# pnpx, which a project folder could steer.
+pnpm = "claude-linkedin-connector"
+# 0.x and new, and it holds a token that posts as the operator: pinned to the
+# release audited at f02576a on 2026-12-29. Audit a newer one before taking it.
+version = "0.7.0"
+# It needs Node.js 24, whose floor is macOS 13.5. claude-code-config.json
+# leaves its server out on the same Macs.
+macosMin = 14
+
+[[pnpmTools.packages]]
 pnpm = "typescript"
 # Says outright it is not SemVer (microsoft/TypeScript#14116, checked
 # 2026-11-30).

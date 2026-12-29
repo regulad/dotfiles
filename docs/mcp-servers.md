@@ -45,6 +45,7 @@ needs it, as Vercel's, OneSignal's, Figma's and Linktree's are.
 | Ghidra (x64 Windows) | configured directly, local | none | nothing |
 | Discord (local, `pnpx`, headed Windows) | configured directly, read-only ([below](#discord)) | none | an application of the operator's own, approved once per machine in the Discord client |
 | Matrix (local, `uvx`) | configured directly, read and write ([below](#matrix)) | none | the account's password from Bitwarden, fed by a hookscript once per machine, which makes each a Matrix device of its own |
+| LinkedIn (local, installed by pnpm, headed) | configured directly, posting ([below](#linkedin)) | none | a developer app of the operator's own, from Bitwarden, then OAuth on each machine every 60 days |
 
 ## Discord
 
@@ -129,6 +130,40 @@ to make a new one: the operator signs in to Slack in Firefox, on a throwaway
 profile, and the script sends the session to the bridge bot through this MCP
 server, without printing it. It takes Firefox, as Slack binds Chrome's and
 Edge's sessions to the machine that made them.
+
+## LinkedIn
+
+As Parker decided, Claude Code posts to LinkedIn through
+[`adamw7/claude-linkedin-connector`](https://github.com/adamw7/claude-linkedin-connector)
+(MIT). It calls LinkedIn's official API with a developer app of the operator's
+own, and publishes, edits or deletes only after an approval dialog that shows
+the text. pnpm installs it at 0.7.0
+(`.chezmoidata/pnpm-tools.toml`), whose source was audited at `f02576a` on
+2026-12-29. A newer release needs an audit of its own first.
+
+Its settings:
+
+- The entry's environment pins the approval dialog on, both of LinkedIn's base
+  URLs, and `NoDefaultCurrentDirectoryInExePath`.
+- Attachments come from `~/Pictures/LinkedIn` alone, through
+  `LINKEDIN_FILE_DIRS`.
+- `claude-settings.json` asks before each tool that writes, before
+  `linkedin_preview_post` and `linkedin_read_connections`, and denies reading
+  the token and the client secret.
+
+Only Claude Code gets it.
+
+The developer app is tied to a LinkedIn Page, has the products
+`Share on LinkedIn` and `Sign In with LinkedIn using OpenID Connect`, and
+allows the redirect `http://localhost:8723/callback`. Its Client ID and Client
+Secret are the username and password of the Bitwarden login
+`linkedin-developer-app`. Each machine then signs in once: ask Claude to
+connect LinkedIn, which runs `linkedin_login`.
+
+The sign-in and a record of the last posts are state:
+`%LOCALAPPDATA%\claude-linkedin-connector` on Windows,
+`~/Library/Application Support/claude-linkedin-connector` on macOS and
+`~/.local/state/claude-linkedin-connector` on Linux.
 
 ## Not set up: ngrok
 
