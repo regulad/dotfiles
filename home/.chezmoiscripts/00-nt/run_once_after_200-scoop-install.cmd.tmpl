@@ -120,6 +120,11 @@ REM installs on macOS and Linux. From scoop, not winget: winget's is an MSI
 REM that installs machine-wide behind UAC, scoop's a bare exe whose shim is
 REM already on PATH, and `scoop update` skips it while a session holds it open.
 REM
+REM c2patool reads and verifies C2PA Content Credentials in media; brew-extras
+REM installs it on macOS and Linux. The main bucket's manifest still follows
+REM contentauth/c2pa-rs, whose last c2patool release is 0.27.23, and upstream
+REM releases from contentauth/c2patool since, so it lags (checked 2026-12-29).
+REM
 REM retry is the regulad bucket's: minfrin/retry, the tool apt, dnf and brew
 REM ship as retry, built against the MSYS2 runtime since it has no native port
 REM (https://github.com/regulad/retry/tree/main/windows). age is extras'.
@@ -259,6 +264,7 @@ openssl ^
 wingetcreate ^
 rclone ^
 cloudflared ^
+c2patool ^
 {{- if eq .chezmoi.arch "amd64" }}
 ghidra ^
 {{- end }}

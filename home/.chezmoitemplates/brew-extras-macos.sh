@@ -55,6 +55,12 @@ SECONDARY_BINARY_DEPENDENCIES=(
 	"cloudflared"
 	"wakatime-cli"
 	"tokei"
+{{- if not $pre2025 }}
+	# c2patool: reads and verifies C2PA Content Credentials in media. Not in
+	# homebrew-core at the catalina through monterey pins, and bottled for every
+	# Mac from Ventura on (checked 2026-12-29).
+	"c2patool"
+{{- end }}
 	# minio-mc dropped: formula deprecated 2026-07-17 (repo archived); see the
 	# OMITTED block in 020-brew-packages. rclone/awscli/s3cmd cover S3.
 	"s3cmd"
