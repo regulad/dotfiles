@@ -34,14 +34,9 @@ flatpak override --user --filesystem="$scripts:ro" --filesystem="$plugins:ro" \
 # an explicit sync swapchain, so OBS grows with every frame it shows. With
 # explicit sync off, it does. Other drivers ignore the variable. This is a
 # workaround for https://github.com/NVIDIA/egl-wayland2/pull/56, which v1.0.3
-# has.
+# has. The driver's own leak, which other programs have too, is turned off for
+# the whole session: dot_config/environment.d/50-nvidia-gl.conf.
 flatpak override --user --env=__NV_DISABLE_EXPLICIT_SYNC=1 "$app"
-# NVIDIA's OpenGL driver also records two GPU timestamps for each piece of work
-# OBS sends it, and keeps them all until OBS exits: about 56 MiB an hour. This
-# undocumented driver setting stops that. Other drivers ignore the variable. Post
-# 2 of the report names it, and this is a workaround for
-# https://forums.developer.nvidia.com/t/host-memory-leak-in-wayland-explicit-sync-present-path-eglgears-wayland-repro-rtx-5080-610-43-02/371770
-flatpak override --user --env=__GL_4718a5=0 "$app"
 
 # A host whose OBS came from a package before the Flatpak has its profiles,
 # scene collections and settings in ~/.config/obs-studio: they are copied into
