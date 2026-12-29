@@ -23,6 +23,12 @@ if command -v claude &>/dev/null &&
 	echo "notice: Claude Code is not signed in to Cloudflare's MCP server; run /mcp in claude and authenticate plugin:cloudflare:cloudflare" >&2
 fi
 
+# Pangram's MCP server takes OAuth alone too, once per machine and per tool.
+if command -v claude &>/dev/null &&
+	claude mcp get pangram 2>/dev/null </dev/null | grep -qF 'Needs authentication'; then
+	echo "notice: Claude Code is not signed in to Pangram's MCP server; run /mcp in claude and authenticate pangram" >&2
+fi
+
 # Starting codex once both signs it in and syncs OpenAI's curated plugin
 # marketplace, which codex-plugins.sh installs the vercel plugin from.
 if command -v codex &>/dev/null; then
@@ -35,6 +41,9 @@ if command -v codex &>/dev/null; then
 	fi
 	if codex mcp list 2>/dev/null </dev/null | grep -qE '^cloudflare[[:space:]].*Not logged in'; then
 		echo "notice: Codex is not signed in to Cloudflare's MCP server; run codex mcp login cloudflare" >&2
+	fi
+	if codex mcp list 2>/dev/null </dev/null | grep -qE '^pangram[[:space:]].*Not logged in'; then
+		echo "notice: Codex is not signed in to Pangram's MCP server; run codex mcp login pangram" >&2
 	fi
 else
 	echo "debug: codex is not installed, skipping its reminder" >&2

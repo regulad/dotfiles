@@ -33,6 +33,10 @@ claude mcp get plugin:cloudflare:cloudflare 2>nul <nul | findstr /L /C:"Needs au
 if not errorlevel 1 (
     echo notice: Claude Code is not signed in to Cloudflare's MCP server; run /mcp in claude and authenticate plugin:cloudflare:cloudflare 1>&2
 )
+claude mcp get pangram 2>nul <nul | findstr /L /C:"Needs authentication" >nul
+if not errorlevel 1 (
+    echo notice: Claude Code is not signed in to Pangram's MCP server; run /mcp in claude and authenticate pangram 1>&2
+)
 goto :eof
 
 :check_codex
@@ -56,6 +60,10 @@ if errorlevel 1 (
 codex mcp list 2>nul <nul | findstr /R /C:"^cloudflare .*Not logged in" >nul
 if not errorlevel 1 (
     echo notice: Codex is not signed in to Cloudflare's MCP server; run codex mcp login cloudflare 1>&2
+)
+codex mcp list 2>nul <nul | findstr /R /C:"^pangram .*Not logged in" >nul
+if not errorlevel 1 (
+    echo notice: Codex is not signed in to Pangram's MCP server; run codex mcp login pangram 1>&2
 )
 goto :eof
 

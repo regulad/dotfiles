@@ -44,6 +44,17 @@
     "linktree": {
       "type": "http",
       "url": "https://mcp.linktr.ee/mcp"
+    },
+{{- /* Pangram's hosted MCP server (https://www.pangram.com/solutions/mcp):
+       AI-written text detection and a check for matching sources online,
+       each billed to the account's API credits. It takes OAuth and nothing
+       else, so there is no token for Bitwarden to carry, and Pangram offers
+       no plugin. So it is configured by its URL alone, and /mcp signs a
+       machine in, which 999-reminders asks for until it is done. Codex's
+       entry is in codex-config.toml. */}}
+    "pangram": {
+      "type": "http",
+      "url": "https://mcp.pangram.com/mcp"
     }
 {{- if .populateCredentials }},
 {{- /* Sentry's hosted MCP server, with the Bitwarden token that
