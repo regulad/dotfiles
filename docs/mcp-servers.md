@@ -156,8 +156,8 @@ Only Claude Code gets it.
 The developer app is tied to a LinkedIn Page, has the products
 `Share on LinkedIn` and `Sign In with LinkedIn using OpenID Connect`, and
 allows the redirect `http://localhost:8723/callback`. Its Client ID and Client
-Secret are the username and password of the Bitwarden login
-`linkedin-developer-app`. Each machine then signs in once: ask Claude to
+Secret are the custom fields `client-id` and `client-secret` of the
+`linkedin.com` Bitwarden login. Each machine then signs in once: ask Claude to
 connect LinkedIn, which runs `linkedin_login`.
 
 The sign-in and a record of the last posts are state:

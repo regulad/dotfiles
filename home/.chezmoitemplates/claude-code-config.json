@@ -247,7 +247,7 @@
       "args": ["stdio"],
 {{-     end }}
       "env": {
-        "LINKEDIN_CLIENT_ID": {{ (bitwarden "item" .linkedin.bitwardenItem).login.username | toJson }},
+        "LINKEDIN_CLIENT_ID": {{ (index (bitwardenFields "item" .linkedin.bitwardenItem) "client-id").value | toJson }},
         "LINKEDIN_CLIENT_SECRET_FILE": {{ joinPath .chezmoi.homeDir ".secrets" "linkedin-client-secret" | toJson }},
         "LINKEDIN_TOKEN_FILE": {{ joinPath $linkedinState "token.json" | toJson }},
         "LINKEDIN_ASK_APPROVAL": "true",

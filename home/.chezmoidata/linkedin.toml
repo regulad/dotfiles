@@ -1,8 +1,8 @@
-# LinkedIn for agents (docs/mcp-servers.md): the Bitwarden login that holds the
-# developer app's Client ID as its username and its Client Secret as its
-# password. Read by claude-code-config.json and
+# LinkedIn for agents (docs/mcp-servers.md): the Bitwarden login whose custom
+# fields client-id and client-secret hold the developer app's Client ID and
+# Client Secret. Read by claude-code-config.json and
 # private_dot_secrets/private_linkedin-client-secret.tmpl. The server's release
 # is in pnpm-tools.toml.
 
 [linkedin]
-    bitwardenItem = "linkedin-developer-app"
+    bitwardenItem = "linkedin.com"
