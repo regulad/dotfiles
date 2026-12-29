@@ -228,7 +228,14 @@
        dialog of its own, before anything it publishes, edits or deletes;
        claude-settings.json asks too. The environment pins its settings
        (docs/mcp-servers.md). It signs in with a browser, so headless hosts go
-       without, and so do Macs too old for its Node.js. */}}
+       without, and so do Macs too old for its Node.js.
+
+       LINKEDIN_FILE_DIRS: this is a workaround for
+       https://github.com/adamw7/claude-linkedin-connector/issues/155
+       NoDefaultCurrentDirectoryInExePath: this is a workaround for
+       https://github.com/adamw7/claude-linkedin-connector/issues/158
+       Codex doesn't get the server: this is a workaround for
+       https://github.com/adamw7/claude-linkedin-connector/issues/157 */}}
 {{-   $linkedin := not .useHeadless }}
 {{-   if and $linkedin (eq .chezmoi.os "darwin") }}{{ $linkedin = ge (int .macos.major) 14 }}{{ end }}
 {{-   if $linkedin }},

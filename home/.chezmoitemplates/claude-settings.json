@@ -50,8 +50,10 @@
 {{- end -}}
 {{- /* Every tool of the LinkedIn server that publishes, edits or deletes, in
        claude-linkedin-connector 0.7.0, though it asks in a dialog of its own
-       too; and two of its read-only tools. Its token and client secret are
-       denied to Read. */ -}}
+       too. Its token and client secret are denied to Read. preview_post and
+       read_connections, which call themselves read-only, are asked about too:
+       this is a workaround for
+       https://github.com/adamw7/claude-linkedin-connector/issues/156 */ -}}
 {{- range list
       "create_post" "edit_post" "delete_post" "comment_on_post" "react_to_post"
       "edit_comment" "delete_comment" "remove_reaction"

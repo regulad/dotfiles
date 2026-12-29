@@ -143,15 +143,21 @@ the text. pnpm installs it at 0.7.0
 
 Its settings:
 
-- The entry's environment pins the approval dialog on, both of LinkedIn's base
-  URLs, and `NoDefaultCurrentDirectoryInExePath`.
+- The entry's environment pins the approval dialog on and both of LinkedIn's
+  base URLs.
+- It sets `NoDefaultCurrentDirectoryInExePath`. This is a workaround for
+  [`claude-linkedin-connector#158`](https://github.com/adamw7/claude-linkedin-connector/issues/158).
 - Attachments come from `~/Pictures/LinkedIn` alone, through
-  `LINKEDIN_FILE_DIRS`.
-- `claude-settings.json` asks before each tool that writes, before
-  `linkedin_preview_post` and `linkedin_read_connections`, and denies reading
+  `LINKEDIN_FILE_DIRS`. This is a workaround for
+  [`claude-linkedin-connector#155`](https://github.com/adamw7/claude-linkedin-connector/issues/155).
+- `claude-settings.json` asks before each tool that writes, and denies reading
   the token and the client secret.
+- It also asks before `linkedin_preview_post` and `linkedin_read_connections`.
+  This is a workaround for
+  [`claude-linkedin-connector#156`](https://github.com/adamw7/claude-linkedin-connector/issues/156).
 
-Only Claude Code gets it.
+Only Claude Code gets it. This is a workaround for
+[`claude-linkedin-connector#157`](https://github.com/adamw7/claude-linkedin-connector/issues/157).
 
 The developer app is tied to a LinkedIn Page, has the products
 `Share on LinkedIn` and `Sign In with LinkedIn using OpenID Connect`, and
