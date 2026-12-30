@@ -39,6 +39,14 @@ Host *
     UserKnownHostsFile ~/.local/state/ssh/known_hosts ~/.ssh/known_hosts ~/.ssh/known_hosts.d/homelab ~/.ssh/known_hosts.d/github ~/.ssh/known_hosts.d/dotfiles
     PreferredAuthentications publickey
     EnableEscapeCommandline yes
+    # ssh otherwise waits out the system's TCP timeout to connect, and without
+    # end on a connection that died, as one can across a suspend: it probes an
+    # idle connection, and drops it after about a minute without an answer.
+    # ConnectTimeout covers connecting and the key exchange, not signing in, so
+    # it cuts off no signature waiting on the agent.
+    ConnectTimeout 15
+    ServerAliveInterval 15
+    ServerAliveCountMax 4
     # Bitwarden's SSH agent signs RSA keys with SHA-512 no matter which
     # algorithm the sign request asks for (bitwarden/clients#16681, still
     # broken in Desktop 2026.8.0). Fedora's crypto-policies put rsa-sha2-256
