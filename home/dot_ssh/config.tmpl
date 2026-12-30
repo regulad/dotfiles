@@ -1,10 +1,9 @@
 # Configuration
+# WarnWeakCrypto is left at its default here, so OpenSSH 10.1 and later warn
+# when a connection's key exchange isn't post-quantum. It is still ignored where
+# unknown, as blocks of 98-homelab set it and clients older than 10.1, Windows'
+# bundled 9.5 among them, don't know it.
 IgnoreUnknown WarnWeakCrypto,UseKeychain
-# OpenSSH 10.1 and later warn when a connection's key exchange isn't
-# post-quantum. no-pq-kex turns off that warning alone: any other weak-crypto
-# warning a later OpenSSH adds stays on. Clients older than 10.1, Windows'
-# bundled 9.5 among them, skip the option (IgnoreUnknown above).
-WarnWeakCrypto no-pq-kex
 AddKeysToAgent yes
 HashKnownHosts yes
 VerifyHostKeyDNS yes
