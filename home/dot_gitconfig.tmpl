@@ -69,7 +69,9 @@
 	autocrlf = false
 	excludesFile = ~/.gitignore_global
 {{- if $onWindowsScoop }}
-	sshCommand = "\"C:\\Windows\\System32\\OpenSSH\\ssh.exe\""
+{{- /* The OpenSSH from WinGet (winget-packages.toml), newer than the one built
+       into Windows, here and as gpg.ssh.program below. */}}
+	sshCommand = "\"C:\\Program Files\\OpenSSH\\ssh.exe\""
 {{- end }}
 {{- if eq .chezmoi.os "windows" }}
 	# A tracked symlink checks out as a symlink, as it does on macOS and Linux,
@@ -125,7 +127,7 @@
 [gpg "ssh"]
 	allowedSignersFile = ~/.ssh/allowed_signers
 {{-     if $onWindowsScoop }}
-	program = "C:\\Windows\\System32\\OpenSSH\\ssh-keygen.exe"
+	program = "C:\\Program Files\\OpenSSH\\ssh-keygen.exe"
 {{-     end }}
 {{-   else }}
 [gpg]

@@ -1,0 +1,31 @@
+# What Microsoft.OpenSSH.Preview (.chezmoidata/winget-packages.toml), which
+# 100-winget installs and upgrades beside Windows' built-in OpenSSH, needs
+# afterwards.
+{{- if not .useHeadless }}
+
+# Its MSI registers the ssh-agent service, sets it to start automatically and
+# starts it. The service would take \\.\pipe\openssh-ssh-agent, where
+# Bitwarden's SSH agent listens, so it is stopped and disabled, as Windows ships
+# it. A headless host runs no Bitwarden, and keeps it as the installer left it.
+$Service = Get-Service -Name ssh-agent -ErrorAction SilentlyContinue
+if ($Service -and ($Service.Status -ne 'Stopped' -or $Service.StartType -ne 'Disabled')) {
+    Write-Host 'notice: stopping and disabling the ssh-agent service, so that Bitwarden''s agent can answer; this asks for elevation'
+    & sudo powershell -NoProfile -NonInteractive -Command "Stop-Service -Name ssh-agent -Force; Set-Service -Name ssh-agent -StartupType Disabled"
+    $Service = Get-Service -Name ssh-agent
+    if ($Service.Status -ne 'Stopped' -or $Service.StartType -ne 'Disabled') {
+        Write-Host 'warning: the ssh-agent service is still enabled; was the elevation prompt declined?'
+    }
+}
+{{- end }}
+
+# The MSI puts its directory first on the machine PATH. Say so if Windows' own
+# OpenSSH is ever ahead of it again, as `ssh` would then run that one.
+$Newer = Join-Path $env:ProgramFiles 'OpenSSH'
+$Stock = Join-Path $env:SystemRoot 'System32\OpenSSH'
+$First = [Environment]::GetEnvironmentVariable('Path', 'Machine') -split ';' |
+    ForEach-Object { $_.TrimEnd('\') } |
+    Where-Object { $_ -eq $Newer -or $_ -eq $Stock } |
+    Select-Object -First 1
+if ($First -ne $Newer) {
+    Write-Host "warning: $Newer is not ahead of $Stock on the machine PATH"
+}
