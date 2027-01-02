@@ -1,0 +1,10 @@
+{{- /* agf saves pinned sessions in config.toml. Merge our search settings
+       into the existing file, or start from scratch for the Linux seed. */ -}}
+{{- $config := dict -}}
+{{- if . | trim -}}
+{{-   $config = fromToml . -}}
+{{- end -}}
+{{- $config = $config | setValueAtPath "search_scope" "all" -}}
+{{- $config = $config | setValueAtPath "summary_search_count" 10 -}}
+{{- $config = $config | setValueAtPath "show_recap" true -}}
+{{- $config | toToml -}}

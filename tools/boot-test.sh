@@ -199,6 +199,7 @@ EOF
 		cd /tmp
 		timeout 60 claude -p "Reply with ok." </dev/null
 		timeout 60 codex exec --skip-git-repo-check "Reply with ok." </dev/null
+		timeout 60 agf list >/dev/null
 		timeout 120 ansible localhost -c local -m ping </dev/null 2>&1 | cat
 		timeout 120 podman info >/dev/null
 		timeout 60 gh auth status

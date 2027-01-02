@@ -45,6 +45,27 @@ Cargo and Go. Vencord and VS Code extensions are attempted on non-headless
 machines too. These attempts can expose an upstream OS or compiler requirement;
 the hooks report failures instead of silently skipping the entire tool set.
 
+## Finding coding sessions
+
+Run [`agf`](https://github.com/subinium/agf) in any directory. Type part of a
+project name, path, branch or recent prompt. `Ctrl+L` shows the session
+details and `Enter` opens the actions, including resuming in the original
+agent. Check the directory if you've since removed a worktree.
+
+The picker searches up to ten summaries per session and shows Claude Code's
+recap when available. The summaries come from local history. For Cline they
+cover the title and initial prompt. Claude Code sessions need a local
+`history.jsonl` entry as well as a transcript, so a session that arrived
+through [Syncthing](syncthing.md#claude-codes-state) alone can be missing
+from `agf`. Claude Code's `/resume` with `Ctrl+A` also lists those sessions.
+
+An apply merges these settings into `agf/config.toml` under `%APPDATA%` on
+Windows, `~/Library/Application Support` on macOS and `~/.config` on Linux.
+It keeps pinned sessions. On Linux the directory is one of the
+[state links](containers.md#the-state-links), since agf replaces the file
+when you pin a session. A fresh state volume gets its initial copy from
+`~/.config/agf.toml`.
+
 ## Python runtimes
 
 `.chezmoidata/tooling.toml` records explicit versioned formulae. Both the native

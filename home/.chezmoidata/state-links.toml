@@ -98,6 +98,14 @@ dirs = ["logs", "profile_default", "profile_sympy"]
 "logs" = ".ipython/logs"
 
 [[stateLinks]]
+# agf saves pins by replacing config.toml, so the directory must be
+# writable. Merge settings at the target and seed empty container volumes.
+path = ".config/agf"
+target = ".local/state/agf"
+[stateLinks.seed]
+"config.toml" = ".config/agf.toml"
+
+[[stateLinks]]
 # Claude Code's home: sessions, transcripts, history, caches, credentials,
 # plugins and CLAUDE.md, which its own CLAUDE_CONFIG_DIR (.commonprofile)
 # moves only with its configuration, which dotfiles manages in

@@ -521,8 +521,22 @@ for installed in 33.0.3 33.0.10 34.0.0; do obs_version_ok || exit 1; done
             for name in redirects:
                 assert (name in profile) == split, (platform, name)
             assert ("enabledPlugins" in json.loads(render(".chezmoitemplates/claude-settings.json", data))) == split, platform
+            # agf rewrites its own settings file when the user pins a session.
+            agf = {
+                "linux": "dot_local/state/private_agf",
+                "darwin": "private_Library/private_Application Support/agf",
+                "windows": "AppData/Roaming/agf",
+            }[platform] + "/modify_config.toml"
+            defaults = {"search_scope": "all", "summary_search_count": 10, "show_recap": True}
+            assert tomllib.loads(render(agf, data, stdin="")) == defaults
+            updated = render(agf, data, stdin='pinned_sessions = ["keep"]\nsearch_scope = "name_path"\n')
+            assert tomllib.loads(updated) == dict(defaults, pinned_sessions=["keep"])
+            assert render(agf, data, stdin=updated) == updated
+            if split:
+                assert tomllib.loads(render("dot_config/agf.toml.tmpl", data)) == defaults
             if not split:  # The Linux ignore also runs systemd-detect-virt.
                 ignored = render(".chezmoiignore.tmpl", data).splitlines()
+                assert ".config/agf.toml" in ignored and ".local/state/agf" in ignored
                 for target in (".local/state/claude", ".local/state/claude-desktop", ".local/state/Code", ".local/state/var", ".local/state/vlc", ".config/claude-code", ".config/codex", ".config/gnupg"):
                     assert target in ignored, (platform, target)
                 for target in (".claude", ".codex", ".gnupg", ".config/Claude", ".config/Code", ".config/vlc"):
@@ -578,6 +592,7 @@ for installed in 33.0.3 33.0.10 34.0.0; do obs_version_ok || exit 1; done
             script = render(".chezmoiscripts/00-linux/run_before_005-state-links.sh.tmpl", data)
             assert script.count("\nstate_link '") == len(links[headless])
         kept = [link["path"] for link in links[True] if link.get("path")]
+        assert ".config/agf" in kept
         assert ".gnupg" in kept and ".config/Code" not in kept and ".local/share/keyrings" not in kept
         # Windows renders the same data into its own scripts.
         fixture(data, "windows", "amd64", "26")

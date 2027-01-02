@@ -18,6 +18,10 @@
 
 [cargoTools]
 crates = [
+    # Latest regardless of SemVer. This is an end-user application, and it
+    # has to keep up with the session formats Claude Code, Codex and Cline
+    # write, which aren't reliably versioned themselves (checked 2027-01-01).
+    { name = "agf" },
     # No SemVer statement; dormant since 2023-06 (checked 2026-11-30).
     { name = "cargo-disasm", version = "0.6.0" },
     # vtracer 1.0.0 (2026-11-30) is the library alone: its CLI, the same
